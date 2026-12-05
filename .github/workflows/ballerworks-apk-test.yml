@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1809631806967972/i2n7l2vuoi3mewgtbdykynj0/BallerWorks-v4.1.apk"
-          echo "84390188d749a2dc741416b5999efcb65c2d8563d0366ee0a1af34190a30ef5b  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1465637755284520/n0m5g6dwad59ww5cmgqnzktm/BallerWorks-v4.2.apk"
+          echo "817c40a583faf71b4cc97480fb540135951ba2c985deafc120e0207ce8e0032b  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -128,8 +128,6 @@ jobs:
             python3 tap.py tap "Grid Foto"
             sleep 2
             python3 tap.py shot 03-gridpage.png
-            python3 tap.py has "Pilih foto dari galeri"
-            python3 tap.py tap "Pilih foto dari galeri"
             sleep 3
             python3 tap.py shot 04-gallery.png
             python3 tap.py has "Selesai"
@@ -176,7 +174,7 @@ jobs:
             python3 tap.py tap "Grid Foto"
             sleep 2
             python3 tap.py shot 12-reopen.png
-            python3 tap.py has "Pilih foto dari galeri"
+            python3 tap.py has "Selesai"
             adb root || true
             sleep 2
             adb shell du -sk /data/data/id.ballerworks.app/cache /data/data/id.ballerworks.app/files /data/data/id.ballerworks.app/app_webview 2>/dev/null || echo NO_DU
