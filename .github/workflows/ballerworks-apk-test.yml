@@ -151,6 +151,8 @@ jobs:
             python3 tap.py tap "Bayangan"
             sleep 2
             python3 tap.py shot 07c-bayangan.png
+            python3 tap.py tap "Selesai"
+            sleep 2
             python3 tap.py tap "SIMPAN"
             sleep 4
             python3 tap.py shot 09-preview.png
