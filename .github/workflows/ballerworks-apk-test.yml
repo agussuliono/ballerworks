@@ -27,13 +27,39 @@ jobs:
               return out
           def find(xml, text):
               root = ET.fromstring(xml)
+              best = None
               for n in root.iter('node'):
-                  if text in (n.get('text') or ''):
+                  t = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
+                  if text in t:
                       m = re.findall(r'\d+', n.get('bounds') or '')
                       if len(m)==4:
-                          x=(int(m[0])+int(m[2]))//2; y=(int(m[1])+int(m[3]))//2
-                          return x,y
-              return None
+                          w = int(m[2])-int(m[0]); h = int(m[3])-int(m[1])
+                          score = (0 if n.get('clickable')=='true' else 1, w*h)
+                          p = ((int(m[0])+int(m[2]))//2, (int(m[1])+int(m[3]))//2)
+                          if best is None or score < best[0]: best = (score, p)
+              return best[1] if best else None
+          def tap_cells():
+              xml = dump()
+              root = ET.fromstring(xml)
+              cells = []
+              for n in root.iter('node'):
+                  if n.get('clickable') != 'true': continue
+                  m = re.findall(r'\d+', n.get('bounds') or '')
+                  if len(m)!=4: continue
+                  l,t,r,b = [int(v) for v in m]
+                  if t >= 120 and (r-l) >= 40 and (b-t) >= 40 and b <= 560:
+                      cells.append((t, l, (l+r)//2, (t+b)//2))
+              cells.sort()
+              seen = []
+              for t,l,x,y in cells:
+                  if all(abs(x-sx) > 30 or abs(y-sy) > 30 for sx,sy in seen):
+                      seen.append((x,y))
+                  if len(seen) == 2: break
+              for x,y in seen:
+                  subprocess.run(['adb','shell','input','tap',str(x),str(y)])
+                  print(f'CELL_TAP {x} {y}')
+                  time.sleep(1)
+              print(f'CELLS_TAPPED {len(seen)}')
           def tap_text(text, tries=8):
               for i in range(tries):
                   xml = dump()
@@ -60,6 +86,7 @@ jobs:
               if cmd=='tap': tap_text(sys.argv[2])
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
+              elif cmd=='cells': tap_cells()
           PY
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -97,9 +124,7 @@ jobs:
             sleep 3
             python3 tap.py shot 04-gallery.png
             python3 tap.py has "Selesai"
-            adb shell input tap 180 700
-            sleep 1
-            adb shell input tap 540 700
+            python3 tap.py cells
             sleep 1
             python3 tap.py shot 05-selected.png
             python3 tap.py tap "Selesai (2)"
@@ -110,7 +135,7 @@ jobs:
             sleep 3
             python3 tap.py shot 07-editor.png
             python3 tap.py has "SIMPAN"
-            adb shell input swipe 700 1100 300 1100 600
+            adb shell input swipe 230 300 90 300 600
             sleep 1
             python3 tap.py shot 08-pan.png
             python3 tap.py tap "SIMPAN"
