@@ -120,6 +120,7 @@ jobs:
             python3 tap.py shot 01-main.png
             python3 tap.py ensure
             python3 tap.py has "Sisa Awal"
+            python3 tap.py ensure
             python3 tap.py tap "BallerWorks"
             sleep 2
             python3 tap.py shot 02-panel.png
