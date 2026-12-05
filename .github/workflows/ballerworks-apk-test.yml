@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1465637755284520/n0m5g6dwad59ww5cmgqnzktm/BallerWorks-v4.2.apk"
-          echo "817c40a583faf71b4cc97480fb540135951ba2c985deafc120e0207ce8e0032b  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1179961524714703/atpwles7cpt643jl8zoktkl1/BallerWorks-v4.3.apk"
+          echo "f6f0cd483a0a09e3859b189e83cecd1d4e96f3af83eb412f1ee9d31fc8ff3865  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -145,6 +145,12 @@ jobs:
             adb shell input swipe 230 300 90 300 600
             sleep 1
             python3 tap.py shot 08-pan.png
+            python3 tap.py tap "Teks"
+            sleep 2
+            python3 tap.py shot 07b-teks.png
+            python3 tap.py tap "Bayangan"
+            sleep 2
+            python3 tap.py shot 07c-bayangan.png
             python3 tap.py tap "SIMPAN"
             sleep 4
             python3 tap.py shot 09-preview.png
