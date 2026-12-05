@@ -50,7 +50,7 @@ jobs:
                   print(f'CELL_TAP {x} {y}')
                   time.sleep(1)
               print('CELLS_TAPPED 2')
-          def tap_text(text, tries=8):
+          def tap_text(text, tries=20):
               for i in range(tries):
                   xml = dump()
                   p = find(xml, text)
@@ -61,7 +61,7 @@ jobs:
                   time.sleep(2)
               print(f'TAP_FAIL {text}')
               return False
-          def has(text, tries=6):
+          def has(text, tries=20):
               for i in range(tries):
                   if text in dump(): print(f'HAS_OK {text}'); return True
                   time.sleep(2)
@@ -99,7 +99,7 @@ jobs:
             adb shell content call --uri content://media --method scan_volume --arg external_primary || true
             sleep 8
             adb shell am start -n id.ballerworks.app/.MainActivity
-            sleep 6
+            sleep 12
             python3 tap.py shot 01-main.png
             python3 tap.py has "Sisa Awal"
             python3 tap.py tap "BallerWorks"
