@@ -146,14 +146,16 @@ jobs:
             sleep 4
             python3 tap.py shot 09-preview.png
             python3 tap.py has "Kirim WA"
-            python3 tap.py tap "Kirim WA"
+            python3 tap.py tap "Unduh"
+            sleep 2
+            python3 tap.py tap "JPG Berkas"
             sleep 3
             python3 tap.py shot 10-wa.png
+            python3 tap.py tap "Kirim WA"
+            sleep 3
             adb shell dumpsys window windows | grep -i -m2 "mCurrentFocus\|mFocusedApp" || true
             adb shell input keyevent 4
             sleep 2
-            python3 tap.py tap "Unduh"
-            sleep 3
             adb shell ls -l /sdcard/Pictures/BallerWorks/ || echo NO_DOWNLOAD_DIR
             adb shell input keyevent 4
             sleep 1
