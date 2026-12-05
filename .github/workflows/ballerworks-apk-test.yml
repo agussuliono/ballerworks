@@ -66,6 +66,18 @@ jobs:
                   if text in dump(): print(f'HAS_OK {text}'); return True
                   time.sleep(2)
               print(f'HAS_FAIL {text}'); return False
+          def ensure_main():
+              for i in range(4):
+                  if 'Sisa Awal' in dump():
+                      print('ENSURE_OK')
+                      return True
+                  print(f'ENSURE_RELAUNCH {i}')
+                  subprocess.run(['adb','shell','am','force-stop','id.ballerworks.app'])
+                  time.sleep(2)
+                  subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
+                  time.sleep(10)
+              print('ENSURE_FAIL')
+              return False
           def shot(name):
               subprocess.run(['adb','exec-out','screencap','-p'], stdout=open(name,'wb'))
               subprocess.run(['adb','shell','uiautomator','dump','/sdcard/dump.xml'], capture_output=True)
@@ -77,6 +89,7 @@ jobs:
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
+              elif cmd=='ensure': ensure_main()
           PY
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -101,6 +114,7 @@ jobs:
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 12
             python3 tap.py shot 01-main.png
+            python3 tap.py ensure
             python3 tap.py has "Sisa Awal"
             python3 tap.py tap "BallerWorks"
             sleep 2
