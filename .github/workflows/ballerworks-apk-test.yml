@@ -1,0 +1,152 @@
+name: BallerWorks APK Test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        run: |
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1686754856183268/i1xa0loyawwlvjfe48mu2ri4/BallerWorks-v4.0.apk"
+          echo "8bbd2fd525c66e7577c2eca2d178f5d7b96f3818bac844b288de48ebbbb82535  app.apk" | sha256sum -c -
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          for i, c in enumerate([(220,60,60),(60,200,120),(60,120,230)], 1):
+              im = Image.new('RGB', (1200,900), c)
+              d = ImageDraw.Draw(im)
+              for x in range(0,1200,120): d.line([(x,0),(x,900)], fill=(255,255,255), width=6)
+              d.text((60,60), f'FOTO {i}', fill=(255,255,255))
+              im.save(f'img{i}.jpg', quality=92)
+          PY
+          cat > tap.py <<'PY'
+          import subprocess, sys, xml.etree.ElementTree as ET, re, time
+          def dump():
+              subprocess.run(['adb','shell','uiautomator','dump','/sdcard/dump.xml'], capture_output=True)
+              out = subprocess.run(['adb','exec-out','cat','/sdcard/dump.xml'], capture_output=True).stdout.decode('utf-8','ignore')
+              return out
+          def find(xml, text):
+              root = ET.fromstring(xml)
+              for n in root.iter('node'):
+                  if text in (n.get('text') or ''):
+                      m = re.findall(r'\d+', n.get('bounds') or '')
+                      if len(m)==4:
+                          x=(int(m[0])+int(m[2]))//2; y=(int(m[1])+int(m[3]))//2
+                          return x,y
+              return None
+          def tap_text(text, tries=8):
+              for i in range(tries):
+                  xml = dump()
+                  p = find(xml, text)
+                  if p:
+                      subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+                      print(f'TAP_OK {text} {p}')
+                      return True
+                  time.sleep(2)
+              print(f'TAP_FAIL {text}')
+              return False
+          def has(text, tries=6):
+              for i in range(tries):
+                  if text in dump(): print(f'HAS_OK {text}'); return True
+                  time.sleep(2)
+              print(f'HAS_FAIL {text}'); return False
+          def shot(name):
+              subprocess.run(['adb','exec-out','screencap','-p'], stdout=open(name,'wb'))
+              subprocess.run(['adb','shell','uiautomator','dump','/sdcard/dump.xml'], capture_output=True)
+              out = subprocess.run(['adb','exec-out','cat','/sdcard/dump.xml'], capture_output=True).stdout
+              open(name.replace('.png','.xml'),'wb').write(out)
+          if __name__ == '__main__':
+              cmd = sys.argv[1]
+              if cmd=='tap': tap_text(sys.argv[2])
+              elif cmd=='has': has(sys.argv[2])
+              elif cmd=='shot': shot(sys.argv[2])
+          PY
+      - name: Emulator test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: |
+            set -x
+            adb install -r app.apk
+            adb shell pm grant id.ballerworks.app android.permission.READ_MEDIA_IMAGES || true
+            adb shell mkdir -p /sdcard/Pictures/TestGrid
+            adb push img1.jpg /sdcard/Pictures/TestGrid/img1.jpg
+            adb push img2.jpg /sdcard/Pictures/TestGrid/img2.jpg
+            adb push img3.jpg /sdcard/Pictures/TestGrid/img3.jpg
+            for f in img1 img2 img3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestGrid/$f.jpg || true; done
+            sleep 8
+            adb shell am start -n id.ballerworks.app/.MainActivity
+            sleep 6
+            python3 tap.py shot 01-main.png
+            python3 tap.py has "Sisa Awal"
+            python3 tap.py tap "BallerWorks"
+            sleep 2
+            python3 tap.py shot 02-panel.png
+            python3 tap.py has "Grid Foto"
+            python3 tap.py tap "Grid Foto"
+            sleep 2
+            python3 tap.py shot 03-gridpage.png
+            python3 tap.py has "Pilih Foto"
+            python3 tap.py tap "Pilih Foto"
+            sleep 3
+            python3 tap.py shot 04-gallery.png
+            python3 tap.py has "Selesai"
+            adb shell input tap 180 700
+            sleep 1
+            adb shell input tap 540 700
+            sleep 1
+            python3 tap.py shot 05-selected.png
+            python3 tap.py tap "Selesai (2)"
+            sleep 3
+            python3 tap.py shot 06-chosen.png
+            python3 tap.py has "LANJUT"
+            python3 tap.py tap "LANJUT"
+            sleep 3
+            python3 tap.py shot 07-editor.png
+            python3 tap.py has "SIMPAN"
+            adb shell input swipe 700 1100 300 1100 600
+            sleep 1
+            python3 tap.py shot 08-pan.png
+            python3 tap.py tap "SIMPAN"
+            sleep 4
+            python3 tap.py shot 09-preview.png
+            python3 tap.py has "Kirim WA"
+            python3 tap.py tap "Kirim WA"
+            sleep 3
+            python3 tap.py shot 10-wa.png
+            adb shell dumpsys window windows | grep -i -m2 "mCurrentFocus\|mFocusedApp" || true
+            adb shell input keyevent 4
+            sleep 2
+            python3 tap.py tap "Unduh"
+            sleep 3
+            adb shell ls -l /sdcard/Pictures/BallerWorks/ || echo NO_DOWNLOAD_DIR
+            adb shell input keyevent 4
+            sleep 1
+            adb shell input keyevent 4
+            sleep 1
+            python3 tap.py shot 11-back.png
+            adb shell am force-stop id.ballerworks.app
+            sleep 2
+            adb shell am start -n id.ballerworks.app/.MainActivity
+            sleep 6
+            python3 tap.py tap "BallerWorks"
+            sleep 2
+            python3 tap.py tap "Grid Foto"
+            sleep 2
+            python3 tap.py shot 12-reopen.png
+            python3 tap.py has "Pilih Foto"
+            adb root || true
+            sleep 2
+            adb shell du -sk /data/data/id.ballerworks.app/cache /data/data/id.ballerworks.app/files /data/data/id.ballerworks.app/app_webview 2>/dev/null || echo NO_DU
+            adb shell dumpsys package id.ballerworks.app | grep -m1 versionName
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ballerworks-apk-evidence
+          path: |
+            *.png
+            *.xml
+          if-no-files-found: ignore
