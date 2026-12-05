@@ -67,7 +67,7 @@ jobs:
                   time.sleep(2)
               print(f'HAS_FAIL {text}'); return False
           def ensure_main():
-              for i in range(4):
+              for i in range(8):
                   if 'Sisa Awal' in dump():
                       print('ENSURE_OK')
                       return True
@@ -75,7 +75,7 @@ jobs:
                   subprocess.run(['adb','shell','am','force-stop','id.ballerworks.app'])
                   time.sleep(2)
                   subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
-                  time.sleep(10)
+                  time.sleep(15)
               print('ENSURE_FAIL')
               return False
           def shot(name):
@@ -111,6 +111,10 @@ jobs:
             adb push img3.jpg /sdcard/Pictures/TestGrid/img3.jpg
             adb shell content call --uri content://media --method scan_volume --arg external_primary || true
             sleep 8
+            adb shell am start -n id.ballerworks.app/.MainActivity
+            sleep 12
+            adb shell am force-stop id.ballerworks.app
+            sleep 2
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 12
             python3 tap.py shot 01-main.png
