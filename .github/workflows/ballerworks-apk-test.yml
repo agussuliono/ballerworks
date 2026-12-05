@@ -61,12 +61,16 @@ jobs:
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
           PY
+      - name: Enable KVM
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Emulator test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
+          emulator-options: -no-snapshot-save -no-window -gpu angle_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
           script: |
             set -x
             adb install -r app.apk
@@ -75,7 +79,7 @@ jobs:
             adb push img1.jpg /sdcard/Pictures/TestGrid/img1.jpg
             adb push img2.jpg /sdcard/Pictures/TestGrid/img2.jpg
             adb push img3.jpg /sdcard/Pictures/TestGrid/img3.jpg
-            for f in img1 img2 img3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestGrid/$f.jpg || true; done
+            adb shell content call --uri content://media --method scan_volume --arg external_primary || true
             sleep 8
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 6
