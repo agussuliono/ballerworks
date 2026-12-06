@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1448205791715396/iso1q1e7rh29qmi1izjkw9rt/BallerWorks-v4.4.apk"
-          echo "779e49f00719737e9c9b2b98acc124a3da9d2c89c7ca1d3159998d20e4a10e27  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1475579583941656/fr9jsp2iz8mc99k8mshy07mq/BallerWorks-v4.5.apk"
+          echo "41e299ff49961c3bc005be8b9a10a6bbc19c03be919c67b1ee91411419d2e02e  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -144,24 +144,24 @@ jobs:
             sleep 3
             python3 tap.py shot 07-editor.png
             python3 tap.py has "SIMPAN"
-            adb shell input swipe 230 300 90 300 600
+            python3 tap.py tap "Tata Letak"
             sleep 1
-            python3 tap.py shot 08-pan.png
-            python3 tap.py tap "Teks"
+            python3 tap.py tap "Jarak"
+            sleep 2; python3 tap.py shot 07b-jarak.png
             sleep 2
-            python3 tap.py shot 07b-teks.png
-            python3 tap.py tap "Bayangan"
+            python3 tap.py tap "Sudut"
+            sleep 2; python3 tap.py shot 07c-sudut.png
             sleep 2
-            python3 tap.py shot 07c-bayangan.png
+            python3 tap.py tap "Selesai"
             adb shell input tap 275 357
             sleep 2
             python3 tap.py tap "SIMPAN"
             sleep 4
             python3 tap.py shot 09-preview.png
             python3 tap.py has "Kirim WA"
-            python3 tap.py tap "Unduh"
+            python3 tap.py has "Hasil Akhir"
             sleep 2
-            python3 tap.py tap "JPG Berkas"
+            # v4.5: tombol Unduh dihapus, langkah Unduh/JPG Berkas dihapus
             sleep 3
             python3 tap.py shot 10-wa.png
             python3 tap.py tap "Kirim WA"
