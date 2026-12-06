@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/2019517875878006/pmshyyjfrmfl5chic8ccifwg/BallerWorks-v4.9.apk"
-          echo "e2d8608fd82fa68c58314404252bc6757c35e9c27e16118cf0a9680b4d855a94  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1688757936084232/h5z8gej7c555cmppe68kpveh/BallerWorks-v4.10.apk"
+          echo "096491c47d2f99cd1eba34d9d8d7183b86e96d53df874c5a0e1b450fb0475324  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -150,7 +150,7 @@ jobs:
             sleep 2; python3 tap.py shot 07b-jarak.png
             sleep 2
             python3 tap.py tap "Sudut"
-            sleep 2; python3 tap.py shot 07c-sudut.png; sleep 2; python3 tap.py tap "Teks"; sleep 2; python3 tap.py shot 07d-teks.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07f-teks-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Bayangan"; sleep 2; python3 tap.py shot 07e-bayangan.png
+            sleep 2; python3 tap.py shot 07c-sudut.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07c2-sudut-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Teks"; sleep 2; python3 tap.py shot 07d-teks.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07f-teks-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Bayangan"; sleep 2; python3 tap.py shot 07e-bayangan.png
             sleep 2
             python3 tap.py tap "Selesai"
             adb shell input tap 275 357
