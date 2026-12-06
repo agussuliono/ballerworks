@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/2262741604586972/bonw75mqhgrrxys34tv2jmoy/BallerWorks-v4.5.apk"
-          echo "df6a0841dafc468791fa68cedb8ac1251eee8108da6f0421140b601395ceb1cd  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/2394532354628236/3k5wsgg11yqn8itrsenk75p1/BallerWorks-v4.6.apk"
+          echo "5fd45ef14ad651acbaf73b7728a4582c630f7beea0e32fdf267890fcb2f00687  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -144,13 +144,13 @@ jobs:
             sleep 3
             python3 tap.py shot 07-editor.png
             python3 tap.py has "SIMPAN"
-            python3 tap.py tap "Tata Letak"
+            python3 tap.py tap "Tata Letak"; sleep 2; python3 tap.py shot 07a-pola.png
             sleep 1
             python3 tap.py tap "Jarak"
             sleep 2; python3 tap.py shot 07b-jarak.png
             sleep 2
             python3 tap.py tap "Sudut"
-            sleep 2; python3 tap.py shot 07c-sudut.png
+            sleep 2; python3 tap.py shot 07c-sudut.png; sleep 2; python3 tap.py tap "Teks"; sleep 2; python3 tap.py shot 07d-teks.png; python3 tap.py tap "Bayangan"; sleep 2; python3 tap.py shot 07e-bayangan.png
             sleep 2
             python3 tap.py tap "Selesai"
             adb shell input tap 275 357
