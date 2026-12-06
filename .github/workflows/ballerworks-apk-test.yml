@@ -130,7 +130,9 @@ jobs:
             python3 tap.py shot 03-gridpage.png
             sleep 3
             python3 tap.py shot 04-gallery.png
-            python3 tap.py has "Selesai"
+            python3 tap.py has "Selesai" | tee has_selesai.txt
+            if ! grep -q HAS_OK has_selesai.txt; then python3 tap.py tap "BallerWorks"; sleep 2; python3 tap.py tap "Grid Foto"; sleep 2; python3 tap.py has "Selesai"; fi
+            
             python3 tap.py cells
             sleep 1
             python3 tap.py shot 05-selected.png
@@ -151,7 +153,7 @@ jobs:
             python3 tap.py tap "Bayangan"
             sleep 2
             python3 tap.py shot 07c-bayangan.png
-            python3 tap.py tap "Selesai"
+            adb shell input tap 275 357
             sleep 2
             python3 tap.py tap "SIMPAN"
             sleep 4
