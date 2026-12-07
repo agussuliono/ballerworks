@@ -248,6 +248,17 @@ jobs:
           disable-animations: true
           script: |
             set -x
+            # Diagnostik launch (run #39: MainActivity tidak pernah
+            # foreground; logcat adalah satu-satunya bukti yang bisa
+            # membedakan crash diam-diam vs start yang tidak jalan).
+            # Trap ERR: tiap perintah gagal (mis. ensure fatal) menahan
+            # logcat dulu sebelum shell keluar — logcat-full/crash lalu
+            # ikut terunggah sebagai evidence (*.txt).
+            capture_logcat() {
+              adb logcat -d > logcat-full.txt || true
+              adb logcat -d | grep -i -E "AndroidRuntime|FATAL|ballerworks|MainActivity" > logcat-crash.txt || true
+            }
+            trap 'capture_logcat' ERR
             python3 tap.py reset
             adb install -r app.apk
             adb shell pm grant id.ballerworks.app android.permission.READ_MEDIA_IMAGES || true
@@ -259,6 +270,11 @@ jobs:
             sleep 8
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 12
+            # Keadaan layar persis sesudah launch pertama (sebelum
+            # force-stop + relaunch): blank? dialog crash? launcher?
+            # + logcat saat itu.
+            python3 tap.py shot 00-launch.png
+            capture_logcat
             adb shell am force-stop id.ballerworks.app
             sleep 2
             adb shell am start -n id.ballerworks.app/.MainActivity
@@ -424,7 +440,7 @@ jobs:
           path: |
             *.png
             *.xml
-            probe_failures.txt
+            *.txt
           if-no-files-found: ignore
       - name: Commit evidence to branch
         if: always()
@@ -434,13 +450,13 @@ jobs:
           git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
           cd evidence-repo
           git checkout -B evidence/v4.16
-          cp ../*.png ../*.xml ../probe_failures.txt . 2>/dev/null || true
+          cp ../*.png ../*.xml ../*.txt . 2>/dev/null || true
           cat > EVIDENCE.md <<'EOF'
           # Bukti emulator BallerWorks v4.16
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
           - APK: BallerWorks-v4.16.apk (SHA-256 d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4)
-          - File: screenshot *.png + dump *.xml dari run ini (13-21 = bukti tema v4.16).
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 00-launch = keadaan launch pertama).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
