@@ -121,6 +121,95 @@ jobs:
                           print(f'HAS_VIS_OK {text}'); return True
                   time.sleep(2)
               record(f'HAS_VIS_FAIL {text}'); return False
+          def tutup_numpad():
+              # Tutup numpad aplikasi sebelum mengetuk tombol dock.
+              # BUKTI run #43: numpad Counter Printing MASIH TERBUKA
+              # di akhir langkah 20 dan menutupi dock — "Lihat
+              # Rincian" 0x di dump 20 (ada 1x di dump 19), TAP_FAIL
+              # langkah 21. Bug probe keluarga yang sama dengan bug
+              # #38 B (tap menabrak numpad). Cara tutup yang DIPILIH
+              # — ketuk label baris "Sisa Awal": label itu <h3> polos
+              # (app-3.js GrupAngka) TANPA data-aksi, TANPA
+              # data-kolom-pad, BUKAN <label for> — jadi handler
+              # pointerdown dokumen (app-7.js) memanggil selesaiPad()
+              # (S.pad = null + render() membangun ulang DOM tanpa
+              # panel). Aman: tidak membuka editor/laci, tidak
+              # mengubah nilai (hanya judul baris). BUKAN tombol "<"
+              # ("Pindah ke kolom sebelumnya", data-aksi pad-panah):
+              # itu PINDAH kolom, bukan lipat. BUKAN keyevent 4
+              # (menutup aplikasi — index.html tanpa __handleBack),
+              # BUKAN tap judul (membuka laci Pengaturan), BUKAN tap
+              # label kolom Counter (label itu sendiri membawa
+              # data-kolom-pad — tap (60,279) di run #43 justru
+              # MEMBUKA ULANG numpad Counter Printing).
+              # Cadangan: jalan keluar lewat panah ">" — pindahPad(1)
+              # dari kolom TERAKHIR (Counter Flexlink) memanggil
+              # selesaiPad() (app-6.js).
+              if pad_label() is None:
+                  print('PAD_SUDAH_TUTUP')
+                  return True
+              # 1) Ketuk label baris "Sisa Awal" (batas HIDUP dari
+              # dump; label harus terlihat penuh di atas panel —
+              # bila tertutup panel, ketukan jatuh ke panel).
+              for _ in range(3):
+                  cands = [n for n in nodes(dump())
+                           if n['text'] == 'Sisa Awal' and n['area'] > 0
+                           and n['y1'] < PAD_TOP]
+                  if not cands:
+                      break
+                  t = cands[0]
+                  subprocess.run(['adb','shell','input','tap',str(t['cx']),str(t['cy'])])
+                  print(f"PAD_TUTUP_TAP Sisa Awal {(t['cx'], t['cy'])}")
+                  time.sleep(2)
+                  if pad_label() is None:
+                      print('PAD_TUTUP_OK label')
+                      return True
+              # 2) Cadangan: jalan keluar lewat panah ">" — tiap
+              # ketukan pindah ke kolom berikut; dari kolom terakhir
+              # pindahPad memanggil selesaiPad(). Maks 9 ketukan
+              # (urutan 8 kolom + 1 cadangan); kolom aktif dibaca
+              # dari label pad, jadi tidak tergantung kolom awal.
+              for _ in range(9):
+                  if pad_label() is None:
+                      print('PAD_TUTUP_OK panah')
+                      return True
+                  p = find(dump(), 'Pindah ke kolom berikutnya', exact=True)
+                  if p is None:
+                      break
+                  subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+                  print(f'PAD_PANAH_NEXT {p}')
+                  time.sleep(1)
+              if pad_label() is None:
+                  print('PAD_TUTUP_OK panah')
+                  return True
+              fatal('PAD_TUTUP_FAIL numpad masih terbuka sesudah ketuk label + panah')
+          def tap_dock(text, tries=30):
+              # Ketuk tombol dock ("Lihat Rincian", "Kirim ke WA",
+              # "Reset"): bila target tidak ada di dump, numpad
+              # mungkin masih terbuka dan menutupi dock (run #43) —
+              # tutup numpad dulu, poll ulang, baru ketuk. Bila
+              # target ada TAPI tengahnya di bawah tepi atas panel,
+              # jangan ketuk — ketukan akan jatuh ke panel.
+              pad_ditutup = False
+              for i in range(tries):
+                  ns = nodes(dump())
+                  panel = any(n['rid'] == 'panel-pad' for n in ns)
+                  best = None
+                  for n in ns:
+                      if (n['text'] + ' ' + n['desc']).strip() == text and n['area'] > 0:
+                          score = (0 if n['clickable'] else 1, n['area'])
+                          if best is None or score < best[0]: best = (score, n)
+                  target = best[1] if best else None
+                  if target is not None and not (panel and target['cy'] >= PAD_TOP):
+                      subprocess.run(['adb','shell','input','tap',str(target['cx']),str(target['cy'])])
+                      print(f'TAP_OK {text} {(target["cx"], target["cy"])}')
+                      return True
+                  if not pad_ditutup:
+                      pad_ditutup = True
+                      print(f'TAP_DOCK_TUTUP_PAD {text} panel={panel}')
+                      tutup_numpad()
+                  time.sleep(2)
+              fatal(f'TAP_FAIL {text} (numpad sudah ditutup, target tetap tidak muncul)')
           FOCUS_FILE = 'focus-diag.txt'
           def focus_diag(tag):
               # DIAGNOSTIK SAJA, bukan gerbang (run #42): cek fokus
@@ -297,6 +386,8 @@ jobs:
               cmd = sys.argv[1]
               if cmd=='tap': tap_text(sys.argv[2])
               elif cmd=='tap_exact': tap_exact(sys.argv[2])
+              elif cmd=='tap_dock': tap_dock(sys.argv[2])
+              elif cmd=='tutup_numpad': tutup_numpad()
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='has_vis': has_vis(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
@@ -407,7 +498,7 @@ jobs:
             # v4.5: tombol Unduh dihapus, langkah Unduh/JPG Berkas dihapus
             sleep 3
             python3 tap.py shot 10-wa.png
-            python3 tap.py tap "Kirim WA"
+            python3 tap.py tap_dock "Kirim ke WA" || { sh logcat.sh; exit 2; }
             sleep 3
             adb shell dumpsys window windows | grep -i -m2 "mCurrentFocus\|mFocusedApp" || true
             adb shell input keyevent 4
@@ -512,11 +603,10 @@ jobs:
             python3 tap.py type_digits total-Case "Numpad Total Hasil Case" 29
             python3 tap.py type_digits total-Bal "Numpad Total Hasil Bal" 9
             python3 tap.py type_digits total-Pres "Numpad Total Hasil Pres" 9
-            adb shell input tap 60 279; sleep 1
             python3 tap.py shot 20-main-terang-isi.png
             python3 tap.py has_vis "28.115"
             python3 tap.py has_vis "351"
-            python3 tap.py tap_exact "Lihat Rincian"
+            python3 tap.py tap_dock "Lihat Rincian" || { sh logcat.sh; exit 2; }
             sleep 2
             python3 tap.py has "Netto Hasil Produksi"
             python3 tap.py shot 21-rincian-terang.png
