@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1651748182542920/6ktj43q73qvpq8hjw1m5c65j/BallerWorks-v4.11.apk"
-          echo "f5a903d302d5bfae069c2917e28cb3379a741a5d0a20699b4e92b1fb0b7ffc26  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/995014823263927/jgw9tatldvhdjm8tluu1f6ze/BallerWorks-v4.12.apk"
+          echo "17b42ca2246db4849afc0134db62e3139d2dcd377d13632703bb1b3c56e5b758  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -159,7 +159,7 @@ jobs:
             sleep 4
             python3 tap.py shot 09-preview.png
             python3 tap.py has "Kirim WA"
-            python3 tap.py has "Hasil Akhir"
+            python3 tap.py has "Hasil Akhir"; python3 tap.py shot 09b-hasil-akhir.png
             sleep 2
             # v4.5: tombol Unduh dihapus, langkah Unduh/JPG Berkas dihapus
             sleep 3
