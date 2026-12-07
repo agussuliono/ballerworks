@@ -81,7 +81,7 @@ jobs:
                   print(f'CELL_TAP {x} {y}')
                   time.sleep(1)
               print('CELLS_TAPPED 2')
-          def tap_text(text, tries=20):
+          def tap_text(text, tries=30):
               for i in range(tries):
                   p = find(dump(), text)
                   if p:
@@ -91,7 +91,7 @@ jobs:
                   time.sleep(2)
               record(f'TAP_FAIL {text}')
               return False
-          def tap_exact(text, tries=20):
+          def tap_exact(text, tries=30):
               # Cocok PERSIS (teks utuh), bukan substring: "Pengaturan"
               # substring cocok juga ke tombol judul "BallerWorks — sentuh
               # untuk membuka menu Pengaturan" (luas lebih kecil) sehingga
@@ -104,11 +104,23 @@ jobs:
                       return True
                   time.sleep(2)
               fatal(f'TAP_FAIL {text}')
-          def has(text, tries=20):
+          def has(text, tries=30):
               for i in range(tries):
                   if text in dump(): print(f'HAS_OK {text}'); return True
                   time.sleep(2)
               record(f'HAS_FAIL {text}'); return False
+          def has_vis(text, tries=30):
+              # Seperti has(), tapi menuntut node TERLIHAT (luas > 0):
+              # has() mentah lolos juga pada node tersembunyi (luas 0,
+              # mis. salinan angka di tampilan Rincian saat masih di
+              # halaman Utama — terbukti di 21-rincian-terang.xml run
+              # #38). Dipakai untuk angka emas hasil hitungan.
+              for i in range(tries):
+                  for n in nodes(dump()):
+                      if n['text'] == text and n['area'] > 0:
+                          print(f'HAS_VIS_OK {text}'); return True
+                  time.sleep(2)
+              record(f'HAS_VIS_FAIL {text}'); return False
           def foreground_is_main():
               try:
                   out = subprocess.run(['adb','shell','dumpsys','window','windows'],
@@ -117,22 +129,45 @@ jobs:
                   return bool(m and 'MainActivity' in m.group(0))
               except Exception:
                   return True
+          # AKAR MASALAH run #39/#41 (terbukti dari dump run #38
+          # sendiri): pohon aksesibilitas WebView (isi DOM di dump
+          # uiautomator) dibangun ASINKRON oleh Chromium dan baru muncul
+          # sesudah puluhan detik / puluhan query dump — 01-main.xml
+          # run #38 HANYA berisi node WebView kosong padahal aplikasi
+          # ter-render, sementara 02-panel.xml dst. berisi DOM lengkap
+          # (58-120 node, "Sisa Awal" area 1292). Force-stop + relaunch
+          # MERESET pembangunan itu, jadi ensure LAMA (8x relaunch
+          # buta) TIDAK PERNAH bisa lolos. Perbaikan: poll dump rapat
+          # TANPA relaunch sampai "Sisa Awal" muncul (maks 300 detik
+          # per siklus); relaunch hanya bila satu siklus penuh habis
+          # tanpa hasil (proses diduga mati). Waktu lolos dicetak agar
+          # run berikutnya mengukur latensi pembangunan pohon ini.
           def ensure_main():
-              for i in range(8):
-                  xml = dump()
-                  vis = any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in nodes(xml))
-                  if vis and foreground_is_main():
-                      print('ENSURE_OK')
-                      return True
-                  print(f'ENSURE_RELAUNCH {i}')
+              for cycle in range(2):
+                  t0 = time.time()
+                  polls = 0
+                  while time.time() - t0 < 300:
+                      xml = dump()
+                      polls += 1
+                      vis = any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in nodes(xml))
+                      if vis and foreground_is_main():
+                          print(f'ENSURE_OK setelah {int(time.time() - t0)} dtk, {polls} dump (siklus {cycle})')
+                          return True
+                      if polls % 20 == 0:
+                          print(f'ENSURE_WAIT {int(time.time() - t0)} dtk, {polls} dump, siklus {cycle}')
+                      time.sleep(1)
+                  print(f'ENSURE_SIKLUS_HABIS {cycle} ({int(time.time() - t0)} dtk, {polls} dump)')
+                  shot(f'ensure-gagal-{cycle}.png')
                   subprocess.run(['adb','shell','am','force-stop','id.ballerworks.app'])
                   time.sleep(2)
                   subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
-                  time.sleep(15)
+                  time.sleep(12)
               fatal('ENSURE_FAIL main tidak tampil (Sisa Awal tidak terlihat / bukan MainActivity)')
           def pad_label():
+              # aria-label panel bisa jatuh di text ATAU content-desc
+              # (Chromium memetakan keduanya tergantung versi WebView).
               for n in nodes(dump()):
-                  if n['rid'] == 'panel-pad': return n['text']
+                  if n['rid'] == 'panel-pad': return n['text'] or n['desc']
               return None
           def field_value(rid):
               for n in nodes(dump()):
@@ -143,7 +178,7 @@ jobs:
               # koordinat layout-tertutup): bila numpad terbuka, kolom
               # bawah (Flexlink) tertutup panel (tepi atas y=374) —
               # ketuk porsi terlihatnya tepat di atas panel.
-              for attempt in range(2):
+              for attempt in range(3):
                   xml = dump()
                   target = None
                   for n in nodes(xml):
@@ -180,7 +215,14 @@ jobs:
                   x, y = DIGITS[ch]
                   subprocess.run(['adb','shell','input','tap',str(x),str(y)])
                   time.sleep(1)
-              got = field_value(rid)
+              # Pohon aksesibilitas bisa tertinggal sesaat dari DOM
+              # sesudah ketukan digit terakhir — baca ulang beberapa
+              # kali sebelum menyatakan gagal.
+              got = None
+              for _ in range(5):
+                  got = field_value(rid)
+                  if got == str(value): break
+                  time.sleep(2)
               if got != str(value):
                   fatal(f'VALUE_FAIL {rid} diharapkan {value!r} dapat {got!r}')
               print(f'VALUE_OK {rid}={value}')
@@ -222,6 +264,7 @@ jobs:
               if cmd=='tap': tap_text(sys.argv[2])
               elif cmd=='tap_exact': tap_exact(sys.argv[2])
               elif cmd=='has': has(sys.argv[2])
+              elif cmd=='has_vis': has_vis(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
               elif cmd=='ensure': ensure_main()
@@ -279,19 +322,20 @@ jobs:
             sleep 8
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 12
-            # Keadaan layar persis sesudah launch pertama (sebelum
-            # force-stop + relaunch): blank? dialog crash? launcher?
-            # + logcat saat itu.
+            # Keadaan layar persis sesudah launch pertama: blank?
+            # dialog crash? launcher? + logcat saat itu. Dump XML di
+            # titik ini biasanya MASIH KOSONG (hanya node WebView) —
+            # itu NORMAL: pohon aksesibilitas baru dibangun Chromium
+            # (bukti: 00-launch.png run #41 ter-render penuh sementara
+            # 00-launch.xml kosong). JANGAN force-stop + relaunch di
+            # sini (dihapus — perbaikan run #41): relaunch mereset
+            # pembangunan pohon itu. ensure menunggu sampai "Sisa
+            # Awal" muncul di dump.
             python3 tap.py shot 00-launch.png
             sh logcat.sh
-            adb shell am force-stop id.ballerworks.app
-            sleep 2
-            adb shell am start -n id.ballerworks.app/.MainActivity
-            sleep 12
+            python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py shot 01-main.png
-            python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py has "Sisa Awal"
-            python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py tap "BallerWorks"
             sleep 2
             python3 tap.py shot 02-panel.png
@@ -346,6 +390,7 @@ jobs:
             sleep 2
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 6
+            python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py tap "BallerWorks"
             sleep 2
             python3 tap.py tap "Grid Foto"
@@ -380,7 +425,10 @@ jobs:
             python3 tap.py check_theme dark pengaturan 13-pengaturan-gelap
             python3 tap.py tap_exact "Sesuai Sistem"
             sleep 2
-            python3 tap.py tap_exact "Kembali"
+            # Teks AX tombol ini = aria-label-nya ("Kembali dari
+            # Pengaturan"), bukan teks terlihatnya ("Kembali") —
+            # tap_exact "Kembali" tidak akan pernah cocok.
+            python3 tap.py tap_exact "Kembali dari Pengaturan"
             sleep 2
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py tap "BallerWorks"
@@ -416,7 +464,10 @@ jobs:
             sleep 2
             python3 tap.py shot 18-pengaturan-terang.png
             python3 tap.py check_theme light pengaturan 18-pengaturan-terang
-            python3 tap.py tap_exact "Kembali"
+            # Teks AX tombol ini = aria-label-nya ("Kembali dari
+            # Pengaturan"), bukan teks terlihatnya ("Kembali") —
+            # tap_exact "Kembali" tidak akan pernah cocok.
+            python3 tap.py tap_exact "Kembali dari Pengaturan"
             sleep 2
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py shot 19-main-terang.png
@@ -431,13 +482,13 @@ jobs:
             python3 tap.py type_digits total-Pres "Numpad Total Hasil Pres" 9
             adb shell input tap 60 279; sleep 1
             python3 tap.py shot 20-main-terang-isi.png
-            python3 tap.py has "28.115"
-            python3 tap.py has "351"
+            python3 tap.py has_vis "28.115"
+            python3 tap.py has_vis "351"
             python3 tap.py tap_exact "Lihat Rincian"
             sleep 2
             python3 tap.py has "Netto Hasil Produksi"
             python3 tap.py shot 21-rincian-terang.png
-            python3 tap.py has "281.150"
+            python3 tap.py has_vis "281.150"
             python3 tap.py check_theme light rincian 21-rincian-terang
             python3 tap.py finish || { sh logcat.sh; exit 1; }
             adb root || true
@@ -468,7 +519,7 @@ jobs:
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
           - APK: BallerWorks-v4.16.apk (SHA-256 d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4)
-          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 00-launch = keadaan launch pertama).
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
