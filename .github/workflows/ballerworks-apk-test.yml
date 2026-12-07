@@ -186,6 +186,13 @@ jobs:
           def tap_dock(text, tries=30):
               # Ketuk tombol dock ("Lihat Rincian", "Kirim ke WA",
               # "Reset"): bila target tidak ada di dump, numpad
+              # PERHATIAN LABEL (run #44): tombol di layar Hasil Akhir
+              # / pratinjau Grid Foto berlabel "Kirim WA" TANPA "ke"
+              # (gridfoto.html btnWAPreview; terbukti 10-wa.xml run
+              # #44: "Kirim WA" 1x, "Kirim ke WA" 0x) — JANGAN
+              # "betulkan" jadi "Kirim ke WA". Yang berlabel
+              # "Kirim ke WA" hanya tombol dock halaman utama
+              # (app-4.js), yang TIDAK diketuk workflow ini.
               # mungkin masih terbuka dan menutupi dock (run #43) —
               # tutup numpad dulu, poll ulang, baru ketuk. Bila
               # target ada TAPI tengahnya di bawah tepi atas panel,
@@ -286,6 +293,45 @@ jobs:
                   subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
                   time.sleep(12)
               fatal('ENSURE_FAIL main tidak tampil (Sisa Awal tidak terlihat sesudah 2 siklus x 300 dtk)')
+          def buka_gridfoto():
+              # Buka laci (drawer) Grid Foto secara deterministik
+              # (perbaikan run #44). Skenario: aplikasi dibunuh sistem
+              # sesudah ensure (GMS mati 20:18:30 WIB, "Killing ...
+              # depends on provider ... FontsProvider" + "WIN DEATH")
+              # — 01-main adalah layar BERANDA (paket
+              # com.google.android.apps.nexuslauncher, 31 node,
+              # "Sisa Awal" 0x). Tap "BallerWorks" di beranda mengetuk
+              # IKON aplikasi (membuka ulang aplikasi, laci TIDAK
+              # terbuka), sehingga "Grid Foto" gagal dan tercatat
+              # HAS_FAIL / TAP_FAIL — finish ikut gagal walau fallback
+              # akhirnya pulih. Jadi: deteksi beranda dulu ("Sisa
+              # Awal" tidak ada DAN node launcher tampil), relaunch
+              # eksplisit lewat am start + ensure_main() ulang, BARU
+              # ketuk judul untuk membuka laci. Tidak mencatat
+              # kegagalan bila pulih.
+              # Laci sudah terbuka? Item "Grid Foto" hanya dirender
+              # bila S.laci (app-5.js: "(S.laci ? renderLaci() :
+              # \"\")"), jadi "Grid Foto" terlihat berarti laci sudah
+              # terbuka — jangan ketuk judul lagi (ketukan jatuh ke
+              # latar dan MENUTUP laci).
+              xml = dump()
+              ns = nodes(xml)
+              if any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in ns):
+                  print('LACI_HALAMAN_UTAMA tampil')
+              else:
+                  launcher = ('com.google.android.apps.nexuslauncher' in xml
+                              or 'com.android.launcher3' in xml)
+                  print(f'LACI_PULIH beranda={launcher} (Sisa Awal tidak terlihat, relaunch eksplisit)')
+                  subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
+                  time.sleep(12)
+                  ensure_main()
+              if any('Grid Foto' in (n['text'] + ' ' + n['desc']) and n['area'] > 0 for n in nodes(dump())):
+                  print('LACI_SUDAH_TERBUKA')
+                  return True
+              if not tap_text('BallerWorks'):
+                  fatal('TAP_FAIL BallerWorks (judul tidak ditemukan sesudah pulih ke halaman utama)')
+              print('LACI_DIBUKA')
+              return True
           def pad_label():
               # aria-label panel bisa jatuh di text ATAU content-desc
               # (Chromium memetakan keduanya tergantung versi WebView).
@@ -393,6 +439,7 @@ jobs:
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
               elif cmd=='ensure': ensure_main()
+              elif cmd=='buka_gridfoto': buka_gridfoto()
               elif cmd=='type_digits': type_digits(sys.argv[2], sys.argv[3], sys.argv[4])
               elif cmd=='check_theme': check_theme(sys.argv[2], sys.argv[3], sys.argv[4])
               elif cmd=='reset':
@@ -458,9 +505,17 @@ jobs:
             sh logcat.sh
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py shot 01-main.png
-            python3 tap.py has "Sisa Awal"
-            python3 tap.py tap "BallerWorks"
+            # Buka laci lewat buka_gridfoto (run #44): bila aplikasi
+            # dibunuh sistem sesudah ensure, 01-main adalah layar
+            # beranda — tap "BallerWorks" di sana mengetuk IKON
+            # aplikasi (laci TIDAK terbuka) dan "Grid Foto" gagal.
+            # buka_gridfoto mendeteksi beranda, relaunch eksplisit,
+            # lalu ketuk judul; has "Sisa Awal" sesudahnya tetap lolos
+            # (laci terbuka tidak menyembunyikan DOM utama, terbukti
+            # 02-panel.xml run #38: "Sisa Awal" area 1292).
+            python3 tap.py buka_gridfoto || { sh logcat.sh; exit 2; }
             sleep 2
+            python3 tap.py has "Sisa Awal"
             python3 tap.py shot 02-panel.png
             python3 tap.py has "Grid Foto"
             python3 tap.py tap "Grid Foto"
@@ -498,7 +553,11 @@ jobs:
             # v4.5: tombol Unduh dihapus, langkah Unduh/JPG Berkas dihapus
             sleep 3
             python3 tap.py shot 10-wa.png
-            python3 tap.py tap_dock "Kirim ke WA" || { sh logcat.sh; exit 2; }
+            # Label di layar Hasil Akhir: "Kirim WA" (tanpa "ke") —
+            # perbaikan run #44 (10-wa.xml: "Kirim WA" 1x, "Kirim ke
+            # WA" 0x; btnWAPreview di gridfoto.html). "Kirim ke WA"
+            # hanya label tombol dock halaman utama (app-4.js).
+            python3 tap.py tap_dock "Kirim WA" || { sh logcat.sh; exit 2; }
             sleep 3
             adb shell dumpsys window windows | grep -i -m2 "mCurrentFocus\|mFocusedApp" || true
             adb shell input keyevent 4
@@ -514,7 +573,7 @@ jobs:
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 6
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
-            python3 tap.py tap "BallerWorks"
+            python3 tap.py buka_gridfoto || { sh logcat.sh; exit 2; }
             sleep 2
             python3 tap.py tap "Grid Foto"
             sleep 2
@@ -539,7 +598,7 @@ jobs:
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 12
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
-            python3 tap.py tap "BallerWorks"
+            python3 tap.py buka_gridfoto || { sh logcat.sh; exit 2; }
             sleep 2
             python3 tap.py tap_exact "Pengaturan — buka halaman Pengaturan"
             sleep 2
@@ -554,7 +613,7 @@ jobs:
             python3 tap.py tap_exact "Kembali dari Pengaturan"
             sleep 2
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
-            python3 tap.py tap "BallerWorks"
+            python3 tap.py buka_gridfoto || { sh logcat.sh; exit 2; }
             sleep 2
             python3 tap.py tap_exact "Grid Foto — buka Grid Foto"
             sleep 2
@@ -578,7 +637,7 @@ jobs:
             adb shell input keyevent 4
             sleep 2
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
-            python3 tap.py tap "BallerWorks"
+            python3 tap.py buka_gridfoto || { sh logcat.sh; exit 2; }
             sleep 2
             python3 tap.py tap_exact "Pengaturan — buka halaman Pengaturan"
             sleep 2
