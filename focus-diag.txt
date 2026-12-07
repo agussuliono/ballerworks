@@ -1,0 +1,6 @@
+ENSURE_OK siklus 0 1 dtk mCurrentFocus=(tidak ada) | mFocusedApp=(tidak ada) | mResumedActivity=(tidak ada)
+ENSURE_OK siklus 0 4 dtk mCurrentFocus=(tidak ada) | mFocusedApp=(tidak ada) | mResumedActivity=(tidak ada)
+ENSURE_OK siklus 0 4 dtk mCurrentFocus=(tidak ada) | mFocusedApp=(tidak ada) | mResumedActivity=(tidak ada)
+ENSURE_OK siklus 0 1 dtk mCurrentFocus=(tidak ada) | mFocusedApp=(tidak ada) | mResumedActivity=(tidak ada)
+ENSURE_OK siklus 0 1 dtk mCurrentFocus=(tidak ada) | mFocusedApp=(tidak ada) | mResumedActivity=(tidak ada)
+ENSURE_OK siklus 0 1 dtk mCurrentFocus=(tidak ada) | mFocusedApp=(tidak ada) | mResumedActivity=(tidak ada)
