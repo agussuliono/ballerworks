@@ -1,14 +1,19 @@
 name: BallerWorks APK Test
 on:
+  push:
+    paths:
+      - .github/workflows/ballerworks-apk-test.yml
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/2153093675346163/wu9g69jvl7xpng9rykbb47v2/BallerWorks-v4.14.apk"
-          echo "d999bc34d07d812384d5132497c25db46233570023bc492c7a5256f26ad848cd  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1850648326127210/ez1olbu9o94vt3ejyplos4k9/BallerWorks-v4.16.apk"
+          echo "8ff8a084ac4b231a71608ddcbafa7ca4d00d1c30b4a667d6b429043737faa2e9  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -185,6 +190,78 @@ jobs:
             sleep 2
             python3 tap.py shot 12-reopen.png
             python3 tap.py has "Selesai"
+            # ===== v4.16: bukti tema penuh + Rincian Terang =====
+            # Sistem gelap: tema default = Sesuai Sistem -> Gelap
+            adb shell cmd uimode night yes
+            adb shell am force-stop id.ballerworks.app
+            sleep 2
+            adb shell am start -n id.ballerworks.app/.MainActivity
+            sleep 12
+            python3 tap.py ensure
+            python3 tap.py tap "BallerWorks"
+            sleep 2
+            python3 tap.py tap "Pengaturan"
+            sleep 2
+            python3 tap.py shot 13-pengaturan-gelap.png
+            python3 tap.py has "Sesuai Sistem"
+            python3 tap.py tap "Sesuai Sistem"
+            sleep 2
+            adb shell input keyevent 4
+            sleep 2
+            python3 tap.py ensure
+            python3 tap.py tap "BallerWorks"
+            sleep 2
+            python3 tap.py tap "Grid Foto"
+            sleep 2
+            python3 tap.py shot 14-gallery-gelap.png
+            python3 tap.py has "Selesai"
+            python3 tap.py cells
+            sleep 1
+            python3 tap.py shot 15-selected-gelap.png
+            python3 tap.py has "Selesai (2)"
+            # Ganti mode sistem ke terang -> GalleryActivity recreate (tema=sistem); pilihan harus bertahan
+            adb shell cmd uimode night no
+            sleep 4
+            python3 tap.py shot 16-gallery-terang.png
+            python3 tap.py has "Selesai (2)"
+            # Tanpa LANJUT (dihapus): Selesai langsung membuka editor
+            python3 tap.py tap "Selesai (2)"
+            sleep 3
+            python3 tap.py shot 17-editor-terang.png
+            python3 tap.py has "SIMPAN"
+            adb shell input keyevent 4
+            sleep 2
+            python3 tap.py ensure
+            python3 tap.py tap "BallerWorks"
+            sleep 2
+            python3 tap.py tap "Pengaturan"
+            sleep 2
+            python3 tap.py tap "Terang"
+            sleep 2
+            python3 tap.py shot 18-pengaturan-terang.png
+            adb shell input keyevent 4
+            sleep 2
+            python3 tap.py ensure
+            python3 tap.py shot 19-main-terang.png
+            # --- Entry data emas A lewat numpad (koordinat dari XML emulator 320x640) ---
+            # hapus=(277,480); digit: 1=(44,418) 2=(122,418) 4=(44,480) 7=(44,542) 8=(122,542) 9=(199,542) 0=(122,604)
+            adb shell input tap 178 211; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 122 542; sleep 1
+            adb shell input tap 226 211; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 44 542; sleep 1
+            adb shell input tap 273 211; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 44 418; sleep 1; adb shell input tap 44 480; sleep 1
+            adb shell input tap 230 386; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 122 418; sleep 1; adb shell input tap 122 542; sleep 1; adb shell input tap 44 418; sleep 1; adb shell input tap 122 604; sleep 1; adb shell input tap 122 542; sleep 1
+            adb shell input tap 178 279; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 122 418; sleep 1; adb shell input tap 199 542; sleep 1
+            adb shell input tap 226 279; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 199 542; sleep 1
+            adb shell input tap 273 279; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 199 542; sleep 1
+            adb shell input tap 60 279; sleep 1
+            python3 tap.py shot 20-main-terang-isi.png
+            python3 tap.py has "28.115"
+            python3 tap.py has "351"
+            python3 tap.py tap "Lihat Rincian"
+            sleep 2
+            python3 tap.py has "Netto Hasil Produksi" | tee has_rincian.txt
+            if ! grep -q HAS_OK has_rincian.txt; then python3 tap.py tap "Lihat Rincian"; sleep 2; fi
+            python3 tap.py shot 21-rincian-terang.png
+            python3 tap.py has "281.150"
             adb root || true
             sleep 2
             adb shell du -sk /data/data/id.ballerworks.app/cache /data/data/id.ballerworks.app/files /data/data/id.ballerworks.app/app_webview 2>/dev/null || echo NO_DU
@@ -198,3 +275,23 @@ jobs:
             *.png
             *.xml
           if-no-files-found: ignore
+      - name: Commit evidence to branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
+          cd evidence-repo
+          git checkout -B evidence/v4.16
+          cp ../*.png ../*.xml . 2>/dev/null || true
+          cat > EVIDENCE.md <<'EOF'
+          # Bukti emulator BallerWorks v4.16
+          - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
+          - Commit: ${GITHUB_SHA}
+          - APK: BallerWorks-v4.16.apk (SHA-256 8ff8a084ac4b231a71608ddcbafa7ca4d00d1c30b4a667d6b429043737faa2e9)
+          - File: screenshot *.png + dump *.xml dari run ini (13-21 = bukti tema v4.16).
+          - Hasil TAP/HAS ada di log run GitHub Actions.
+          EOF
+          git add -A
+          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.16 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
+          git push -f origin evidence/v4.16
