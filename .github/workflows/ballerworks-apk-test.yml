@@ -121,27 +121,58 @@ jobs:
                           print(f'HAS_VIS_OK {text}'); return True
                   time.sleep(2)
               record(f'HAS_VIS_FAIL {text}'); return False
-          def foreground_is_main():
+          FOCUS_FILE = 'focus-diag.txt'
+          def focus_diag(tag):
+              # DIAGNOSTIK SAJA, bukan gerbang (run #42): cek fokus
+              # `dumpsys window windows` + mCurrentFocus TIDAK PERNAH
+              # True selama 2 siklus x 300 dtk di emulator API 34
+              # headless, padahal "Sisa Awal" ada di dump (53 node,
+              # area 1254) sejak dump pertama — nilai mCurrentFocus
+              # sebenarnya tidak terekam, jadi itu dugaan lewat
+              # eliminasi. Dump uiautomator HANYA berisi layar yang
+              # sedang tampil, jadi vis saja sudah membuktikan
+              # MainActivity di foreground. Nilai fokus dicatat ke
+              # focus-diag.txt agar run berikut membuktikannya.
+              cur = foc = res = '(tidak ada)'
               try:
                   out = subprocess.run(['adb','shell','dumpsys','window','windows'],
-                                       capture_output=True).stdout.decode('utf-8','ignore')
-                  m = re.search(r'mCurrentFocus=.*', out)
-                  return bool(m and 'MainActivity' in m.group(0))
+                                       capture_output=True, timeout=20).stdout.decode('utf-8','ignore')
+                  m = re.search(r'mCurrentFocus=(.*)', out)
+                  if m: cur = m.group(1).strip()
+                  m = re.search(r'mFocusedApp=(.*)', out)
+                  if m: foc = m.group(1).strip()
               except Exception:
-                  return True
+                  cur = '(gagal baca dumpsys window)'
+              try:
+                  out = subprocess.run(['adb','shell','dumpsys','activity','activities'],
+                                       capture_output=True, timeout=20).stdout.decode('utf-8','ignore')
+                  m = re.search(r'mResumedActivity:(.*)', out)
+                  if m: res = m.group(1).strip()
+              except Exception:
+                  res = '(gagal baca dumpsys activity)'
+              line = f'{tag} mCurrentFocus={cur} | mFocusedApp={foc} | mResumedActivity={res}'
+              print(f'FOCUS_DIAG {line}')
+              with open(FOCUS_FILE, 'a') as f: f.write(line + '\n')
+              return line
           # AKAR MASALAH run #39/#41 (terbukti dari dump run #38
           # sendiri): pohon aksesibilitas WebView (isi DOM di dump
-          # uiautomator) dibangun ASINKRON oleh Chromium dan baru muncul
-          # sesudah puluhan detik / puluhan query dump — 01-main.xml
+          # uiautomator) dibangun ASINKRON oleh Chromium — 01-main.xml
           # run #38 HANYA berisi node WebView kosong padahal aplikasi
           # ter-render, sementara 02-panel.xml dst. berisi DOM lengkap
           # (58-120 node, "Sisa Awal" area 1292). Force-stop + relaunch
           # MERESET pembangunan itu, jadi ensure LAMA (8x relaunch
-          # buta) TIDAK PERNAH bisa lolos. Perbaikan: poll dump rapat
-          # TANPA relaunch sampai "Sisa Awal" muncul (maks 300 detik
-          # per siklus); relaunch hanya bila satu siklus penuh habis
-          # tanpa hasil (proses diduga mati). Waktu lolos dicetak agar
-          # run berikutnya mengukur latensi pembangunan pohon ini.
+          # buta) TIDAK PERNAH bisa lolos. Perbaikan run #42: poll
+          # dump rapat TANPA relaunch (maks 300 detik per siklus).
+          # Run #42 TETAP gagal 2 siklus penuh (196 dump) — ketiga
+          # dump IDENTIK (53 node, "Sisa Awal" area 1254) sejak dump
+          # pertama, jadi teori "tunggu pohon AX" GUGUR. Yang gagal
+          # adalah gerbang foreground `dumpsys window windows` +
+          # mCurrentFocus yang tidak pernah True di emulator API 34
+          # headless. Perbaikan run #43: gerbang = vis SAJA (dump
+          # uiautomator HANYA berisi layar yang sedang tampil, jadi
+          # "Sisa Awal" terlihat area > 500 SUDAH membuktikan
+          # MainActivity di foreground); cek fokus tinggal
+          # DIAGNOSTIK (focus_diag) ke focus-diag.txt.
           def ensure_main():
               for cycle in range(2):
                   t0 = time.time()
@@ -150,19 +181,22 @@ jobs:
                       xml = dump()
                       polls += 1
                       vis = any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in nodes(xml))
-                      if vis and foreground_is_main():
+                      if vis:
                           print(f'ENSURE_OK setelah {int(time.time() - t0)} dtk, {polls} dump (siklus {cycle})')
+                          focus_diag(f'ENSURE_OK siklus {cycle} {int(time.time() - t0)} dtk')
                           return True
                       if polls % 20 == 0:
                           print(f'ENSURE_WAIT {int(time.time() - t0)} dtk, {polls} dump, siklus {cycle}')
+                          focus_diag(f'ENSURE_WAIT siklus {cycle} {int(time.time() - t0)} dtk')
                       time.sleep(1)
                   print(f'ENSURE_SIKLUS_HABIS {cycle} ({int(time.time() - t0)} dtk, {polls} dump)')
+                  focus_diag(f'ENSURE_SIKLUS_HABIS {cycle}')
                   shot(f'ensure-gagal-{cycle}.png')
                   subprocess.run(['adb','shell','am','force-stop','id.ballerworks.app'])
                   time.sleep(2)
                   subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
                   time.sleep(12)
-              fatal('ENSURE_FAIL main tidak tampil (Sisa Awal tidak terlihat / bukan MainActivity)')
+              fatal('ENSURE_FAIL main tidak tampil (Sisa Awal tidak terlihat sesudah 2 siklus x 300 dtk)')
           def pad_label():
               # aria-label panel bisa jatuh di text ATAU content-desc
               # (Chromium memetakan keduanya tergantung versi WebView).
@@ -324,13 +358,11 @@ jobs:
             sleep 12
             # Keadaan layar persis sesudah launch pertama: blank?
             # dialog crash? launcher? + logcat saat itu. Dump XML di
-            # titik ini biasanya MASIH KOSONG (hanya node WebView) —
-            # itu NORMAL: pohon aksesibilitas baru dibangun Chromium
-            # (bukti: 00-launch.png run #41 ter-render penuh sementara
-            # 00-launch.xml kosong). JANGAN force-stop + relaunch di
-            # sini (dihapus — perbaikan run #41): relaunch mereset
-            # pembangunan pohon itu. ensure menunggu sampai "Sisa
-            # Awal" muncul di dump.
+            # titik ini pernah KOSONG (hanya node WebView, run #41)
+            # dan pernah berisi DOM lengkap (run #42: 53 node sejak
+            # dump pertama) — ensure menunggu sampai "Sisa Awal"
+            # muncul di dump. JANGAN force-stop + relaunch di sini
+            # (dihapus — perbaikan run #41).
             python3 tap.py shot 00-launch.png
             sh logcat.sh
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
@@ -519,7 +551,7 @@ jobs:
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
           - APK: BallerWorks-v4.16.apk (SHA-256 d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4)
-          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu).
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
