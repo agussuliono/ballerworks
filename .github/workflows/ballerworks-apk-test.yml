@@ -7,8 +7,8 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1192622123225965/698m8iimu9f7x8a00wh7h6gv/BallerWorks-v4.13.apk"
-          echo "2abaf46f8f8dd14fae88cd2395d977e9437d8a395e635552d56824cae5aa91fd  app.apk" | sha256sum -c -
+          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1818427916054828/d7tvjtua32gotqmovqlrie05/BallerWorks-v4.15.apk"
+          echo "fdc0fe0ed470f3cad81b47dbeff841c101683569a82cb702a835928bcf22e152  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
