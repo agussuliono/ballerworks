@@ -314,24 +314,98 @@ jobs:
               # \"\")"), jadi "Grid Foto" terlihat berarti laci sudah
               # terbuka — jangan ketuk judul lagi (ketukan jatuh ke
               # latar dan MENUTUP laci).
-              xml = dump()
-              ns = nodes(xml)
-              if any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in ns):
-                  print('LACI_HALAMAN_UTAMA tampil')
-              else:
-                  launcher = ('com.google.android.apps.nexuslauncher' in xml
-                              or 'com.android.launcher3' in xml)
-                  print(f'LACI_PULIH beranda={launcher} (Sisa Awal tidak terlihat, relaunch eksplisit)')
-                  subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
-                  time.sleep(12)
-                  ensure_main()
-              if any('Grid Foto' in (n['text'] + ' ' + n['desc']) and n['area'] > 0 for n in nodes(dump())):
-                  print('LACI_SUDAH_TERBUKA')
-                  return True
-              if not tap_text('BallerWorks'):
-                  fatal('TAP_FAIL BallerWorks (judul tidak ditemukan sesudah pulih ke halaman utama)')
-              print('LACI_DIBUKA')
-              return True
+              # Pengerasan run #45: versi lama pulang TANPA memeriksa
+              # laci benar terbuka sesudah ketuk judul — bunuh GMS
+              # mendarat di celah itu dan alur lanjut buta. Versi ini
+              # mengulang s.d. 3x (relaunch + ensure bila aplikasi
+              # mati di tengah jalan) dan hanya pulang bila "Grid
+              # Foto" TERLIHAT. Ketukan judul DIAM (tanpa record):
+              # tap_text() mencatat TAP_FAIL bila judul tidak ada —
+              # kegagalan palsu bila bunuh mendarat tepat di sini.
+              for attempt in range(3):
+                  xml = dump()
+                  ns = nodes(xml)
+                  if any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in ns):
+                      print('LACI_HALAMAN_UTAMA tampil')
+                  else:
+                      launcher = ('com.google.android.apps.nexuslauncher' in xml
+                                  or 'com.android.launcher3' in xml)
+                      print(f'LACI_PULIH beranda={launcher} (Sisa Awal tidak terlihat, relaunch eksplisit)')
+                      subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
+                      time.sleep(12)
+                      ensure_main()
+                  if any('Grid Foto' in (n['text'] + ' ' + n['desc']) and n['area'] > 0 for n in nodes(dump())):
+                      print('LACI_SUDAH_TERBUKA')
+                      return True
+                  p = find(dump(), 'BallerWorks')
+                  if p is None:
+                      print(f'LACI_RETRY {attempt} judul tidak ada')
+                      time.sleep(2)
+                      continue
+                  subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+                  print(f'LACI_TAP_JUDUL {p}')
+                  ok = False
+                  for _ in range(5):
+                      if any('Grid Foto' in (n['text'] + ' ' + n['desc']) and n['area'] > 0 for n in nodes(dump())):
+                          ok = True
+                          break
+                      time.sleep(2)
+                  if ok:
+                      print('LACI_DIBUKA')
+                      return True
+                  print(f'LACI_RETRY {attempt} Grid Foto belum terlihat sesudah ketuk judul')
+                  time.sleep(2)
+              fatal('LACI_FAIL laci tidak terbuka sesudah 3 percobaan (aplikasi mungkin dibunuh sistem)')
+          def masuk_gridfoto():
+              # Garansi: galeri Grid Foto terbuka ("Selesai" terlihat).
+              # Pengganti urutan rapuh run #45 (buka_gridfoto + has
+              # "Sisa Awal" + has "Grid Foto" + tap "Grid Foto" + has
+              # "Selesai" + fallback): bunuh GMS 20:49:22 mendarat di
+              # celah sesudah buka_gridfoto, dan tiap has/tap sesudahnya
+              # MENCATAT kegagalan ke probe_failures.txt (finish gagal
+              # walau fallback sempat menghidupkan ulang aplikasi —
+              # kegagalan tercatat tidak bisa dicabut); fallback lalu
+              # mengetuk "Grid Foto" dengan laci TERTUTUP sesudah
+              # relaunch — mustahil berhasil — dan 19 langkah berikut
+              # jalan buta di layar utama (durasi 42m47s). Di sini semua
+              # polling DIAM (tanpa record); fatal hanya bila pemulihan
+              # benar-benar tidak bisa sesudah 3 percobaan. Mengambil
+              # pula shot 02-panel / 03-gridpage / 04-gallery pada
+              # keadaan yang benar.
+              for attempt in range(3):
+                  if any('Selesai' in n['text'] and n['area'] > 0 for n in nodes(dump())):
+                      print('GALERI_OK sudah di galeri')
+                      return True
+                  buka_gridfoto()
+                  shot('02-panel.png')
+                  p = find(dump(), 'Grid Foto')
+                  if p is None:
+                      print(f'GALERI_RETRY {attempt} Grid Foto tidak ada sesudah laci dibuka')
+                      time.sleep(2)
+                      continue
+                  subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+                  print(f'GALERI_TAP Grid Foto {p}')
+                  time.sleep(2)
+                  shot('03-gridpage.png')
+                  ok = False
+                  for _ in range(15):
+                      xml = dump()
+                      ns = nodes(xml)
+                      if any('Selesai' in n['text'] and n['area'] > 0 for n in ns):
+                          ok = True
+                          break
+                      if 'com.google.android.apps.nexuslauncher' in xml or 'com.android.launcher3' in xml:
+                          print(f'GALERI_RETRY {attempt} aplikasi dibunuh saat menunggu galeri')
+                          break
+                      time.sleep(2)
+                  if ok:
+                      time.sleep(1)
+                      shot('04-gallery.png')
+                      print('GALERI_OK')
+                      return True
+                  print(f'GALERI_RETRY {attempt} Selesai tidak muncul')
+                  time.sleep(2)
+              fatal('GALERI_FAIL galeri Grid Foto tidak tampil sesudah 3 percobaan pemulihan (aplikasi mungkin dibunuh sistem)')
           def pad_label():
               # aria-label panel bisa jatuh di text ATAU content-desc
               # (Chromium memetakan keduanya tergantung versi WebView).
@@ -440,6 +514,7 @@ jobs:
               elif cmd=='cells': tap_cells()
               elif cmd=='ensure': ensure_main()
               elif cmd=='buka_gridfoto': buka_gridfoto()
+              elif cmd=='masuk_gridfoto': masuk_gridfoto()
               elif cmd=='type_digits': type_digits(sys.argv[2], sys.argv[3], sys.argv[4])
               elif cmd=='check_theme': check_theme(sys.argv[2], sys.argv[3], sys.argv[4])
               elif cmd=='reset':
@@ -468,7 +543,14 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # AOSP tanpa GMS (run #45): GMS Chimera me-restart sendiri
+          # ~3,5 mnt sesudah boot (modul appintegrity/rcs, 2 run
+          # berturut-turut) dan membunuh BallerWorks lewat
+          # FontsProvider; aplikasi tidak memakai API Google apa pun
+          # (manifest tanpa dependensi gms — hanya WebView +
+          # MediaStore + intent WA). RAM bukan penyebab (SIGKILL
+          # dari ChimeraModuleLdr sendiri, bukan LMK).
+          target: default
           arch: x86_64
           emulator-options: -no-snapshot-save -no-window -gpu angle_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
@@ -505,26 +587,16 @@ jobs:
             sh logcat.sh
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py shot 01-main.png
-            # Buka laci lewat buka_gridfoto (run #44): bila aplikasi
-            # dibunuh sistem sesudah ensure, 01-main adalah layar
-            # beranda — tap "BallerWorks" di sana mengetuk IKON
-            # aplikasi (laci TIDAK terbuka) dan "Grid Foto" gagal.
-            # buka_gridfoto mendeteksi beranda, relaunch eksplisit,
-            # lalu ketuk judul; has "Sisa Awal" sesudahnya tetap lolos
-            # (laci terbuka tidak menyembunyikan DOM utama, terbukti
-            # 02-panel.xml run #38: "Sisa Awal" area 1292).
-            python3 tap.py buka_gridfoto || { sh logcat.sh; exit 2; }
-            sleep 2
-            python3 tap.py has "Sisa Awal"
-            python3 tap.py shot 02-panel.png
-            python3 tap.py has "Grid Foto"
-            python3 tap.py tap "Grid Foto"
-            sleep 2
-            python3 tap.py shot 03-gridpage.png
-            sleep 3
-            python3 tap.py shot 04-gallery.png
-            python3 tap.py has "Selesai" | tee has_selesai.txt
-            if ! grep -q HAS_OK has_selesai.txt; then python3 tap.py tap "BallerWorks"; sleep 2; python3 tap.py tap "Grid Foto"; sleep 2; python3 tap.py has "Selesai"; fi
+            # Masuk galeri lewat masuk_gridfoto (run #45): urutan lama
+            # (buka_gridfoto + has + tap + fallback) rapuh — bunuh GMS
+            # mendarat di celah sesudah buka_gridfoto, tiap has/tap
+            # mencatat kegagalan palsu, dan fallback mengetuk
+            # "Grid Foto" dengan laci tertutup sesudah relaunch.
+            # masuk_gridfoto menjamin galeri terbuka ("Selesai"
+            # terlihat) dengan polling diam + 3x percobaan, dan
+            # mengambil shot 02-panel / 03-gridpage / 04-gallery
+            # pada keadaan yang benar.
+            python3 tap.py masuk_gridfoto || { sh logcat.sh; exit 2; }
             
             python3 tap.py cells
             sleep 1
