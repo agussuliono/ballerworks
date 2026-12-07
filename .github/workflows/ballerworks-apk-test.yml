@@ -12,8 +12,13 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          curl -L -o app.apk "https://muse.ai/files/1522395100947068/1850648326127210/ez1olbu9o94vt3ejyplos4k9/BallerWorks-v4.16.apk"
-          echo "8ff8a084ac4b231a71608ddcbafa7ca4d00d1c30b4a667d6b429043737faa2e9  app.apk" | sha256sum -c -
+          # APK v4.16 REBUILD (2026-12-07 15:40 WIB): sudah berisi perbaikan
+          # tema WebView (MainActivity.terapkanTemaKeWebView). SHA baru di
+          # bawah ini. Tautan unduhan ini kedaluwarsa 2026-12-09T15:40:02+07:00.
+          APK_URL="https://muse.ai/files/1522395100947068/2323499271774662/kbso9t2uoborj2bsxo0qjpo3/BallerWorks-v4.16.apk"
+          APK_SHA256="d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4"
+          curl -L -o app.apk "$APK_URL"
+          echo "$APK_SHA256  app.apk" | sha256sum -c -
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -25,7 +30,16 @@ jobs:
               im.save(f'img{i}.jpg', quality=92)
           PY
           cat > tap.py <<'PY'
-          import subprocess, sys, xml.etree.ElementTree as ET, re, time
+          import subprocess, sys, xml.etree.ElementTree as ET, re, time, os
+          FAIL_FILE = 'probe_failures.txt'
+          PAD_TOP = 374  # tepi atas panel numpad (panel-pad) di layar 320x640
+          def record(msg):
+              with open(FAIL_FILE, 'a') as f: f.write(msg + '\n')
+              print(f'PROBE_FAIL {msg}')
+          def fatal(msg):
+              record(msg)
+              print(f'PROBE_FATAL {msg}')
+              sys.exit(2)
           def dump():
               out = ''
               for i in range(5):
@@ -36,18 +50,30 @@ jobs:
                       return out
                   time.sleep(2)
               return out
-          def find(xml, text):
-              root = ET.fromstring(xml)
-              best = None
+          def nodes(xml):
+              try: root = ET.fromstring(xml)
+              except Exception: return []
+              out = []
               for n in root.iter('node'):
-                  t = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
-                  if text in t:
-                      m = re.findall(r'\d+', n.get('bounds') or '')
-                      if len(m)==4:
-                          w = int(m[2])-int(m[0]); h = int(m[3])-int(m[1])
-                          score = (0 if n.get('clickable')=='true' else 1, w*h)
-                          p = ((int(m[0])+int(m[2]))//2, (int(m[1])+int(m[3]))//2)
-                          if best is None or score < best[0]: best = (score, p)
+                  b = re.findall(r'\d+', n.get('bounds') or '')
+                  if len(b) != 4: continue
+                  x0, y0, x1, y1 = map(int, b)
+                  out.append({'text': n.get('text') or '', 'desc': n.get('content-desc') or '',
+                              'clickable': n.get('clickable') == 'true', 'rid': n.get('resource-id') or '',
+                              'x0': x0, 'y0': y0, 'x1': x1, 'y1': y1,
+                              'cx': (x0 + x1) // 2, 'cy': (y0 + y1) // 2,
+                              'area': max(0, x1 - x0) * max(0, y1 - y0)})
+              return out
+          def find(xml, text, exact=False):
+              # Lewati node berluas nol ([0,0][0,0] dari activity latar):
+              # tanpanya tap bisa jatuh ke titik (0,0) dan "berhasil" palsu.
+              best = None
+              for n in nodes(xml):
+                  t = (n['text'] + ' ' + n['desc']).strip()
+                  hit = (t == text) if exact else (text in t)
+                  if not hit or n['area'] == 0: continue
+                  score = (0 if n['clickable'] else 1, n['area'])
+                  if best is None or score < best[0]: best = (score, (n['cx'], n['cy']))
               return best[1] if best else None
           def tap_cells():
               for x,y in [(40,115),(110,115)]:
@@ -57,23 +83,45 @@ jobs:
               print('CELLS_TAPPED 2')
           def tap_text(text, tries=20):
               for i in range(tries):
-                  xml = dump()
-                  p = find(xml, text)
+                  p = find(dump(), text)
                   if p:
                       subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
                       print(f'TAP_OK {text} {p}')
                       return True
                   time.sleep(2)
-              print(f'TAP_FAIL {text}')
+              record(f'TAP_FAIL {text}')
               return False
+          def tap_exact(text, tries=20):
+              # Cocok PERSIS (teks utuh), bukan substring: "Pengaturan"
+              # substring cocok juga ke tombol judul "BallerWorks — sentuh
+              # untuk membuka menu Pengaturan" (luas lebih kecil) sehingga
+              # tap jatuh ke item "Grid Foto" di balik laci (run #38).
+              for i in range(tries):
+                  p = find(dump(), text, exact=True)
+                  if p:
+                      subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+                      print(f'TAP_OK {text} {p}')
+                      return True
+                  time.sleep(2)
+              fatal(f'TAP_FAIL {text}')
           def has(text, tries=20):
               for i in range(tries):
                   if text in dump(): print(f'HAS_OK {text}'); return True
                   time.sleep(2)
-              print(f'HAS_FAIL {text}'); return False
+              record(f'HAS_FAIL {text}'); return False
+          def foreground_is_main():
+              try:
+                  out = subprocess.run(['adb','shell','dumpsys','window','windows'],
+                                       capture_output=True).stdout.decode('utf-8','ignore')
+                  m = re.search(r'mCurrentFocus=.*', out)
+                  return bool(m and 'MainActivity' in m.group(0))
+              except Exception:
+                  return True
           def ensure_main():
               for i in range(8):
-                  if 'Sisa Awal' in dump():
+                  xml = dump()
+                  vis = any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in nodes(xml))
+                  if vis and foreground_is_main():
                       print('ENSURE_OK')
                       return True
                   print(f'ENSURE_RELAUNCH {i}')
@@ -81,8 +129,89 @@ jobs:
                   time.sleep(2)
                   subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
                   time.sleep(15)
-              print('ENSURE_FAIL')
-              return False
+              fatal('ENSURE_FAIL main tidak tampil (Sisa Awal tidak terlihat / bukan MainActivity)')
+          def pad_label():
+              for n in nodes(dump()):
+                  if n['rid'] == 'panel-pad': return n['text']
+              return None
+          def field_value(rid):
+              for n in nodes(dump()):
+                  if n['rid'] == rid: return n['text']
+              return None
+          def tap_field(rid, label_substr):
+              # Ketuk kolom entry lewat posisi HIDUP dari dump (bukan
+              # koordinat layout-tertutup): bila numpad terbuka, kolom
+              # bawah (Flexlink) tertutup panel (tepi atas y=374) —
+              # ketuk porsi terlihatnya tepat di atas panel.
+              for attempt in range(2):
+                  xml = dump()
+                  target = None
+                  for n in nodes(xml):
+                      if n['rid'] == rid: target = n; break
+                  if target is None:
+                      time.sleep(2); continue
+                  x, y = target['cx'], target['cy']
+                  pad = pad_label()
+                  if pad is not None and target['y0'] >= PAD_TOP:
+                      # Kolom sepenuhnya tertutup panel: tutup pad dulu
+                      # lewat ketukan ruang kosong (160,170), lalu ulang.
+                      subprocess.run(['adb','shell','input','tap','160','170'])
+                      time.sleep(1)
+                      continue
+                  if pad is not None and y >= PAD_TOP - 8:
+                      y = min(y, PAD_TOP - 8)
+                  subprocess.run(['adb','shell','input','tap',str(x),str(y)])
+                  print(f'FIELD_TAP {rid} {(x, y)}')
+                  time.sleep(1)
+                  lab = pad_label()
+                  if lab is not None and label_substr in lab:
+                      print(f'PAD_OK {label_substr} ({lab})')
+                      return True
+                  print(f'PAD_RETRY {rid} label={lab}')
+              fatal(f'PAD_FAIL {rid} label yang diharapkan mengandung {label_substr!r}')
+          DIGITS = {'1':(44,418),'2':(122,418),'3':(199,418),'4':(44,480),'5':(122,480),
+                    '6':(199,480),'7':(44,542),'8':(122,542),'9':(199,542),'0':(122,604)}
+          def type_digits(rid, label_substr, value):
+              tap_field(rid, label_substr)
+              for _ in range(2):
+                  subprocess.run(['adb','shell','input','tap','277','480'])
+                  time.sleep(1)
+              for ch in str(value):
+                  x, y = DIGITS[ch]
+                  subprocess.run(['adb','shell','input','tap',str(x),str(y)])
+                  time.sleep(1)
+              got = field_value(rid)
+              if got != str(value):
+                  fatal(f'VALUE_FAIL {rid} diharapkan {value!r} dapat {got!r}')
+              print(f'VALUE_OK {rid}={value}')
+          THEME_REGIONS = {
+              'main': [(160,60,20),(160,200,20),(160,470,20)],
+              'rincian': [(160,60,20),(160,200,20),(160,400,20)],
+              'pengaturan': [(160,60,20),(160,300,20)],
+              'editor': [(160,615,40)],
+          }
+          def check_theme(expected, kind, name):
+              # Bukti tema lewat piksel (bukan mata): latar Terang
+              # #E8F1FE/putih jauh lebih cerah dari Gelap #0B1220.
+              from PIL import Image
+              shot(f'{name}-theme.png')
+              im = Image.open(f'{name}-theme.png').convert('RGB')
+              w, h = im.size
+              votes = []
+              for (cx, cy, box) in THEME_REGIONS[kind]:
+                  px = []
+                  for xx in range(max(0,cx-box//2), min(w,cx+box//2+1), 4):
+                      for yy in range(max(0,cy-box//2), min(h,cy+box//2+1), 4):
+                          r, g, b = im.getpixel((xx, yy))
+                          px.append(0.299*r + 0.587*g + 0.114*b)
+                  px.sort()
+                  votes.append(px[len(px)//2] > 150)
+              # 2 wilayah: harus sepakat; 3 wilayah: mayoritas.
+              light = all(votes) if len(votes) == 2 else sum(votes) * 2 > len(votes)
+              want = (expected == 'light')
+              print(f'THEME {name} kind={kind} votes={votes} light={light} want_light={want}')
+              if light != want:
+                  fatal(f'THEME_FAIL {name}: diharapkan {expected}, piksel menunjukkan {"terang" if light else "gelap"}')
           def shot(name):
               subprocess.run(['adb','exec-out','screencap','-p'], stdout=open(name,'wb'))
               subprocess.run(['adb','shell','uiautomator','dump','/sdcard/dump.xml'], capture_output=True)
@@ -91,10 +220,21 @@ jobs:
           if __name__ == '__main__':
               cmd = sys.argv[1]
               if cmd=='tap': tap_text(sys.argv[2])
+              elif cmd=='tap_exact': tap_exact(sys.argv[2])
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
               elif cmd=='ensure': ensure_main()
+              elif cmd=='type_digits': type_digits(sys.argv[2], sys.argv[3], sys.argv[4])
+              elif cmd=='check_theme': check_theme(sys.argv[2], sys.argv[3], sys.argv[4])
+              elif cmd=='reset':
+                  if os.path.exists(FAIL_FILE): os.remove(FAIL_FILE)
+                  print('FAILURES_RESET')
+              elif cmd=='finish':
+                  if os.path.exists(FAIL_FILE) and os.path.getsize(FAIL_FILE) > 0:
+                      print('PROBE_FAILURES:'); print(open(FAIL_FILE).read())
+                      sys.exit(1)
+                  print('PROBE_ALL_OK')
           PY
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -108,6 +248,7 @@ jobs:
           disable-animations: true
           script: |
             set -x
+            python3 tap.py reset
             adb install -r app.apk
             adb shell pm grant id.ballerworks.app android.permission.READ_MEDIA_IMAGES || true
             adb shell mkdir -p /sdcard/Pictures/TestGrid
@@ -144,10 +285,6 @@ jobs:
             python3 tap.py tap "Selesai (2)"
             sleep 3
             python3 tap.py shot 06-chosen.png
-            python3 tap.py has "LANJUT"
-            python3 tap.py tap "LANJUT"
-            sleep 3
-            python3 tap.py shot 07-editor.png
             python3 tap.py has "SIMPAN"
             python3 tap.py tap "Tata Letak"; sleep 2; python3 tap.py shot 07a-pola.png
             sleep 1
@@ -191,6 +328,14 @@ jobs:
             python3 tap.py shot 12-reopen.png
             python3 tap.py has "Selesai"
             # ===== v4.16: bukti tema penuh + Rincian Terang =====
+            # Perbaikan run #38: set -e (gagal fatal menghentikan run),
+            # tap_exact untuk item panel/pilihan, verifikasi label pad +
+            # nilai kolom tiap entry, cek tema lewat piksel, dan keluar
+            # dari Pengaturan lewat tombol "Kembali" (keyevent 4 dari
+            # Pengaturan menutup aplikasi karena index.html tidak
+            # mendefinisikan __handleBack). "LANJUT" sudah dihapus:
+            # Selesai langsung membuka editor.
+            set -e
             # Sistem gelap: tema default = Sesuai Sistem -> Gelap
             adb shell cmd uimode night yes
             adb shell am force-stop id.ballerworks.app
@@ -200,18 +345,19 @@ jobs:
             python3 tap.py ensure
             python3 tap.py tap "BallerWorks"
             sleep 2
-            python3 tap.py tap "Pengaturan"
+            python3 tap.py tap_exact "Pengaturan — buka halaman Pengaturan"
             sleep 2
             python3 tap.py shot 13-pengaturan-gelap.png
-            python3 tap.py has "Sesuai Sistem"
-            python3 tap.py tap "Sesuai Sistem"
+            python3 tap.py has "Toleransi Flexlink"
+            python3 tap.py check_theme dark pengaturan 13-pengaturan-gelap
+            python3 tap.py tap_exact "Sesuai Sistem"
             sleep 2
-            adb shell input keyevent 4
+            python3 tap.py tap_exact "Kembali"
             sleep 2
             python3 tap.py ensure
             python3 tap.py tap "BallerWorks"
             sleep 2
-            python3 tap.py tap "Grid Foto"
+            python3 tap.py tap_exact "Grid Foto — buka Grid Foto"
             sleep 2
             python3 tap.py shot 14-gallery-gelap.png
             python3 tap.py has "Selesai"
@@ -225,43 +371,47 @@ jobs:
             python3 tap.py shot 16-gallery-terang.png
             python3 tap.py has "Selesai (2)"
             # Tanpa LANJUT (dihapus): Selesai langsung membuka editor
-            python3 tap.py tap "Selesai (2)"
+            python3 tap.py tap_exact "Selesai (2)"
             sleep 3
             python3 tap.py shot 17-editor-terang.png
             python3 tap.py has "SIMPAN"
+            python3 tap.py check_theme light editor 17-editor-terang
             adb shell input keyevent 4
             sleep 2
             python3 tap.py ensure
             python3 tap.py tap "BallerWorks"
             sleep 2
-            python3 tap.py tap "Pengaturan"
+            python3 tap.py tap_exact "Pengaturan — buka halaman Pengaturan"
             sleep 2
-            python3 tap.py tap "Terang"
+            python3 tap.py has "Toleransi Flexlink"
+            python3 tap.py tap_exact "Terang"
             sleep 2
             python3 tap.py shot 18-pengaturan-terang.png
-            adb shell input keyevent 4
+            python3 tap.py check_theme light pengaturan 18-pengaturan-terang
+            python3 tap.py tap_exact "Kembali"
             sleep 2
             python3 tap.py ensure
             python3 tap.py shot 19-main-terang.png
-            # --- Entry data emas A lewat numpad (koordinat dari XML emulator 320x640) ---
-            # hapus=(277,480); digit: 1=(44,418) 2=(122,418) 4=(44,480) 7=(44,542) 8=(122,542) 9=(199,542) 0=(122,604)
-            adb shell input tap 178 211; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 122 542; sleep 1
-            adb shell input tap 226 211; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 44 542; sleep 1
-            adb shell input tap 273 211; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 44 418; sleep 1; adb shell input tap 44 480; sleep 1
-            adb shell input tap 230 386; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 122 418; sleep 1; adb shell input tap 122 542; sleep 1; adb shell input tap 44 418; sleep 1; adb shell input tap 122 604; sleep 1; adb shell input tap 122 542; sleep 1
-            adb shell input tap 178 279; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 122 418; sleep 1; adb shell input tap 199 542; sleep 1
-            adb shell input tap 226 279; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 199 542; sleep 1
-            adb shell input tap 273 279; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 277 480; sleep 1; adb shell input tap 199 542; sleep 1
+            python3 tap.py check_theme light main 19-main-terang
+            # --- Entry data emas A lewat numpad (verifikasi fokus + nilai tiap kolom) ---
+            python3 tap.py type_digits sisa-Case "Numpad Sisa Awal Case" 8
+            python3 tap.py type_digits sisa-Bal "Numpad Sisa Awal Bal" 7
+            python3 tap.py type_digits sisa-Pres "Numpad Sisa Awal Pres" 14
+            python3 tap.py type_digits counter-flexlink "Numpad Counter Flexlink" 28108
+            python3 tap.py type_digits total-Case "Numpad Total Hasil Case" 29
+            python3 tap.py type_digits total-Bal "Numpad Total Hasil Bal" 9
+            python3 tap.py type_digits total-Pres "Numpad Total Hasil Pres" 9
             adb shell input tap 60 279; sleep 1
             python3 tap.py shot 20-main-terang-isi.png
             python3 tap.py has "28.115"
             python3 tap.py has "351"
-            python3 tap.py tap "Lihat Rincian"
+            python3 tap.py tap_exact "Lihat Rincian"
             sleep 2
-            python3 tap.py has "Netto Hasil Produksi" | tee has_rincian.txt
-            if ! grep -q HAS_OK has_rincian.txt; then python3 tap.py tap "Lihat Rincian"; sleep 2; fi
+            python3 tap.py has "Netto Hasil Produksi"
             python3 tap.py shot 21-rincian-terang.png
             python3 tap.py has "281.150"
+            python3 tap.py check_theme light rincian 21-rincian-terang
+            python3 tap.py finish
             adb root || true
             sleep 2
             adb shell du -sk /data/data/id.ballerworks.app/cache /data/data/id.ballerworks.app/files /data/data/id.ballerworks.app/app_webview 2>/dev/null || echo NO_DU
@@ -274,6 +424,7 @@ jobs:
           path: |
             *.png
             *.xml
+            probe_failures.txt
           if-no-files-found: ignore
       - name: Commit evidence to branch
         if: always()
@@ -283,12 +434,12 @@ jobs:
           git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
           cd evidence-repo
           git checkout -B evidence/v4.16
-          cp ../*.png ../*.xml . 2>/dev/null || true
+          cp ../*.png ../*.xml ../probe_failures.txt . 2>/dev/null || true
           cat > EVIDENCE.md <<'EOF'
           # Bukti emulator BallerWorks v4.16
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
-          - APK: BallerWorks-v4.16.apk (SHA-256 8ff8a084ac4b231a71608ddcbafa7ca4d00d1c30b4a667d6b429043737faa2e9)
+          - APK: BallerWorks-v4.16.apk (SHA-256 d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4)
           - File: screenshot *.png + dump *.xml dari run ini (13-21 = bukti tema v4.16).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
