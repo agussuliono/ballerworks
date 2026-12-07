@@ -442,6 +442,27 @@ jobs:
               for n in nodes(dump()):
                   if n['rid'] == rid: return n['text']
               return None
+          def check_field(rid, expected):
+              # Verifikasi BACA-SAJA nilai tampil sebuah kolom entry
+              # (tanpa mengetuk): dipakai untuk (a) membuktikan form
+              # mulai KOSONG sebelum input emas (expected "" — bukan
+              # default/state lama), dan (b) memverifikasi tiap field
+              # sesudah input, termasuk kolom TERKUNCI total-Palet
+              # (M-01 audit ChatGPT). Palet TERKUNCI (app-3.js:
+              # kunciSelalu [true, ...], kolomPad [false, ...], tanpa
+              # data-kolom-pad) — TIDAK BISA diketik; nilainya derivasi
+              # rumus (app-0.js hitungPaletDariFlexlink) dari input
+              # eksplisit, jadi yang diverifikasi adalah HASIL
+              # derivasinya, bukan ketikan. field_value None = kolom
+              # tidak ada di dump (fatal — bedakan dari "" kosong).
+              got = None
+              for _ in range(5):
+                  got = field_value(rid)
+                  if got == expected:
+                      print(f'FIELD_OK {rid}={expected!r}')
+                      return True
+                  time.sleep(2)
+              fatal(f'FIELD_FAIL {rid} diharapkan {expected!r} dapat {got!r}')
           def tap_field(rid, label_substr):
               # Ketuk kolom entry lewat posisi HIDUP dari dump (bukan
               # koordinat layout-tertutup): bila numpad terbuka, kolom
@@ -536,6 +557,7 @@ jobs:
               elif cmd=='tutup_numpad': tutup_numpad()
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='has_vis': has_vis(sys.argv[2])
+              elif cmd=='check_field': check_field(sys.argv[2], sys.argv[3])
               elif cmd=='scroll_ke': scroll_ke(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
@@ -754,6 +776,34 @@ jobs:
             python3 tap.py shot 19-main-terang.png
             python3 tap.py check_theme light main 19-main-terang
             # --- Entry data emas A lewat numpad (verifikasi fokus + nilai tiap kolom) ---
+            # M-01 (audit ChatGPT): input emas lengkap + derivasi Palet.
+            # Palet Total Hasil TERKUNCI (app-3.js: kunciSelalu
+            # [true, ...], kolomPad [false, ...], tanpa
+            # data-kolom-pad) — TIDAK BISA diketik, jadi TIDAK
+            # dipalsukan dengan ketikan. Nilainya derivasi rumus
+            # (app-0.js hitungPaletDariFlexlink):
+            #   palet = max(0, round((sisaCase*80 + flexlink
+            #            - (totalCase*80 + totalBal*20 + totalPres)) / 2400))
+            # Kasus A: (8*80 + 28108 - (29*80 + 9*20 + 9)) / 2400
+            #        = (640 + 28108 - 2509) / 2400 = 26239/2400
+            #        = 10,93 -> 11. Pembuktiannya: total-Palet dicek
+            # KOSONG sebelum input (bukan default/state lama) dan
+            # dicek = 11 sesudah semua input eksplisit dimasukkan;
+            # tiap field diverifikasi sesudah input (check_field).
+            # Rantai hasil: Netto Pres = 28909-794 = 28.115; Netto
+            # Pack = 28.115*10 = 281.150; Counter Case =
+            # floor(28.115/80) = 351; selisih Flexlink =
+            # 28.115-28.108 = +7 "Cocok".
+            # Form harus mulai KOSONG (bukan default/state lama):
+            python3 tap.py check_field sisa-Case ""
+            python3 tap.py check_field sisa-Bal ""
+            python3 tap.py check_field sisa-Pres ""
+            python3 tap.py check_field counter-printing ""
+            python3 tap.py check_field counter-flexlink ""
+            python3 tap.py check_field total-Palet ""
+            python3 tap.py check_field total-Case ""
+            python3 tap.py check_field total-Bal ""
+            python3 tap.py check_field total-Pres ""
             python3 tap.py type_digits sisa-Case "Numpad Sisa Awal Case" 8
             python3 tap.py type_digits sisa-Bal "Numpad Sisa Awal Bal" 7
             python3 tap.py type_digits sisa-Pres "Numpad Sisa Awal Pres" 14
@@ -761,16 +811,35 @@ jobs:
             python3 tap.py type_digits total-Case "Numpad Total Hasil Case" 29
             python3 tap.py type_digits total-Bal "Numpad Total Hasil Bal" 9
             python3 tap.py type_digits total-Pres "Numpad Total Hasil Pres" 9
+            # Verifikasi tiap field sesudah input (nilai tampil harus
+            # cocok dengan yang dimasukkan / derivasi rumus; counter
+            # Flexlink tampil berformat ribuan "28.108" bila numpad
+            # tidak aktif di kolom itu — terbukti 21b xml run #47):
+            python3 tap.py check_field sisa-Case 8
+            python3 tap.py check_field sisa-Bal 7
+            python3 tap.py check_field sisa-Pres 14
+            python3 tap.py check_field counter-flexlink 28.108
+            python3 tap.py check_field total-Case 29
+            python3 tap.py check_field total-Bal 9
+            python3 tap.py check_field total-Pres 9
+            python3 tap.py check_field total-Palet 11
             python3 tap.py shot 20-main-terang-isi.png
+            python3 tap.py shot 20b-input-terverifikasi.png
             python3 tap.py has_vis "28.115"
             python3 tap.py has_vis "351"
             python3 tap.py tap_dock "Lihat Rincian" || { sh logcat.sh; exit 2; }
             sleep 2
             python3 tap.py has "Netto Hasil Produksi"
             python3 tap.py shot 21-rincian-terang.png
+            python3 tap.py shot 21c-rincian-input.png
             python3 tap.py scroll_ke "281.150"
             python3 tap.py has_vis "281.150"
             python3 tap.py shot 21b-rincian-terang-bawah.png
+            # m-06 (audit ChatGPT): bounds [34,555][120,600] adalah
+            # LABEL "Netto Hasil Produksi"; angka "281.150" sendiri
+            # [146,546][247,578] (21b-rincian-terang-bawah.xml run
+            # #47) — jangan tertukar saat mendokumentasikan
+            # keterlihatan.
             python3 tap.py check_theme light rincian 21-rincian-terang
             python3 tap.py finish || { sh logcat.sh; exit 1; }
             adb root || true
@@ -796,12 +865,15 @@ jobs:
           cd evidence-repo
           git checkout -B evidence/v4.16
           cp ../*.png ../*.xml ../*.txt . 2>/dev/null || true
-          cat > EVIDENCE.md <<'EOF'
+          # m-07 (audit ChatGPT): heredoc TIDAK dikutip (<<EOF, bukan
+          # <<'EOF') supaya ${GITHUB_RUN_ID}/${GITHUB_SHA} benar-benar
+          # terekspansi — versi dikutip menulis placeholder mentah.
+          cat > EVIDENCE.md <<EOF
           # Bukti emulator BallerWorks v4.16
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
           - APK: BallerWorks-v4.16.apk (SHA-256 d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4)
-          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT).
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
