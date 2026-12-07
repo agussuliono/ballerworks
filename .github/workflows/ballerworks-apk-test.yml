@@ -121,6 +121,32 @@ jobs:
                           print(f'HAS_VIS_OK {text}'); return True
                   time.sleep(2)
               record(f'HAS_VIS_FAIL {text}'); return False
+          def scroll_ke(text, max_scroll=5):
+              # Rincian: nilai di bawah lipatan ADA di DOM tapi belum
+              # ter-layout — bounds [0,0][0,0] sampai masuk viewport
+              # (run #46: "281.150" 1x di 21-rincian-terang.xml, luas
+              # 0, HAS_VIS_FAIL padahal nilainya benar — celah probe,
+              # bukan bug aplikasi). Scroll ke bawah sampai node
+              # terlihat, baru has_vis.
+              # Cara scroll: swipe `adb shell input swipe` (pola yang
+              # sudah dipakai probe di langkah 07) di tengah layar
+              # x=160, dari y=500 ke y=200 — pita itu area tabel
+              # Rincian yang TIDAK bisa diklik (bukti dump run #46):
+              # menghindari tombol "Tutup Rincian" (y 38-82) di atas
+              # dan dock (y 553+) di bawah; swipe adalah seret, bukan
+              # ketukan, jadi tidak memicu elemen apa pun di jalurnya.
+              for i in range(max_scroll + 1):
+                  for n in nodes(dump()):
+                      if n['text'] == text and n['area'] > 0:
+                          print(f'SCROLL_OK {text} swipe={i}')
+                          return True
+                  if i == max_scroll:
+                      break
+                  subprocess.run(['adb','shell','input','swipe','160','500','160','200','400'])
+                  print(f'SCROLL {text} {i+1}/{max_scroll}')
+                  time.sleep(2)
+              record(f'HAS_VIS_FAIL {text} (scroll {max_scroll}x, tetap di bawah lipatan)')
+              return False
           def tutup_numpad():
               # Tutup numpad aplikasi sebelum mengetuk tombol dock.
               # BUKTI run #43: numpad Counter Printing MASIH TERBUKA
@@ -510,6 +536,7 @@ jobs:
               elif cmd=='tutup_numpad': tutup_numpad()
               elif cmd=='has': has(sys.argv[2])
               elif cmd=='has_vis': has_vis(sys.argv[2])
+              elif cmd=='scroll_ke': scroll_ke(sys.argv[2])
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
               elif cmd=='ensure': ensure_main()
@@ -741,7 +768,9 @@ jobs:
             sleep 2
             python3 tap.py has "Netto Hasil Produksi"
             python3 tap.py shot 21-rincian-terang.png
+            python3 tap.py scroll_ke "281.150"
             python3 tap.py has_vis "281.150"
+            python3 tap.py shot 21b-rincian-terang-bawah.png
             python3 tap.py check_theme light rincian 21-rincian-terang
             python3 tap.py finish || { sh logcat.sh; exit 1; }
             adb root || true
