@@ -2195,7 +2195,7 @@ function bestExportSource(img,cell,temps){
 var _encWorker=null,_encBroken=false,_encQueue=Promise.resolve(); /* v4.29 bug hunt: antrean */
 function encodeBlob(canvas,type,q){
  try{
-  if(!_encBroken&&window.OffscreenCanvas&&canvas.transferControlToOffscreen){
+  if(!_encBroken&&location.protocol!=="file:"&&window.OffscreenCanvas&&canvas.transferControlToOffscreen){ /* v4.30: worker blob ditolak WebView file:// (run #67 M15) */
    if(!_encWorker){
     var src="onmessage=function(e){var c=e.data.canvas;c.convertToBlob({type:e.data.type,quality:e.data.q}).then(function(b){postMessage(b)}).catch(function(){postMessage(null)})}";
     _encWorker=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
