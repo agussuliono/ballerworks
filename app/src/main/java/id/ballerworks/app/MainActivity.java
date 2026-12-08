@@ -32,6 +32,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.view.View;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -64,7 +67,22 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
-        setContentView(webView);
+        /* v4.29: splash Cincin Cahaya beranimasi halus (fade + skala) */
+        FrameLayout root = new FrameLayout(this);
+        root.addView(webView, new FrameLayout.LayoutParams(-1, -1));
+        final ImageView splash = new ImageView(this);
+        splash.setImageResource(R.drawable.splash);
+        splash.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        splash.setClickable(false); splash.setFocusable(false);
+        root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        splash.setAlpha(0f);
+        splash.animate().alpha(1f).setDuration(280).withEndAction(new Runnable() {
+            @Override public void run() {
+                splash.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setStartDelay(520).setDuration(420)
+                    .withEndAction(new Runnable() { @Override public void run() { splash.setVisibility(View.GONE); ((FrameLayout) splash.getParent()).removeView(splash); } }).start();
+            }
+        }).start();
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
