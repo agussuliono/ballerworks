@@ -1,4 +1,4 @@
-var CACHE='ballerworks-shell-v75';
+var CACHE='ballerworks-shell-v76';
 var SHELL=['./','./index.html','./gridfoto.html','./style.css','./style-2.css','./app-0.js','./app-1.js','./app-2.js','./app-3.js','./app-4.js','./app-5.js','./app-6.js','./app-7.js','./app-8.js','./font-0.woff2','./font-1.woff2','./font-2.woff2','./font-3.woff2','./font-4.woff2','./font-pjs.woff2','./font-sora.woff2','./font-manrope.woff2','./manifest.webmanifest','./icon-192.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return Promise.all(SHELL.map(function(u){return c.add(u).catch(function(){});}));}).then(function(){return self.skipWaiting();}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(keys){return Promise.all(keys.map(function(k){return k===CACHE?null:caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
