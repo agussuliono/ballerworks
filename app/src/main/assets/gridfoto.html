@@ -2093,6 +2093,18 @@ canvas.addEventListener("pointerup",function(e){endPointer(e,false)});
 canvas.addEventListener("pointercancel",function(e){lastDownTap=null;endPointer(e,true)});
 canvas.addEventListener("lostpointercapture",function(e){ if(pointers.has(e.pointerId)){ lastDownTap=null; endPointer(e,true); } }); /* v4.33: lostpointercapture normal sesudah pointerup jangan menghapus jejak ketuk pertama */
 canvas.addEventListener("contextmenu",function(e){e.preventDefault()});
+/* v4.35: dipanggil GestureDetector native (jalur kemarin malam yang terbukti
+   di HP Mas). Penjaga lastFitToggleAt mencegah dobel dengan jalur JS. */
+window.__toggleFitAt=function(cx,cy){
+ var pt=canvasPos({clientX:cx,clientY:cy}), idx=cellAt(pt); if(idx<0)return;
+ var c=cellsNow[idx]; if(!c||c.imgIdx<0||!state.images[c.imgIdx])return;
+ var now=Date.now();
+ if(now-lastFitToggleAt<=800&&lastFitToggleIdx===c.imgIdx)return;
+ var img=state.images[c.imgIdx];
+ img.fit=img.fit==="cover"?"contain":"cover"; resetTransform(img);
+ lastFitToggleAt=now; lastFitToggleIdx=c.imgIdx; lastDownTap=null; lastTap=null;
+ toast(img.fit==="cover"?"Penuh":"Pas"); invalidateSave(); draw();
+};
 /* v4.34: jalur cadangan ketuk dua kali lewat dblclick + toggle langsung tanpa animasi,
    karena deteksi pointerdown belum terbukti jalan di HP Mas. */
 var _lastTouchEnd=null;
