@@ -14,7 +14,7 @@ jobs:
         run: |
           # APK v4.20 (2026-12-08): panel laci mengikuti tema (Terang Putih Frost / Gelap kaca navy) + blur 8px, numpad pointerdown,
           # efek tekan numpad gabungan, efek tekan tombol utama,
-          # indikator sibuk Kirim WA bertahap nyata (versi 44/4.19).
+          # indikator sibuk Kirim WA bertahap nyata (versi 45/4.20).
           # HD WA 4096 + kunci M-15 v4.18 tetap. Rumus kalkulator TIDAK
           # berubah. APK diunduh dari repo sendiri
           # (raw.githubusercontent), bukan tautan muse.ai — tidak ada
@@ -63,7 +63,7 @@ jobs:
           unzip -p app.apk assets/gridfoto.html | grep -q 'tambahan.indexOf' || { echo "STATIC_FAIL perbaikan hunt M-07 tidak ada di gridfoto.html APK"; exit 1; }
           unzip -p app.apk assets/app-5.js | grep -q 'v4.20' || { echo "STATIC_FAIL label v4.20 tidak ada di app-5.js APK"; exit 1; }
           # (Cek manifest dihapus: AndroidManifest.xml biner menyimpan
-          # versionName sebagai UTF-16, jadi grep ASCII '4.19' tidak
+          # versionName sebagai UTF-16, jadi grep ASCII '4.20' tidak
           # pernah cocok. Versi sudah di-assert benar oleh step Verify
           # APK badging via aapt2 dump badging.)
           echo "STATIC_OK font-manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA + v4.20"
@@ -1220,7 +1220,7 @@ jobs:
           chmod +x logcat.sh
       - name: Verify APK badging
         # ChatGPT (audit v4.18): skrip build tidak meng-assert versi APK.
-        # Assert keras di sini: versionCode 44 + versionName 4.19 + tanda
+        # Assert keras di sini: versionCode 45 + versionName 4.20 + tanda
         # tangan v2/v3 valid + 1 signer. Memakai build-tools BAWAAN runner
         # (ubuntu-latest sudah menyertakan Android SDK); setup-android v3
         # dihapus karena gagal sendiri di run #52 (tidak bisa memasang
@@ -1232,12 +1232,12 @@ jobs:
           echo "build-tools: $BT"
           export PATH="$BT:$PATH"
           aapt2 dump badging app.apk | tee badging.txt
-          grep -q "versionCode='45' versionName='4.19'" badging.txt || { echo "BADGING_FAIL versionCode/versionName bukan 44/4.19"; exit 1; }
+          grep -q "versionCode='45' versionName='4.20'" badging.txt || { echo "BADGING_FAIL versionCode/versionName bukan 45/4.20"; exit 1; }
           apksigner verify -v app.apk | tee apksigner.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" apksigner.txt || { echo "APKSIGNER_FAIL v2 tidak valid"; exit 1; }
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" apksigner.txt || { echo "APKSIGNER_FAIL v3 tidak valid"; exit 1; }
           grep -q "Number of signers: 1" apksigner.txt || { echo "APKSIGNER_FAIL signer bukan 1"; exit 1; }
-          echo "BADGING_OK 44/4.19 + v2/v3 valid + 1 signer"
+          echo "BADGING_OK 45/4.20 + v2/v3 valid + 1 signer"
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Emulator test
