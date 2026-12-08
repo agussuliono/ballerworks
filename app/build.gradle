@@ -6,8 +6,8 @@ android {
         applicationId 'id.ballerworks.app'
         minSdk 26
         targetSdk 34
-        versionCode 50
-        versionName '4.25'
+        versionCode 51
+        versionName '4.26'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
