@@ -1,0 +1,687 @@
+
+/* ===== Tailwind CSS v3 terkompilasi lokal (pengganti Play CDN) =====
+/* Dihasilkan dari kelas-kelas utilitas yang dipakai halaman ini dengan
+   konfigurasi yang sama: font Inter, radius panel 14px, ppad 9px, pgap 8px.
+   Tanpa permintaan jaringan — layout tetap benar offline. */
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.left-\[14px\]{left:14px}.left-\[2px\]{left:2px}.top-\[2px\]{top:2px}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.ml-1{margin-left:.25rem}.ml-1\.5{margin-left:.375rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.mt-auto{margin-top:auto}.mt-pgap{margin-top:8px}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.inline-block{display:inline-block}.flex{display:flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-\[11px\]{height:11px}.h-\[15px\]{height:15px}.h-\[16px\]{height:16px}.h-\[26px\]{height:26px}.h-\[36px\]{height:36px}.h-\[40px\]{height:40px}.h-\[44px\]{height:44px}.h-\[48px\]{height:48px}.h-\[4px\]{height:4px}.h-full{height:100%}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0}.min-h-\[16px\]{min-height:16px}.min-h-\[34px\]{min-height:34px}.min-h-\[38px\]{min-height:38px}.min-h-\[40px\]{min-height:40px}.min-h-\[44px\]{min-height:44px}.min-h-\[48px\]{min-height:48px}.min-h-\[56px\]{min-height:56px}.min-h-\[calc\(100\%_\+_8px\)\]{min-height:calc(100% + 8px)}.min-h-\[calc\(100dvh_\+_8px\)\]{min-height:calc(100dvh + 8px)}.min-h-dvh{min-height:100dvh}.w-24{width:6rem}.w-\[11px\]{width:11px}.w-\[26px\]{width:26px}.w-\[27px\]{width:27px}.w-\[40px\]{width:40px}.w-\[78px\]{width:78px}.w-full{width:100%}.min-w-0{min-width:0}.max-w-3xl{max-width:48rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-default{cursor:default}.cursor-grab{cursor:grab}.cursor-grabbing{cursor:grabbing}.touch-none{touch-action:none}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize{resize:both}.scroll-mt-4{scroll-margin-top:1rem}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-\[6px\]{gap:6px}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.rounded-\[10px\]{border-radius:10px}.rounded-\[6px\]{border-radius:6px}.rounded-\[8px\]{border-radius:8px}.rounded-full{border-radius:9999px}.rounded-panel{border-radius:14px}.rounded-t-\[12px\]{border-top-left-radius:12px;border-top-right-radius:12px}.border{border-width:1px}.border-y{border-top-width:1px}.border-b,.border-y{border-bottom-width:1px}.border-l{border-left-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-\[rgba\(148\2c 197\2c 248\2c 0\.1\)\]{border-color:rgba(148,197,248,.1)}.border-\[var\(--accent\)\]{border-color:var(--accent)}.border-\[var\(--border\)\]{border-color:var(--border)}.border-\[var\(--border-strong\)\]{border-color:var(--border-strong)}.border-\[var\(--glass-border\)\]{border-color:var(--glass-border)}.border-\[var\(--warn\)\]{border-color:var(--warn)}.border-transparent{border-color:transparent}.bg-\[var\(--accent\)\]{background-color:var(--accent)}.bg-\[var\(--accent-soft\)\]{background-color:var(--accent-soft)}.bg-\[var\(--glass\)\]{background-color:var(--glass)}.bg-\[var\(--ok-soft\)\]{background-color:var(--ok-soft)}.bg-\[var\(--surface\)\]{background-color:var(--surface)}.bg-\[var\(--surface-2\)\]{background-color:var(--surface-2)}.bg-\[var\(--warn\)\]{background-color:var(--warn)}.bg-\[var\(--warn-soft\)\]{background-color:var(--warn-soft)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.p-1{padding:.25rem}.p-4{padding:1rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-\[9px\],.px-ppad{padding-left:9px;padding-right:9px}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-\[2px\]{padding-top:2px;padding-bottom:2px}.pb-1\.5{padding-bottom:.375rem}.pb-4{padding-bottom:1rem}.pb-40{padding-bottom:10rem}.pb-6{padding-bottom:1.5rem}.pb-8{padding-bottom:2rem}.pb-\[116px\]{padding-bottom:116px}.pl-1{padding-left:.25rem}.pl-3{padding-left:.75rem}.pr-1{padding-right:.25rem}.pr-3{padding-right:.75rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-5{padding-top:1.25rem}.pt-\[7px\]{padding-top:7px}.text-center{text-align:center}.text-right{text-align:right}.align-middle{vertical-align:middle}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12\.5px\]{font-size:12.5px}.text-\[13\.5px\]{font-size:13.5px}.text-\[13px\]{font-size:13px}.text-\[14\.5px\]{font-size:14.5px}.text-\[16px\]{font-size:16px}.text-\[17px\]{font-size:17px}.text-\[18px\]{font-size:18px}.text-\[19px\]{font-size:19px}.text-\[20px\]{font-size:20px}.text-\[22px\]{font-size:22px}.text-\[23px\]{font-size:23px}.text-\[24px\]{font-size:24px}.text-\[25px\]{font-size:25px}.text-\[26px\]{font-size:26px}.text-\[30px\]{font-size:30px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-\[1\.25\]{line-height:1.25}.leading-\[14px\]{line-height:14px}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-\[0\.14em\]{letter-spacing:.14em}.text-\[var\(--accent-strong\)\]{color:var(--accent-strong)}.text-\[var\(--cyan\)\]{color:var(--cyan)}.text-\[var\(--dim\)\]{color:var(--dim)}.text-\[var\(--hasil\)\]{color:var(--hasil)}.text-\[var\(--lime\)\]{color:var(--lime)}.text-\[var\(--lime-soft\)\]{color:var(--lime-soft)}.text-\[var\(--ok\)\]{color:var(--ok)}.text-\[var\(--on-accent\)\]{color:var(--on-accent)}.text-\[var\(--text\)\]{color:var(--text)}.text-\[var\(--warn\)\]{color:var(--warn)}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-60{opacity:.6}.shadow-\[inset_0_1px_0_rgba\(255\2c 255\2c 255\2c 0\.07\)\]{--tw-shadow:inset 0 1px 0 hsla(0,0%,100%,.07);--tw-shadow-colored:inset 0 1px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[inset_0_1px_0_rgba\(255\2c 255\2c 255\2c 0\.25\)\]{--tw-shadow:inset 0 1px 0 hsla(0,0%,100%,.25);--tw-shadow-colored:inset 0 1px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.placeholder\:text-\[13px\]::-moz-placeholder{font-size:13px}.placeholder\:text-\[13px\]::placeholder{font-size:13px}.placeholder\:font-medium::-moz-placeholder{font-weight:500}.placeholder\:font-medium::placeholder{font-weight:500}.placeholder\:text-\[var\(--dim\)\]::-moz-placeholder{color:var(--dim)}.placeholder\:text-\[var\(--dim\)\]::placeholder{color:var(--dim)}.placeholder\:text-\[var\(--text\)\]::-moz-placeholder{color:var(--text)}.placeholder\:text-\[var\(--text\)\]::placeholder{color:var(--text)}.placeholder\:opacity-100::-moz-placeholder{opacity:1}.placeholder\:opacity-100::placeholder{opacity:1}.disabled\:opacity-60:disabled{opacity:.6}@media (min-width:640px){.sm\:items-center{align-items:center}.sm\:rounded-\[12px\]{border-radius:12px}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}}
+/* Font lokal terbundel (Inter, subset Latin dari Fontsource, lisensi OFL) —
+   SATU font yang sama di semua perangkat, sama seperti main.tsx sumber. */
+@font-face{font-family:"Inter";src:url("font-0.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:"Inter";src:url("font-1.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap;}
+@font-face{font-family:"Inter";src:url("font-2.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap;}
+@font-face{font-family:"Inter";src:url("font-3.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap;}
+@font-face{font-family:"Inter";src:url("font-4.woff2") format("woff2");font-weight:800;font-style:normal;font-display:swap;}
+/* Plus Jakarta Sans variabel (200-800) — berkas font-pjs.woff2 diekstrak
+   dari yang tertanam di gridfoto.html, supaya kalkulator memakainya
+   offline tanpa CDN. Sora dibundel lokal sejak v4.17 (lihat @font-face
+   di bawah); Plus Jakarta Sans kini hanya fallback kedua. */
+@font-face{font-family:"Plus Jakarta Sans";src:url("font-pjs.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap;}
+/* Sora variabel (100-800) — berkas font-sora.woff2 subset Latin
+   (lisensi OFL, The Sora Project Authors) dibundel lokal sejak v4.17,
+   supaya kalkulator memakai Sora offline tanpa CDN dan tanpa fallback
+   ke Plus Jakarta Sans. Sejak v4.18 Sora hanya fallback kedua (Mas
+   memilih Manrope, 2026-12-08). */
+@font-face{font-family:"Sora";src:url("font-sora.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap;}
+/* Manrope variabel (200-800) — berkas font-manrope.woff2 subset Latin
+   (lisensi OFL, https://openfontlicense.org) dibundel lokal sejak
+   v4.18; font utama pilihan Mas 2026-12-08 ("Pilih manrope"). */
+@font-face{font-family:"Manrope";src:url("font-manrope.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap;}
+
+/* ===== theme.css sumber ruang (client/src/theme.css), disalin apa adanya
+   di luar @import Tailwind dan blok @theme yang kini di tailwind.config. ===== */
+:root {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --surface: rgba(11, 22, 38, 0.58);
+  --surface-2: rgba(21, 36, 58, 0.62);
+  --surface-result: #0d1b2e;
+  --text: #f2f6fa;
+  --dim: #9db1c7;
+  --border: rgba(34, 211, 238, 0.16);
+  --border-strong: rgba(34, 211, 238, 0.34);
+  --accent: #22d3ee;
+  --on-accent: #06202e;
+  --accent-strong: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.12);
+  --cyan: #22d3ee;
+  --lime: #a3e635;
+  --lime-soft: #d9f99d;
+  --ok: #3ecf8e;
+  --ok-soft: #0e2a20;
+  --warn: #f5b942;
+  --warn-soft: #2e2410;
+  /* Panel Utama Q */
+  --glass: rgba(34, 211, 238, 0.07);
+  --glass-strong: #07182b;
+  --glass-result: rgba(34, 211, 238, 0.07);
+  --glass-border: rgba(34, 211, 238, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.1);
+  --glass-sheen: rgba(255, 255, 255, 0);
+  --glass-flow: rgba(125, 211, 252, 0);
+  /* Variabel tema (v4.16): nilai Gelap di sini SAMA PERSIS dengan literal
+     yang dipakai komponen di bawah, supaya tema Gelap identik v4.15. */
+  --bg-dalam: #04121f;
+  --bg-grad-a: #04121f;
+  --bg-grad-b: #0b1220;
+  --bg-grad-c: #132a12;
+  /* Warna cahaya radial latar (.app-bg/.glass-strong): Gelap = cyan/lime. */
+  --glow-a-rgb: 34, 211, 238;
+  --glow-b-rgb: 163, 230, 53;
+  --dock-bg: #0a1828;
+  --laci-bg: #0b1830;
+  --laci-latar: #050d18;
+  --sheet-bg: #0d1b2e;
+  --surface-solid: #0c1b2e;
+  --pad-bg: rgba(3, 6, 12, 0.74);
+  --rincian-bg: rgba(12, 26, 40, 0.8);
+  --hasil: #a3e635;
+  --flex-periksa: #ff8c1a;
+  --bar-gf: rgba(11, 18, 32, 0.92);
+  --toast-bg: rgba(13, 27, 46, 0.97);
+  --radius: 14px;
+  /* Jarak antar kartu: proporsional mengikuti lebar layar
+     (2,6% lebar viewport, dibatasi 8–18px) dan sama rata di
+     semua celah tumpukan kartu lewat token ini (lihat .mt-pgap). */
+  --jarak-kartu: clamp(8px, 2.6vw, 18px);
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+  --font-sans: "Manrope", "Sora", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "Sora", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --twsa-safe-area-inset-top: env(safe-area-inset-top, 0px);
+}
+
+/* ===== Tema Terang Sky Glass (v4.16) =====
+   Hanya menimpa token Gelap G7 di atas — :root TIDAK diubah, jadi tema
+   Gelap tampil identik dengan v4.15. Dipilih lewat Pengaturan (Gelap /
+   Terang / Sesuai Sistem); JS memasang data-tema="terang" di <html>. */
+[data-tema="terang"] {
+  color-scheme: light;
+  --bg: #eaf2fe;
+  --bg-dalam: #e8f1fe;
+  --bg-grad-a: #e8f1fe;
+  --bg-grad-b: #edf1fd;
+  --bg-grad-c: #f1e9fb;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-2: rgba(255, 255, 255, 0.88);
+  --surface-result: #ffffff;
+  --text: #0f172a;
+  --dim: #54678a;
+  --border: rgba(124, 58, 237, 0.20);
+  --border-strong: rgba(124, 58, 237, 0.45);
+  --accent: #7c3aed;
+  --on-accent: #ffffff;
+  --accent-strong: #7c3aed;
+  --accent-soft: rgba(124, 58, 237, 0.12);
+  --cyan: #7c3aed;
+  --lime: #a3e635;
+  --lime-soft: #3f6212;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --glass: rgba(255, 255, 255, 0.65);
+  --glass-strong: #ffffff;
+  --glass-result: rgba(124, 58, 237, 0.08);
+  --glass-border: rgba(124, 58, 237, 0.20);
+  --glass-highlight: rgba(255, 255, 255, 0.6);
+  --dock-bg: #f2f6fd;
+  --laci-bg: #ffffff;
+  --laci-latar: rgba(15, 23, 42, 0.32);
+  --sheet-bg: #ffffff;
+  --surface-solid: #ffffff;
+  --pad-bg: rgba(255, 255, 255, 0.85);
+  --rincian-bg: rgba(255, 255, 255, 0.78);
+  /* Warna hasil Terang = biru langit (bukan lagi hijau gelap #4D7C0F):
+     angka Netto utama memakai gradasi ungu→biru langit (kelas
+     .hasil-gradasi, seperti gambar acuan Sky Glass); --hasil dipakai
+     judul Form Baller/Stamp dan angka Rincian. */
+  --hasil: #0369a1;
+  --sky: #0369a1;
+  --glow-a-rgb: 124, 58, 237;
+  --glow-b-rgb: 2, 132, 199;
+  --flex-periksa: #c2410c;
+  --bar-gf: rgba(255, 255, 255, 0.88);
+  --toast-bg: rgba(255, 255, 255, 0.97);
+  --radius: 24px;
+  /* Manrope terbundel lokal sejak v4.18 (font-manrope.woff2, pilihan
+     Mas 2026-12-08): yang tampil adalah Manrope, lalu Sora, lalu
+     Plus Jakarta Sans, lalu Inter. */
+  --font-sans: "Manrope", "Sora", "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "Sora", "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[data-tema="terang"] .rounded-panel { border-radius: 24px; }
+[data-tema="terang"] .pil-editor input[type="date"] { color-scheme: light; }
+/* Terang Sky Glass — samakan dengan gambar acuan (perbaikan v4.16,
+   aturan gradasi diperketat optimasi anti-slop v4.16): gradasi ungu
+   #7C3AED → biru langit #0284C7 HANYA untuk angka utama dan SATU
+   aksi utama per layar; "Cocok" teks hijau polos, "Periksa" pil
+   oranye solid; kartu bertepi satu garis solid ungu; strip solid;
+   latar langit #E8F1FE → lilac #F1E9FB. Hanya Terang; Gelap utuh. */
+[data-tema="terang"] body { background: linear-gradient(160deg, #e8f1fe 0%, #f1e9fb 100%); background-attachment: fixed; }
+[data-tema="terang"] .hasil-gradasi { background-image: linear-gradient(90deg, #7c3aed 0%, #0284c7 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+[data-tema="terang"] .pill-status.flex-pil-periksa { background: #c2410c; color: #ffffff; -webkit-text-fill-color: #ffffff; text-shadow: none; border-radius: 9999px; padding: 6px 14px; }
+[data-tema="terang"] .aksi-gradasi { background: linear-gradient(90deg, #7c3aed 0%, #0284c7 100%) !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff; border-color: transparent !important; }
+/* Terang Sky Glass — tepi kartu SATU garis solid ungu (hairline),
+   bukan lagi border berkilau multi-warna; stop pink tidak ada
+   di token Sky Glass (optimasi anti-slop v4.16). */
+[data-tema="terang"] .panel, [data-tema="terang"] .glass { border-color: rgba(124, 58, 237, 0.25); }
+[data-tema="terang"] .glass-result { border-color: rgba(124, 58, 237, 0.25); }
+[data-tema="terang"] .glass-rincian { border-color: rgba(124, 58, 237, 0.25); }
+/* Rincian: angka Netto Hasil Produksi (281.150 Pack) bergradasi seperti
+   acuan; strip-nya SATU warna solid lembut (bukan gradasi) —
+   Gelap cyan lembut, Terang ungu lembut (optimasi anti-slop v4.16).
+   Hanya Terang — Gelap tetap memakai lime-soft + strip cyan lembut. */
+.strip-netto { background: rgba(34, 211, 238, 0.14); }
+[data-tema="terang"] .strip-netto { background: rgba(124, 58, 237, 0.14); }
+[data-tema="terang"] .strip-netto .netto-pack { background-image: linear-gradient(90deg, #7c3aed 0%, #0284c7 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+
+/* Phone tap targets: tombol/select minimal 44px (v4.17, target sentuh
+   TalkBack). Input tetap 32px supaya slider dan kolom angka ringkas
+   tidak membesar; sel angka entry (.sel-angka) tetap 44px. */
+button, [role="button"], select, summary {
+  min-height: 2.75rem;
+}
+input:not([type="checkbox"], [type="radio"]) {
+  min-height: 2rem;
+}
+.sel-angka { min-height: 44px; }
+body {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  background: var(--bg-dalam);
+  margin: 0;
+}
+/* Nyaris pas layar: halaman utama dan Rincian setinggi 100dvh + 4px —
+   ada ruang geser sangat pendek (sekitar 4px) supaya tidak terasa
+   terkunci total, tapi tidak lebih dari itu. Gulir normal tetap muncul
+   bila isi memang lebih tinggi (Akhir Pekan / numpad terbuka). Pantul
+   bawaan peramban di batas gulir & tarik-untuk-muat-ulang tetap
+   dimatikan; membal di tepi gulir dikerjakan mekanisme pantul
+   pegas lembut aplikasi sendiri (lihat lepasPantul di JS). */
+html, body { overscroll-behavior: none; }
+.min-h-full { min-height: 100%; }
+.geser-mini { min-height: calc(100dvh + 4px); }
+.geser-mini-isi { min-height: calc(100% + 4px); }
+/* Animasi ringan: hanya transform & opacity, durasi pendek, tanpa blur
+   tambahan — tetap mulus di HP kelas bawah. Kelas anim-* hanya dipasang
+   satu kali saat lembar/panel dibuka (penanda animBaru di JS), jadi
+   render ulang tidak memutarnya lagi. */
+@keyframes naik-halus { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.anim-naik { animation: naik-halus 220ms cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.anim-naik-lembar { animation: naik-halus 300ms cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+/* Transisi A Utama ↔ Rincian (pilihan Mas 2026-12-05, definisi
+   terkoreksi): PUDAR PEGAS KECIL dua arah yang sama — membuka:
+   lembar Rincian fade-in dari opacity 0 sambil naik dari
+   translateY(4px), melewati sedikit ke translateY(-1px)
+   (overshoot pegas kecil), lalu settle di translateY(0); total
+   masuk sekitar 200ms. Menutup: lembar fade-out CEPAT tanpa
+   geser menyamping sama sekali (140ms, hanya opacity), lalu
+   halaman utama tampil lagi. Arah sebaliknya (Rincian → Utama)
+   memakai definisi yang sama persis. Hanya opacity & transform
+   yang bergerak (satu lapisan GPU), tanpa blur, tanpa geser
+   menyamping, tanpa properti layout — jadi tidak ada permukaan
+   kedua yang bertumpuk di tengah jalan. Kelas masuk dipasang
+   satu kali lewat penanda animBaru.rincian; kelas keluar
+   dipasang renderRincian selama S.rincianMenutup bernilai true,
+   dan tutupRincian di JS melepas lembar dari DOM tepat sesudah
+   durasi keluar habis (140ms). Selama pudar keluar itu lembar
+   inert + aria-hidden + pointer-events none dan tanpa role
+   dialog (layar yang keluar tidak menerima sentuhan / fokus /
+   gulir), dan timer pelepasannya terikat id siklus transisi
+   (siklusRincian) — timer basi tidak bisa melepas siklus baru. Pegas lembut DI DALAM halaman
+   (pantul tepi gulir) adalah mekanisme terpisah dan tidak
+   berubah oleh transisi ini. */
+@keyframes rincian-pudar-masuk { 0% { opacity: 0; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(-1px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes rincian-pudar-keluar { from { opacity: 1; } to { opacity: 0; } }
+.anim-rincian-masuk { animation: rincian-pudar-masuk 200ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity, transform; backface-visibility: hidden; }
+.anim-rincian-keluar { animation: rincian-pudar-keluar 140ms ease-out both; will-change: opacity; }
+button { transition: transform 110ms ease; }
+button:active { transform: scale(0.97); }
+.pill-status { transition: color 220ms ease, text-shadow 220ms ease; max-width: 100%; background: transparent; }
+/* Status Flexlink (optimasi anti-slop v4.16): Cocok = teks polos kecil
+   hijau (var --ok), TANPA pil, TANPA glow, TANPA gradasi. Periksa =
+   SATU-SATUNYA pil (oranye, solid); selisih tetap tampil. */
+.flex-teks-ok { color: var(--ok); text-shadow: none; }
+.flex-pil-periksa { background: rgba(255, 140, 26, 0.14); color: var(--flex-periksa); border-radius: 9999px; padding: 6px 14px; text-shadow: none; }
+/* Lembar Rincian tidak boleh bergeser menyamping: wadah gulirnya hanya
+   tegak. Isi yang melebar (pill Flexlink dulu nowrap) pernah membuat
+   seluruh lembar bisa digeser ke kanan dan sisi kiri terpotong. */
+#rincian-scroll { overflow-x: hidden; }
+/* Kenop saklar Pengaturan: HANYA transform yang bergerak (GPU), bukan
+   properti layout seperti left — transisi left memaksa layout ulang
+   tiap frame dan membuat gerakan patah di HP. */
+.saklar-kenop { transition: transform 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-naik, .anim-naik-lembar, .anim-rincian-masuk, .anim-rincian-keluar { animation: none; }
+  button { transition: none; }
+  button:active { transform: none; }
+  .pill-status { transition: none; }
+  .saklar-kenop { transition: none; }
+}
+.app-bg {
+  background:
+    radial-gradient(78% 52% at 0% 0%, rgba(var(--glow-a-rgb), 0.46), rgba(var(--glow-a-rgb), 0) 68%),
+    radial-gradient(78% 52% at 100% 0%, rgba(var(--glow-b-rgb), 0.36), rgba(var(--glow-b-rgb), 0) 68%),
+    linear-gradient(160deg, var(--bg-grad-a) 0%, var(--bg-grad-b) 55%, var(--bg-grad-c) 100%);
+}
+.font-display { font-family: var(--font-display); }
+.tnum { font-variant-numeric: tabular-nums; }
+.num-cell {
+  color: var(--text);
+  -webkit-text-fill-color: currentColor;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.entry-top-pad {
+  padding-top: max(18px, calc(var(--twsa-safe-area-inset-top, 0px) + 12px));
+}
+/* Jarak antar kartu proporsional (pilihan Mas 2026-12-05):
+   menimpa .mt-pgap bawaan Tailwind (8px tetap). Semua kartu
+   yang bertumpuk memakai token --jarak-kartu yang sama —
+   panel entry, panel hasil, banner status, baris pengaturan —
+   jadi celah antar kartunya sama rata dan membesar/mengecil
+   mengikuti lebar layar. Jarak di DALAM kartu (margin band
+   pil/editor 8px) TIDAK ikut berubah: itu bagian dari
+   hitungan tinggi band 52px yang terkunci. */
+.mt-pgap { margin-top: var(--jarak-kartu); }
+.panel {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+}
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.glass-rincian {
+  background: var(--rincian-bg);
+  border: 1px solid rgba(34, 211, 238, 0.16);
+}
+.glass-strong {
+  background:
+    radial-gradient(58% 30% at 0% 0%, rgba(var(--glow-a-rgb), 0.14), rgba(var(--glow-a-rgb), 0) 62%),
+    radial-gradient(58% 30% at 100% 0%, rgba(var(--glow-b-rgb), 0.1), rgba(var(--glow-b-rgb), 0) 62%),
+    linear-gradient(160deg, var(--bg-grad-a) 0%, var(--bg-grad-b) 55%, var(--bg-grad-c) 100%);
+  border: 1px solid var(--glass-border);
+}
+.glass-result {
+  background: var(--glass-result);
+  border: 1px solid var(--glass-border);
+}
+/* Dock dasar layar SOLID, tidak lagi kaca tembus pandang
+   (perbaikan laporan Mas 2026-12-04 "masih gak rapi" + video):
+   latar lama rgba(8, 20, 34, 0.62) + backdrop blur membiarkan
+   ekor kartu Hasil Produksi (baris Sisa, Counter Case, Netto
+   Pres) yang berada di balik dock TAMPAR tembus tombol Lihat
+   Rincian / Kirim ke WA / Reset sebagai teks hantu bertumpuk,
+   dan saat band Shift melar (+52px) baris angka utama ikut
+   meluncur ke balik dock dan ikut tembus — itulah yang terbaca
+   "bertumpuk / gak rapi" pada video. Kolom entry memang lebih
+   tinggi dari viewport HP sehingga ekor kartu sah berada di
+   balik dock pada posisi diam (cadangan pb-[116px] main
+   membersihkannya di ujung gulir); dengan latar solid #0a1828
+   — warna yang sama persis dengan cadangan .glass-bar saat
+   backdrop-filter tidak didukung — isi di balik dock tertutup
+   rapat seperti bilah bawah aplikasi biasa: tidak ada lagi
+   teks yang tembus tombol pada keadaan diam, gulir, maupun
+   transisi melar. Blur latar dock ikut dimatikan (aturan
+   @supports di bawah tidak lagi memasukkan .glass-bar):
+   meng-blur latar di balik permukaan opak hanya membuang
+   kerja GPU tanpa mengubah satu piksel pun. */
+.glass-bar {
+  background: var(--dock-bg);
+  border-top: 1px solid var(--glass-border);
+}
+.glass-pad {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 42%),
+    var(--pad-bg);
+  border-top: 1px solid var(--glass-border);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-pad, .glass-rincian {
+    -webkit-backdrop-filter: blur(8px) saturate(1.25);
+    backdrop-filter: blur(8px) saturate(1.25);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-bar, .glass-pad { background: var(--dock-bg); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong, .glass-rincian, .glass-result, .glass-bar, .glass-pad, .panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-solid);
+    border-color: var(--glass-border);
+  }
+  /* Panel geser jadi solid dark pekat (gelapnya opsi A) saat
+     transparansi dikurangi — tanpa blur, tanpa tembus. */
+  .laci-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--laci-bg); }
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.line-clamp-2 {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+/* Pembagian ruang panel: kolom entry & counter lebih tinggi supaya rongga
+   kosong di dalam panel terbagi ke isi, bukan menumpuk di dasar panel.
+   UKURAN ANGKA SATU & TERKUNCI (koreksi final atas laporan Mas
+   2026-12-03 22:13 "masih gak seragam"): SEMUA angka entry — Sisa
+   Awal, Total Hasil, Counter Printing, Counter Flexlink, Bal, Pres —
+   memakai font-size TETAP 23px, tanpa pengecilan menurut panjang
+   angka. Pengecualian sempit hanya SATU: EKSPRESI penjumlahan
+   yang sedang tampil di kolom aktif ("23+15+10") BOLEH dikecilkan
+   oleh pasUkuranEkspresi HANYA bila sesudah kolomnya melar
+   MAKSIMUM (geser sejajar Palet Total Hasil + semua kolom lain
+   menyesuaikan sampai lantainya) ekspresi itu MASIH belum muat
+   pada 23px (permintaan Mas 2026-12-04: "angkanya gausah
+   mengecil dulu") — selama melar / bergeser / kolom lain
+   menyesuaikan, ukurannya tetap normal 23px; total akhirnya
+   pun tetap tampil 23px seperti angka lain. Angka & tulisan Palet TIDAK pernah
+   dikecilkan (koreksi Mas 2026-12-04): kolom Palet Total
+   Hasil tidak ikut menyempit dan tidak ikut bergeser saat
+   kolom lain melar — tepi kirinya adalah patokan tetap
+   batas geser (lihat templateKolomTarget), jadi fontnya
+   selalu penuh 23px/11px seperti kolom lain.
+   Tangga ukuran lama (23/19/16/13px menurut jumlah karakter)
+   membuat angka panjang seperti "30.120" tampil 16px sementara
+   angka pendek tampil 23px, dan itulah ketidakseragaman yang terus
+   terlihat di HP Mas. Aturan ini memakai !important dan kelas
+   .sel-angka dipakai SEMUA input angka entry, jadi tidak ada kelas
+   ukuran lain yang bisa menimpanya; markup JS juga hanya memakai
+   text-[23px] untuk semua sel angka entry. Kotak counter lebar
+   (grid 2 kolom) memuat "30.120" pada 23px dengan lega, dan nilai
+   komponen Sisa Awal / Total Hasil memang pendek, jadi 23px tetap
+   muat di sel sempitnya. */
+.sel-angka { height: 56px; font-size: 23px !important; }
+.bungkus-sel { min-height: 56px; }
+.counter-tinggi { height: 52px; min-height: 52px; }
+/* Empat kolom terakhir SERAGAM & SAMA UKURAN DENGAN SISA AWAL /
+   TOTAL HASIL (permintaan Mas 2026-12-03): Counter Printing, Counter
+   Flexlink, Bal, dan Pres memakai kotak yang persis sama — tinggi
+   56px terkunci (height + min-height + max-height sama), persis
+   tinggi kotak Sisa Awal & Total Hasil (.sel-angka 56px) — lebar
+   mengikuti grid 2 kolom yang sama, padding & radius sama dari
+   kelas bersama di markup — dan labelnya satu tinggi baris yang sama
+   supaya kotak di bawahnya selalu mulai di posisi yang sama. Ukuran
+   angkanya SATU & TETAP 23px untuk semua kolom, sama persis dengan
+   Sisa Awal & Total Hasil, TANPA pengecilan menurut panjang angka
+   (lihat aturan terkunci .sel-angka di atas) — angka panjang
+   seperti "30.120" pun tampil 23px, tidak lagi menyusut ke 16px
+   seperti pada tangga ukuran lama yang membuat tampilan tidak
+   seragam di screenshot HP Mas 2026-12-03 22:05–22:13. */
+.kolom-akhir-seragam { height: 56px; min-height: 56px; max-height: 56px; box-sizing: border-box; }
+.label-akhir-seragam { display: block; min-height: 22px; line-height: 22px; white-space: nowrap; overflow: hidden; }
+/* Kolom penjumlahan yang sedang diedit MELEBAR sementara dalam satu
+   baris dan kolom tetangga menyempit pada saat yang sama (pilihan
+   preview Mas 2026-12-04): geraknya slow smooth mengikuti ketikan —
+   tiap digit / tanda + yang ditambah atau dihapus menggeser lebar
+   selangkah lagi. Yang dianimasikan adalah grid-template-columns
+   grid angka (dan font-size ekspresi yang sedang tampil), 600ms
+   easeOutQuint yang sama seperti gerak panel lain; render()
+   memasang template keadaan sebelumnya sebagai titik awal lalu
+   menggesernya ke target sesudah render (lihat pasLebarKolom),
+   jadi tidak ada lompatan walau DOM dibangun ulang tiap ketukan.
+   prefers-reduced-motion mematikan transisinya: lebar langsung
+   pindah ke target tanpa gerak. */
+.grid-angka-anim { transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+input.anim-font-ekspresi { transition: font-size 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* Kolom label baris ("Sisa Awal" / "Total Hasil") lebarnya
+   sekarang TETAP 78px — tidak menyempit lagi (klarifikasi Mas
+   2026-12-04: batas geser adalah tepi kiri kolom Palet Total
+   Hasil, bukan lebar teks label). Geseran ke kiri terjadi di
+   dalam grid angka: sel Palet kosong di baris Sisa Awal yang
+   menyempit sampai kolom aktif sejajar kolom Palet Total
+   Hasil, barulah kolom lain menyempit (lihat
+   templateKolomTarget). Lebar label kini selalu tetap yang
+   sama, jadi transisi width pada kelas label TIDAK pernah
+   memainkan gerak apa pun — transisi itu DIHAPUS (gerbang
+   deploy 2026-12-04: width adalah properti layout, tidak boleh
+   dianimasikan). Kelas .label-kolom-anim dipertahankan sebagai
+   penanda mekanisme lebar label di pasLebarKolom, yang memasang
+   lebar tetap itu seketika; tidak ada gerak yang hilang. */
+@media (prefers-reduced-motion: reduce) {
+  .grid-angka-anim { transition: none; }
+  input.anim-font-ekspresi { transition: none; }
+}
+/* Toggle Akhir Pekan mati: trek dan kenop abu-abu redup, jelas beda dari
+   keadaan nyala (trek aksen cyan, kenop putih, teks aksen). */
+.kenop-mati { background-color: #71879c; }
+.trek-mati { background-color: rgba(157, 177, 199, 0.25); }
+/* Kapsul Akhir Pekan di header: pill berisi label + trek mini di dalamnya
+   (bentuk lama yang dikembalikan). Mati: permukaan biasa, teks normal.
+   Nyala: tepi & latar aksen, teks aksen, trek aksen, kenop bergeser. */
+.kapsul-pekan { display: flex; height: 36px; align-items: center; gap: 6px; border-radius: 9999px; border: 1px solid var(--border); background: var(--surface); padding: 0 12px; font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; transition: border-color 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), color 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.kapsul-pekan.nyala { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.kapsul-trek { position: relative; display: block; height: 15px; width: 27px; border-radius: 9999px; background: var(--surface-2); flex-shrink: 0; transition: background-color 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.kapsul-pekan.nyala .kapsul-trek { background: var(--accent); }
+.kapsul-kenop { position: absolute; top: 2px; left: 2px; height: 11px; width: 11px; border-radius: 9999px; background: #ffffff; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.kapsul-pekan.nyala .kapsul-kenop { transform: translateX(12px); }
+/* Editor Tanggal/Mesin opsi A "Pil Tipis Menyatu" (pilihan Mas
+   2026-12-04): label dan kolom nilai menyatu dalam SATU pil TIPIS
+   (pil entry + tombol Selesai di sebelahnya) — model entry TIDAK
+   berubah. Pembaruan palet (preview Mas 2026-12-04, diterapkan
+   apa adanya): palet pil editor DISELARASKAN dengan pil Shift —
+   wadahnya memakai permukaan GELAP yang sama persis dengan wadah
+   pil Shift (var(--surface), bukan lagi kaca cyan var(--glass)),
+   label memakai teks REDUP yang sama dengan teks tak-aktif pil
+   Shift (var(--dim)), dan tombol Selesai memakai cyan tembus
+   pandang yang sama persis dengan indikator aktif pil Shift
+   (rgba(103, 215, 232, 0.88)) dengan teks gelap var(--on-accent)
+   seperti teks aktif pil Shift. Tombol Hari ini memakai wadah
+   gelap + teks redup yang sama, supaya hanya Selesai yang tampil
+   sebagai "nilai aktif" cyan. Posisi di kartu juga diselaraskan:
+   baris editor kini menempati SLOT yang sama dengan pil Shift —
+   tinggi baris 44px dan margin-top 8px, jadi band editor sama
+   tingginya dengan band pil Shift (52px). Input di dalam pil
+   transparan tanpa tepi; fokus ditandai cincin cyan lembut pada
+   pil (wadahnya tetap gelap), bukan outline putih bawaan
+   peramban. Fungsi editor tidak berubah.
+   PERAPIAN TEPI (laporan Mas 2026-12-04, dari screenshot HP:
+   "pinggiran kolom entry ganggu banget lihatnya"): cincin fokus
+   luar box-shadow 3px pada :focus-within DIHAPUS — bersama
+   border pil ia terbaca sebagai tepi GANDA berlapis di sekeliling
+   pil. Pil editor kini bertepi TUNGGAL persis seperti pil Shift:
+   satu border 1px var(--border); saat fokus border yang sama
+   hanya sedikit ditegaskan warnanya menjadi var(--border-strong),
+   tanpa ring / glow / garis kedua di luar pil. */
+.pil-editor { display: flex; align-items: center; gap: 6px; flex: 1 1 0%; min-width: 0; min-height: 44px; border-radius: 9999px; border: 1px solid var(--border); background: var(--surface); padding: 3px 5px 3px 13px; transition: border-color 200ms ease; }
+.pil-editor:focus-within { border-color: var(--border-strong); background: var(--surface); }
+.pil-editor-label { flex-shrink: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--dim); }
+.pil-editor input { flex: 1 1 0%; min-width: 0; min-height: 36px; border: 0; background: transparent; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--text); outline: none; -webkit-tap-highlight-color: transparent; }
+.pil-editor input::placeholder { color: var(--dim); font-weight: 500; }
+.pil-editor input[type="date"] { color-scheme: dark; }
+.pil-editor input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.75; cursor: pointer; }
+.pil-selesai { flex-shrink: 0; min-height: 44px; border: 1px solid transparent; border-radius: 9999px; background: rgba(103, 215, 232, 0.88); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); color: var(--on-accent); padding: 0 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pil-selesai:active { background: rgba(103, 215, 232, 0.72); }
+.pil-hari-ini { flex-shrink: 0; min-height: 44px; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface); color: var(--dim); padding: 0 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pil-hari-ini:active { background: var(--surface-2); }
+/* Fokus keyboard (perbaikan P0 audit): tanda fokus adalah GARIS AKSEN
+   DI DALAM tepi elemen (box-shadow inset), BUKAN ring luar — tidak ada
+   outline dan tidak ada bayangan yang menggambar di luar elemen, jadi
+   tepi tunggal pil editor dan pil lain tetap tunggal persis seperti
+   keadaan tanpa fokus. Hanya tampil untuk fokus keyboard
+   (:focus-visible); klik / sentuh tidak memunculkannya. Pada pil
+   editor garisnya digambar pada PIL-nya (wadah), bukan pada input
+   transparan di dalamnya.
+   SAMAKAN RING BIRU PIL EDITOR (permintaan Mas 2026-12-04): fokus
+   keyboard pada pil editor TIDAK lagi menumpuk border aksen 1px +
+   garis inset aksen 1px — tumpukan itu terbaca sebagai ring biru
+   GANDA yang tebal, beda dari kolom entry lain. Kini tanda fokus
+   pil editor hanya tepi pil itu sendiri yang berubah warna jadi
+   aksen: SATU garis tipis 1px, persis tepi aktif kolom entry lain
+   (border-[var(--accent)]), tetap pada tepi pil, tanpa garis inset
+   tambahan dan tanpa ring di luar pil. */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.pil-editor input:focus-visible { box-shadow: none; }
+.pil-editor:has(input:focus-visible) { border-color: var(--accent); box-shadow: none; }
+/* Placeholder kolom angka (perbaikan P0 audit): placeholder "-" dan
+   "Opsional" tampil REDUP & RINGAN (warna redup, bobot medium,
+   opacity rendah) supaya jelas beda dari NILAI ASLI — nilai yang
+   benar-benar terisi tetap terang dan tebal dari gaya inputnya
+   sendiri, tidak lagi tertukar dengan placeholder. Nilai yang
+   persis 0 kini tampil sebagai "-" terang (permintaan Mas
+   2026-12-05); yang membedakannya dari placeholder adalah
+   kecerahan & bobotnya, dan nilai hitungannya tetap 0.
+   PENGECUALIAN Palet Total Hasil (koreksi Mas 2026-12-05):
+   strip nolnya SENGAJA digambar lewat placeholder ini juga
+   (value dikosongkan di GrupAngka) supaya tampilannya persis
+   sama dengan strip placeholder kolom Case/Bal/Pres di
+   sebelahnya — sebagai value, strip Palet tampak lebih
+   terang, tebal, dan tinggi sendiri. */
+.sel-angka::placeholder { color: var(--dim); font-weight: 500; opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  .pil-editor { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kapsul-pekan, .kapsul-trek, .kapsul-kenop { transition: none; }
+  .kapsul-pekan.nyala .kapsul-kenop { transform: none; left: 14px; }
+}
+/* Animasi saklar Akhir Pekan (300ms, easeOutQuint).
+   render() membangun ulang DOM, jadi transisi kelas biasa tidak pernah
+   terlihat; karena itu handler saklar memasang penanda animBaru.pekan
+   dan renderHeader menambahkan kelas anim-pekan-* SATU KALI pada kapsul
+   yang baru terbentuk — keyframes di bawah memainkan perubahan warna
+   kapsul & trek serta geseran kenop dari keadaan lama ke keadaan baru,
+   lalu berhenti tepat di nilai akhir kelas .nyala (fill both). Render
+   ulang berikutnya tidak memutarnya lagi. */
+@keyframes pekan-nyala-kapsul { from { border-color: var(--border); background-color: var(--surface); color: var(--text); } to { border-color: var(--accent); background-color: var(--accent-soft); color: var(--accent-strong); } }
+@keyframes pekan-nyala-trek { from { background-color: var(--surface-2); } to { background-color: var(--accent); } }
+@keyframes pekan-nyala-kenop { from { transform: translateX(0); } to { transform: translateX(12px); } }
+@keyframes pekan-mati-kapsul { from { border-color: var(--accent); background-color: var(--accent-soft); color: var(--accent-strong); } to { border-color: var(--border); background-color: var(--surface); color: var(--text); } }
+@keyframes pekan-mati-trek { from { background-color: var(--accent); } to { background-color: var(--surface-2); } }
+@keyframes pekan-mati-kenop { from { transform: translateX(12px); } to { transform: translateX(0); } }
+.anim-pekan-nyala { animation: pekan-nyala-kapsul 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pekan-nyala .kapsul-trek { animation: pekan-nyala-trek 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pekan-nyala .kapsul-kenop { animation: pekan-nyala-kenop 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pekan-mati { animation: pekan-mati-kapsul 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pekan-mati .kapsul-trek { animation: pekan-mati-trek 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-pekan-mati .kapsul-kenop { animation: pekan-mati-kenop 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-pekan-nyala, .anim-pekan-mati, .anim-pekan-nyala .kapsul-trek, .anim-pekan-mati .kapsul-trek, .anim-pekan-nyala .kapsul-kenop, .anim-pekan-mati .kapsul-kenop { animation: none; }
+}
+/* Pil pemilih Shift opsi A RINGKAS (pilihan Mas 2026-12-04): header
+   sehari-hari HANYA menampilkan baris konteks ringkas "tanggal ·
+   mesin · Shift N" seperti screenshot acuan — TIDAK ada baris pil
+   yang selalu tampil. Mengetuk teks "Shift N" di baris konteks
+   MEMBUKA pil segmented Shift 1/2/3 di bawahnya (animasi buka slow
+   smooth), dan sesudah shift dipilih pil MENUTUP lagi dengan
+   transisi slow smooth lalu header balik ringkas. Pindah shift
+   tetap MANUAL (tidak berotasi otomatis) dan cukup dari pil ini.
+   Indikator cyan di belakang pilihan aktif BERGESER lambat
+   & mulus (300ms easeOutQuint, seirama saklar Akhir Pekan). Karena
+   render() membangun ulang DOM, geseran dimainkan sebagai animasi
+   keyframe: handler pilih-shift mencatat indeks lama + cap waktu di
+   animShiftGerak, dan renderHeader memasang kelas anim-pil-geser
+   beserta variabel --dari/--ke pada indikator yang baru terbentuk.
+   Selama jendela 300ms belum habis, render ulang lain (mis. saran
+   sisa awal yang tiba asinkron sesudah ketukan) MEMASANG ULANG
+   animasinya dengan animation-delay negatif sebesar waktu yang
+   sudah berjalan — jadi indikator melanjutkan luncurannya dari
+   posisi terakhir, BUKAN snap balik ke posisi akhir sebelum
+   transisi selesai (perbaikan laporan Mas 2026-12-04: "setelah
+   disentuh langsung balik ringkas lagi"). Sesudah jendela habis,
+   penanda dibersihkan dan indikator diam tepat di posisi akhirnya
+   (transform inline). Warna label TIDAK lagi dianimasikan: label
+   aktif berganti warna seketika lewat kelas .aktif saat render —
+   animasi color memaksa paint ulang teks tiap frame di tengah
+   luncuran (lihat KELANCARAN GERAK di bawah); yang membawa rasa
+   perpindahan adalah luncuran indikatornya sendiri.
+   MELAR KARTU (pembaruan Mas 2026-12-04): melar / menyusutnya
+   kartu memakai MEKANISME BAND DALAM ALIRAN + FLIP ISI BAWAH —
+   baris pil adalah anak aliran kartu sejak frame pertama dan
+   isi di bawah header meluncur dengan transform FLIP yang
+   kompensasinya persis tinggi band, jadi jarak antar kartu
+   selalu terjaga dan tidak ada lapisan yang bertumpuk;
+   rinciannya di blok Keadaan RINGKAS di bawah.
+   Penjaga render di tengah animasi tetap berlaku, jadi
+   melarnya tidak terpotong pembangunan ulang DOM.
+   EFEK SENTUH (opsi A, pilihan Mas 2026-12-04): pil yang disentuh
+   sedikit MENGECIL saat ditekan (:active scale 0.94, transisi
+   transform 300ms supaya tekan & lepasnya terasa empuk, menimpa
+   aturan global button:active 0.97/110ms), dan pil yang BARU aktif
+   memainkan denyut tekan satu kali (anim-pil-tekan: mengecil ke
+   0.94 di awal luncuran lalu kembali ke 1 seirama indikator) —
+   umpan balik sentuhnya terasa tanpa mengganggu geseran.
+   KELANCARAN GERAK (perbaikan laporan Mas 2026-12-04
+   "gerakannya masih bertabrakan"): gerak luncuran indikator
+   dan denyut tekan hanya transform pada elemen pil itu
+   sendiri, dan muncul / hilangnya pil hanya opacity tanpa
+   transform sama sekali (Pilihan A dua tahap). Melar kartu
+   memakai MEKANISME
+   SATU GARIS WAKTU (band dalam aliran + isi band memudar
+   utuh tanpa clip + FLIP isi bawah): bukan animasi height
+   layout (ditolak gerbang deploy) dan bukan band di luar
+   aliran yang disibak clip-path (terbukti patah dan pil
+   tampil di luar kartu di HP Mas): band masuk aliran kartu
+   pada frame pertama buka dan keluar pada render
+   penyelesaian tutup, isi band muncul utuh TANPA bergeser
+   pada tahap kedua — sesudah ruang band selesai membuka
+   (pilihan A Mas 2026-12-04, menggantikan preview memudar +
+   geser yang terasa melayang sendiri) — dan isi bawah
+   digeser transform FLIP yang kompensasinya TERKUNCI persis
+   52px pada garis waktu transisi yang sama (300ms, satu
+   easing, satu titik awal), jadi tidak ada permukaan yang
+   bisa lepas sinkron dari yang lain — lihat blok koreografi
+   di bawah. Warna label TIDAK
+   dianimasikan: label aktif berganti warna seketika lewat
+   kelas .aktif saat render — animasi color memaksa paint
+   ulang teks tiap frame di tengah luncuran. Render ulang di
+   tengah animasi juga dicegah: selama jendela animasi pil
+   berjalan, render() DITUNDA oleh penjaga animShiftJalan dan
+   dijalankan satu kali sesudah gerakan selesai, jadi tidak ada
+   pembangunan ulang DOM di tengah luncuran / buka / tutup.
+   Indikator memakai translate3d + will-change +
+   backface-visibility supaya luncurannya tinggal di lapisan
+   GPU sendiri dari frame pertama sampai terakhir. */
+.pil-shift { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; padding: 3px; border-radius: 9999px; border: 1px solid var(--border); background: var(--surface); }
+.pil-shift-indikator { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9999px; background: rgba(103, 215, 232, 0.88); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); will-change: transform; backface-visibility: hidden; }
+.pil-shift button { position: relative; z-index: 1; min-height: 36px; border: 0; border-radius: 9999px; background: transparent; font-size: 13.5px; font-weight: 600; color: var(--dim); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.pil-shift button:active { transform: scale(0.94); }
+.pil-shift button.aktif { color: var(--on-accent); }
+@keyframes pil-geser { from { transform: translate3d(var(--dari), 0, 0); } to { transform: translate3d(var(--ke), 0, 0); } }
+.anim-pil-geser { animation: pil-geser 300ms cubic-bezier(0.42, 0, 0.58, 1) both; }
+@keyframes pil-tekan { 0% { transform: scale(0.94); } 35% { transform: scale(0.97); } 100% { transform: scale(1); } }
+.anim-pil-tekan { animation: pil-tekan 300ms cubic-bezier(0.42, 0, 0.58, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-pil-geser, .anim-pil-tekan { animation: none; }
+  .pil-shift button { transition: none; }
+  .pil-shift button:active { transform: none; }
+}
+/* Keadaan RINGKAS & buka/tutup pil Shift (Mas 2026-12-04): tombol
+   "Shift N" di baris konteks tampil polos seperti tombol tanggal /
+   mesin di sebelahnya (teks semibold, tanpa kotak) — TANPA tanda
+   chevron di sebelah kanan teks Shift (dihapus atas permintaan
+   Mas 2026-12-04); teksnya tetap bisa diketuk untuk membuka pil.
+   MELAR KARTU SLOW SMOOTH memakai MEKANISME BAND DALAM
+   ALIRAN + FLIP ISI BAWAH (lihat blok koreografi di bawah):
+   baris pil masuk aliran kartu pada frame pertama buka dan isi
+   di bawah header meluncur turun dengan transform FLIP
+   (300ms dua arah, easeOutQuint, satu garis waktu) yang kompensasinya
+   persis tinggi band sambil jaraknya selalu terjaga — tidak
+   ada titik waktu di mana isi menimpa kartu atau celah terbuka,
+   dan pil selalu berada di dalam kartu yang melar itu.
+   Keadaan buka / tutup diatur SATU state machine (fasePilShift +
+   transisiPilShift, lihat blok JS-nya): karena render() membangun
+   ulang DOM, renderHeader membaca animasi dari cap waktu mulai
+   transisi yang tercatat (delay negatif), jadi render asinkron
+   di tengah jalan melanjutkan gerak dari titik yang sama, bukan
+   mengulang atau memotongnya. Selama animasi berjalan render
+   lain ditunda penjaga animShiftJalan, jadi tidak ada
+   pembangunan ulang DOM di tengah melar yang membuatnya patah. */
+.btn-shift-ringkas { display: inline-flex; align-items: center; white-space: nowrap; -webkit-tap-highlight-color: transparent; }

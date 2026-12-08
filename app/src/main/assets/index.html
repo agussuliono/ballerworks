@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BallerWorks</title>
+<meta name="description" content="Laporan produksi Baller — entry lokal, offline, data tersimpan di perangkat.">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="application-name" content="BallerWorks">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BallerWorks">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* Tema diterapkan SEBELUM stylesheet dimuat supaya layar pertama tidak
+   berkedip dari tema yang salah (v4.16). Membaca pilihan tersimpan
+   ballerworks-pengaturan-v1; bawaan "sistem" mengikuti mode HP. */
+(function(){try{var p=JSON.parse(window.localStorage.getItem("ballerworks-pengaturan-v1")||"{}");var t=(p&&p.tema)||"sistem";if(t!=="gelap"&&t!=="terang")t="sistem";var terang=t==="terang"||(t==="sistem"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-tema",terang?"terang":"gelap");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",terang?"#e8f1fe":"#0b1220");}catch(e){}})();
+</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style-2.css">
+</head>
+<body>
+<div id="akar"></div>
+<noscript><p style="color:#f2f6fa;font-family:sans-serif;padding:16px">BallerWorks membutuhkan JavaScript untuk entry laporan.</p></noscript>
+<script src="app-0.js"></script>
+<script src="app-1.js"></script>
+<script src="app-2.js"></script>
+<script src="app-3.js"></script>
+<script src="app-4.js"></script>
+<script src="app-5.js"></script>
+<script src="app-6.js"></script>
+<script src="app-7.js"></script>
+<script src="app-8.js"></script>
+</body>
+</html>
