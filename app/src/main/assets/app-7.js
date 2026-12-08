@@ -8,7 +8,7 @@ document.addEventListener("click", function (e) {
   kunciKlikTerakhir = kunciFokusEl(el);
   if (aksi === "buka-pad") { bukaPad(el.getAttribute("data-grup"), Number(el.getAttribute("data-i"))); return; }
   if (aksi === "buka-pad-kolom") { bukaPadKolom(el.getAttribute("data-kolom")); return; }
-  if (aksi === "pad-tekan") { tekanPad(el.getAttribute("data-tombol")); return; }
+  if (aksi === "pad-tekan") { if (padKlikDiabaikan) { padKlikDiabaikan = false; return; } tekanPad(el.getAttribute("data-tombol")); return; }
   if (aksi === "pad-panah") { pindahPad(Number(el.getAttribute("data-arah"))); return; }
   if (aksi === "editor") {
     var jenis = el.getAttribute("data-jenis");
@@ -543,7 +543,8 @@ document.addEventListener("pointerdown", function (e) {
    menyentuh logika entry/getar/kursor sama sekali. Kelas dilepas
    60 ms sesudah pointerup supaya efek sempat terbaca pada ketukan
    cepat, dan langsung dilepas saat jari keluar tombol / batal. */
-var padTekanTimer = 0;
+var padKlikDiabaikan = false;
+var padKlikTimer = 0;
 function tombolPadDari(e) {
   var t = e.target;
   if (!(t instanceof Element)) return null;
@@ -553,17 +554,28 @@ function tombolPadDari(e) {
 document.addEventListener("pointerdown", function (e) {
   var b = tombolPadDari(e);
   if (!b) return;
-  if (padTekanTimer) { clearTimeout(padTekanTimer); padTekanTimer = 0; }
   b.classList.add("pad-ditekan");
+  /* v4.20 respons numpad (laporan Mas: kurang cepat): angka + getar
+     terdaftar saat tombol DISENTUH, bukan saat jari diangkat.
+     Klik yang menyusul ketukan yang sama diabaikan sekali lewat
+     padKlikDiabaikan (dilepas 350 ms sesudah pointerup bila klik
+     tidak pernah tiba, mis. jari bergeser keluar tombol), jadi
+     tahan lama tidak menggandakan angka dan jalur keyboard
+     (klik tanpa pointerdown) tetap bekerja. Panel numpad tidak
+     dibangun ulang renderLokalPad, jadi kelas ditekan bertahan. */
+  if (b.getAttribute("data-aksi") === "pad-tekan") {
+    if (padKlikTimer) { clearTimeout(padKlikTimer); padKlikTimer = 0; }
+    padKlikDiabaikan = true;
+    tekanPad(b.getAttribute("data-tombol"));
+  }
 }, { passive: true });
 document.addEventListener("pointerup", function (e) {
   var b = tombolPadDari(e);
-  if (!b) return;
-  if (padTekanTimer) clearTimeout(padTekanTimer);
-  padTekanTimer = setTimeout(function () {
-    padTekanTimer = 0;
-    b.classList.remove("pad-ditekan");
-  }, 60);
+  if (b) b.classList.remove("pad-ditekan");
+  if (padKlikDiabaikan) {
+    if (padKlikTimer) clearTimeout(padKlikTimer);
+    padKlikTimer = setTimeout(function () { padKlikTimer = 0; padKlikDiabaikan = false; }, 350);
+  }
 }, { passive: true });
 document.addEventListener("pointerout", function (e) {
   var b = tombolPadDari(e);
@@ -574,6 +586,10 @@ document.addEventListener("pointerout", function (e) {
 document.addEventListener("pointercancel", function (e) {
   var b = tombolPadDari(e);
   if (b) b.classList.remove("pad-ditekan");
+  if (padKlikDiabaikan) {
+    if (padKlikTimer) clearTimeout(padKlikTimer);
+    padKlikTimer = setTimeout(function () { padKlikTimer = 0; padKlikDiabaikan = false; }, 350);
+  }
 }, { passive: true });
 /* Keypad bawaan terbuka -> tutup numpad aplikasi (cermin App.tsx). */
 if (window.visualViewport) {

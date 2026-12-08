@@ -480,6 +480,24 @@ html.band-bergerak .app-bg::before, html.melar-bergerak .app-bg::before {
    balik jendela buram tidak terbaca, area di luarnya hanya
    diredupkan .laci-latar. */
 .laci-panel { position: absolute; top: calc(36px + env(safe-area-inset-top, 0px)); left: 8px; width: clamp(204px, 42vw, 272px); height: 75dvh; max-height: calc(100dvh - 44px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; overflow: hidden;
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-2: rgba(124, 58, 237, 0.25);
+  --glass: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --text: #F1F5F9;
+  --dim: rgba(241, 245, 249, 0.60);
+  --accent: #C4B5FD;
+  --accent-soft: rgba(124, 58, 237, 0.25);
+  --accent-strong: #C4B5FD;
+  color: #F1F5F9;
+  background: rgba(15,30,53,.78);
+  -webkit-backdrop-filter: blur(8px) saturate(160%);
+  backdrop-filter: blur(8px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.14); border-radius: 18px; box-shadow: 0 18px 36px rgba(0,0,0,.45); }
+/* v4.20 panel mengikuti tema (koreksi Mas 2026-12-08): tema Terang
+   tetap Putih Frost pilihan Mas, tema Gelap kaca navy di atas. */
+[data-tema="terang"] .laci-panel {
   --surface: rgba(255, 255, 255, 0.72);
   --surface-2: #EFEAFF;
   --glass: rgba(255, 255, 255, 0.72);
@@ -492,16 +510,16 @@ html.band-bergerak .app-bg::before, html.melar-bergerak .app-bg::before {
   --accent-strong: #6D28D9;
   color: #0F1E35;
   background: rgba(255,255,255,.92);
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
-  backdrop-filter: blur(8px) saturate(160%);
-  border: 1px solid rgba(255,255,255,.95); border-radius: 18px; box-shadow: 0 18px 36px rgba(15,30,53,.20); }
+  border: 1px solid rgba(255,255,255,.95); box-shadow: 0 18px 36px rgba(15,30,53,.20); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  /* v4.19 Putih Frost tanpa backdrop-filter: solid putih, sama kedua tema. */
-  .laci-panel { background: #ffffff; }
+  /* v4.20 tanpa backdrop-filter: solid mengikuti tema. */
+  .laci-panel { background: #0f1e35; }
+  [data-tema="terang"] .laci-panel { background: #ffffff; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  /* v4.19 Putih Frost: transparansi dikurangi = solid putih kedua tema. */
-  .laci-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: #ffffff; }
+  /* v4.20 transparansi dikurangi = solid mengikuti tema. */
+  .laci-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: #0f1e35; }
+  [data-tema="terang"] .laci-panel { background: #ffffff; }
 }
 .laci-isi { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 10px 10px; -webkit-overflow-scrolling: touch; }
 .laci-isi .panel { margin-top: 8px; width: 100%; box-sizing: border-box; }
@@ -521,20 +539,26 @@ html.band-bergerak .app-bg::before, html.melar-bergerak .app-bg::before {
    BUKAN kotak/kartu. Isi barisnya sendiri sama dengan baris
    Pengaturan: ikon grid 2x2 di lingkaran lembut, teks
    "Grid Foto" TANPA keterangan, chevron › di ujung kanan. */
-.laci-atas { flex: none; margin: 4px 10px 0; padding-bottom: 8px; border-bottom: 1px solid rgba(15,30,53,.09); }
+.laci-atas { flex: none; margin: 4px 10px 0; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.10); }
+[data-tema="terang"] .laci-atas { border-bottom-color: rgba(15,30,53,.09); }
 /* Kaki panel: Pengaturan tetap di BAWAH panel dengan garis pemisah
    tipis di atasnya (border-top), menjorok 8px dari tepi jendela
    sama seperti garis di .laci-atas yang kini di bawah barisnya. */
-.laci-kaki { margin: auto 10px 0; padding: 8px 0 10px; border-top: 1px solid rgba(15,30,53,.09); }
+.laci-kaki { margin: auto 10px 0; padding: 8px 0 10px; border-top: 1px solid rgba(255,255,255,.10); }
+[data-tema="terang"] .laci-kaki { border-top-color: rgba(15,30,53,.09); }
 /* Baris akses panel ¾ layar: target sentuh tetap minimal 44px
    (48px); ikon dan jarak sedikit diperbesar dari versi compact
    supaya proporsional dengan jendela yang lebih tinggi & lebar —
    tetap satu baris penuh tanpa teks terpotong. */
-.akses-setting { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 5px 6px; border: 0; border-radius: 10px; background: transparent; color: #0F1E35; transition: transform .09s ease, background-color .14s ease; font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.akses-setting:active { transform: scale(.98); background: rgba(109,40,217,.07); box-shadow: none; filter: none; }
-.akses-setting-ikon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 9999px; background: #EFEAFF; color: #6D28D9; }
+.akses-setting { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 5px 6px; border: 0; border-radius: 10px; background: transparent; color: #F1F5F9; transition: transform .09s ease, background-color .14s ease; font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.akses-setting:active { transform: scale(.98); background: rgba(167,139,250,.14); box-shadow: none; filter: none; }
+[data-tema="terang"] .akses-setting { color: #0F1E35; }
+[data-tema="terang"] .akses-setting:active { background: rgba(109,40,217,.07); }
+.akses-setting-ikon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 9999px; background: rgba(124,58,237,.25); color: #C4B5FD; }
+[data-tema="terang"] .akses-setting-ikon { background: #EFEAFF; color: #6D28D9; }
 .akses-setting-teks { min-width: 0; white-space: nowrap; }
-.akses-setting-chevron { margin-left: auto; display: inline-flex; flex-shrink: 0; color: #0F1E35; opacity: .55; }
+.akses-setting-chevron { margin-left: auto; display: inline-flex; flex-shrink: 0; color: #F1F5F9; opacity: .55; }
+[data-tema="terang"] .akses-setting-chevron { color: #0F1E35; }
 /* Halaman Setting TERPISAH (layar penuh): dibuka dari akses Setting di
    panel; berisi semua pengaturan jadi satu. Masuk mulus tanpa pantulan:
    pudar + geser kecil dengan easing yang sama seperti panel. */
@@ -672,14 +696,14 @@ html,body,#rincian-scroll,.laci-isi,.lembar-setting{scrollbar-width:none;-ms-ove
    Nilai persis full preview yang disetujui Mas. Warna dasar tombol
    aplikasi tidak diubah; hanya keadaan ditekan/sibuk. */
 #panel-pad button {
-  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+  transition: transform .08s ease, background .08s ease, box-shadow .08s ease;
 }
 #panel-pad button.pad-ditekan,
 #panel-pad button:active {
   transform: scale(.92);
   background: rgba(255,255,255,.22) !important;
   border-color: rgba(167,139,250,.95) !important;
-  box-shadow: 0 0 0 2px rgba(124,58,237,.85), 0 0 22px 4px rgba(124,58,237,.55), 0 0 34px 6px rgba(37,99,235,.35);
+  box-shadow: 0 0 0 2px rgba(124,58,237,.85), 0 0 16px 2px rgba(124,58,237,.50);
 }
 [data-tema="terang"] #panel-pad button.pad-ditekan,
 [data-tema="terang"] #panel-pad button:active {
