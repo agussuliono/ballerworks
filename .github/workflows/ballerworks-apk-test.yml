@@ -1181,13 +1181,16 @@ jobs:
       - name: Verify APK badging
         # ChatGPT (audit v4.18): skrip build tidak meng-assert versi APK.
         # Assert keras di sini: versionCode 43 + versionName 4.18 + tanda
-        # tangan v2/v3 valid + 1 signer. Memakai setup-android + build-tools.
-        uses: android-actions/setup-android@v3
-      - name: Install build-tools and verify APK
+        # tangan v2/v3 valid + 1 signer. Memakai build-tools BAWAAN runner
+        # (ubuntu-latest sudah menyertakan Android SDK); setup-android v3
+        # dihapus karena gagal sendiri di run #52 (tidak bisa memasang
+        # paket SDK) sebelum aapt2 sempat jalan.
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "build-tools;34.0.0"
-          export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_SDK_ROOT/build-tools/" || { echo "BADGING_FAIL tidak ada build-tools bawaan runner"; exit 1; }
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          export PATH="$BT:$PATH"
           aapt2 dump badging app.apk | tee badging.txt
           grep -q "versionCode='43' versionName='4.18'" badging.txt || { echo "BADGING_FAIL versionCode/versionName bukan 43/4.18"; exit 1; }
           apksigner verify -v app.apk | tee apksigner.txt
