@@ -676,6 +676,13 @@ jobs:
               # dialog sistem -> tolak -> toast "Izin galeri diperlukan" +
               # Activity selesai (kembali ke utama), TANPA crash. Izin
               # dikembalikan lagi di akhir (finally) supaya alur berikut jalan.
+              # Dialog Android 14: tombol tolak berteks "DON'T ALLOW" (huruf
+              # besar + apostrof kurva U+2019) — JANGAN dicari lewat teks
+              # "Don't allow". Dicari lewat resource-id permission_deny_button
+              # (stabil), fallback cocokkan DON+ALLOW tanpa peka huruf.
+              # Run #53: teks tidak cocok -> dialog tidak pernah diketuk dan
+              # menutupi layar sampai ensure gagal 600 dtk. Perbaikan: tutup
+              # dialog dengan Back bila masih tampil sesudah ketuk/grant.
               try:
                   subprocess.run(['adb','shell','pm','revoke','id.ballerworks.app','android.permission.READ_MEDIA_IMAGES'])
                   time.sleep(1)
@@ -687,7 +694,17 @@ jobs:
                   denied = False
                   for _ in range(10):
                       xml = dump()
-                      q = find(xml, "Don't allow") or find(xml, 'Tolak')
+                      q = None
+                      for n in nodes(xml):
+                          if n['rid'].endswith('permission_deny_button'):
+                              q = (n['cx'], n['cy'])
+                              break
+                      if not q:
+                          for n in nodes(xml):
+                              t = (n['text'] + ' ' + n['desc']).upper()
+                              if ('DON' in t and 'ALLOW' in t) or 'TOLAK' in t:
+                                  q = (n['cx'], n['cy'])
+                                  break
                       if q:
                           subprocess.run(['adb','shell','input','tap',str(q[0]),str(q[1])])
                           denied = True
@@ -698,6 +715,10 @@ jobs:
                       return False
                   time.sleep(3)
                   xml = dump()
+                  if 'permission_deny_button' in xml or 'permission_message' in xml:
+                      subprocess.run(['adb','shell','input','keyevent','4'])
+                      time.sleep(2)
+                  xml = dump()
                   if not any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in nodes(xml)):
                       record('PERM_BACK_FAIL bukan halaman utama sesudah tolak izin')
                       return False
@@ -706,6 +727,10 @@ jobs:
               finally:
                   subprocess.run(['adb','shell','pm','grant','id.ballerworks.app','android.permission.READ_MEDIA_IMAGES'])
                   time.sleep(1)
+                  xml = dump()
+                  if 'permission_deny_button' in xml or 'permission_message' in xml:
+                      subprocess.run(['adb','shell','input','keyevent','4'])
+                      time.sleep(2)
           def a11y_probe():
               # M-13 (sebagian, yang bisa dicek emulator): tile galeri punya
               # contentDescription "Foto N" (m-12) + tombol Selesai >= 44px.
