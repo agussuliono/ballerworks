@@ -2091,7 +2091,7 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
 /* M-08: __toggleFitAt DIHAPUS — ketuk dua kali Penuh/Pas layar hanya lewat deteksi JS (noteTap); jalur native GestureDetector di MainActivity juga dihapus karena keduanya memicu toggle ganda. */
 canvas.addEventListener("pointerup",function(e){endPointer(e,false)});
 canvas.addEventListener("pointercancel",function(e){lastDownTap=null;endPointer(e,true)});
-canvas.addEventListener("lostpointercapture",function(e){ lastDownTap=null; if(pointers.has(e.pointerId))endPointer(e,true); });
+canvas.addEventListener("lostpointercapture",function(e){ if(pointers.has(e.pointerId)){ lastDownTap=null; endPointer(e,true); } }); /* v4.33: lostpointercapture normal sesudah pointerup jangan menghapus jejak ketuk pertama */
 canvas.addEventListener("contextmenu",function(e){e.preventDefault()});
 document.addEventListener("gesturestart",function(e){e.preventDefault()});
 var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});
@@ -2407,7 +2407,7 @@ var previewURL=null;
 function setFinalImage(blob){ resetFinalZoom(); var im=$("#finalImg"); im.classList.remove("on"); im.onload=function(){ im.classList.add("on"); }; if(previewURL)URL.revokeObjectURL(previewURL); previewURL=URL.createObjectURL(blob); im.src=previewURL;
  
 }
-function snapshotPreview(){ return new Promise(function(res){ try{ var cv=$("#board"); if(cv&&cv.width>0){ var im=$("#finalImg"); im.onload=function(){ im.classList.add("on"); }; im.src=cv.toDataURL("image/jpeg",0.9);  res(true); } else res(false); }catch(e){ res(false); } }); }
+function snapshotPreview(){ return buildPreviewBlob().then(function(blob){ if(blob)setFinalImage(blob); return !!blob; }).catch(function(){ return false; }); } /* v4.33: Hasil Akhir tanpa garis panduan/border teks */
 function buildPreviewBlob(){
  var sc=Math.min(1,1080/Math.max(state.outW,state.outH));
  var off=document.createElement("canvas"); off.width=Math.max(60,Math.round(state.outW*sc)); off.height=Math.max(60,Math.round(state.outH*sc));
