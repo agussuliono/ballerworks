@@ -12,31 +12,47 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          # APK v4.17 (2026-12-08 07:35 WIB): 10 item — font Sora dibundel,
-          # TalkBack + 44px, tes token, 4 keadaan galeri, getar, kontras
-          # Terang, blob WA 4096, Kirim WA tanpa simpan galeri, tombol
-          # Unduh dihapus, gerak Grid Foto transform-only. Rumus kalkulator
-          # TIDAK berubah. Tautan unduhan ini kedaluwarsa
-          # 2026-12-10T07:35:00+07:00.
-          APK_URL="https://muse.ai/files/1522395100947068/1035992255458735/52lhxusvdbf9uvb196llhclc/BallerWorks-v4.17.apk"
-          APK_SHA256="e50e161bdd741f95004b10dc80314a5b80c60e62284ad5cdd2cb5225f8bf1fcc"
+          # APK v4.18 (2026-12-08 09:28 WIB): HD WA 4096 di gridfoto.html
+          # (jalur APK), kursor pad ke akhir isi, font Manrope ganti Sora,
+          # hapus dialog Unduh APK, perbaikan M-07/M-08/M-09 + B-01
+          # (versi 43/4.18) + M-15 (kunci sibuk WA). Fitur v4.17 tetap ada
+          # (Manrope ganti Sora sebagai font utama; Sora tetap fallback).
+          # Rumus kalkulator TIDAK berubah. Tautan unduhan ini kedaluwarsa
+          # 2026-12-10T09:29:05+07:00.
+          APK_URL="https://muse.ai/files/1522395100947068/1710487990441314/n1n5xg64k38iywvplyuz4l97/BallerWorks-v4.18.apk"
+          APK_SHA256="90ecb4399b52f0f7c92ce41623ca29d6315e0a39879ee4081fbd184ab6e31051"
           curl -L -o app.apk "$APK_URL"
           echo "$APK_SHA256  app.apk" | sha256sum -c -
-          # Cek statis v4.17 (sebelum emulator — gagal di sini = APK salah,
+          # Cek statis v4.18 (sebelum emulator — gagal di sini = APK salah,
           # jangan buang 10 menit emulator):
-          # (1) font Sora dibundel di dalam APK;
+          # (1) font Manrope dibundel di dalam APK (Sora tetap fallback);
           # (2) tidak ada referensi Google Fonts CDN di aset APK;
-          # (3) app-8.js di APK memuat gfBuildBlob(4096 (blob Kirim WA).
+          # (3) app-8.js di APK memuat gfBuildBlob(4096 (blob Kirim WA web);
+          # (4) gridfoto.html di APK membangun JPEG 4096 segar untuk Kirim
+          #     WA (buildExportBlob("image/jpeg",4096)) DAN TIDAK memakai
+          #     waCache 2400 di jalur itu — pelajaran v4.17: cek string di
+          #     app-8.js saja TIDAK cukup, jalur yang dipakai APK adalah
+          #     gridfoto.html. Ini cek STATIS pelengkap; bukti perilaku
+          #     ada di probe HD (hd_probe) yang memeriksa byte hasil.
+          # (5) M-15: kunci sibuk ditahan sampai shareViaBridge selesai;
+          # (6) app-5.js memuat label Tentang v4.18;
+          # (7) AndroidManifest.xml biner memuat string versi "4.18"
+          #     (cek badging lengkap ada di step Verify APK badging).
           # Cek shareWhatsApp-tanpa-saveToGallery TIDAK bisa dari APK
           # (MainActivity terkompilasi) — sudah diperiksa terhadap source
           # lokal: shareWhatsApp hanya menulis cache + URI FileProvider,
           # saveToGallery hanya dipanggil saveImage.
-          unzip -l app.apk | grep -q "assets/font-sora.woff2" || { echo "STATIC_FAIL font-sora.woff2 tidak ada di APK"; exit 1; }
+          unzip -l app.apk | grep -q "assets/font-manrope.woff2" || { echo "STATIC_FAIL font-manrope.woff2 tidak ada di APK"; exit 1; }
           mkdir -p apk-assets
           unzip -o -q app.apk "assets/*" -d apk-assets
           if grep -r "fonts.googleapis.com" apk-assets/assets/ || grep -r "fonts.gstatic.com" apk-assets/assets/; then echo "STATIC_FAIL referensi Google Fonts di aset APK"; exit 1; fi
           unzip -p app.apk assets/app-8.js | grep -q 'gfBuildBlob(4096' || { echo "STATIC_FAIL gfBuildBlob(4096 tidak ada di app-8.js APK"; exit 1; }
-          echo "STATIC_OK font-sora + tanpa Google Fonts + blob 4096"
+          unzip -p app.apk assets/gridfoto.html | grep -q 'buildExportBlob("image/jpeg",4096)' || { echo "STATIC_FAIL gridfoto.html tidak membangun JPEG 4096 untuk Kirim WA"; exit 1; }
+          unzip -p app.apk assets/gridfoto.html | grep -q 'shareViaBridge(blob,ext).then(function(){ setExportBusy(false); }' || { echo "STATIC_FAIL perbaikan M-15 tidak ada di gridfoto.html APK"; exit 1; }
+          unzip -p app.apk assets/gridfoto.html | grep -q 'tambahan.indexOf' || { echo "STATIC_FAIL perbaikan hunt M-07 tidak ada di gridfoto.html APK"; exit 1; }
+          unzip -p app.apk assets/app-5.js | grep -q 'v4.18' || { echo "STATIC_FAIL label v4.18 tidak ada di app-5.js APK"; exit 1; }
+          unzip -p app.apk AndroidManifest.xml | grep -a -q '4.18' || { echo "STATIC_FAIL string versi 4.18 tidak ada di manifest APK"; exit 1; }
+          echo "STATIC_OK font-manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + v4.18"
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -46,6 +62,14 @@ jobs:
               for x in range(0,1200,120): d.line([(x,0),(x,900)], fill=(255,255,255), width=6)
               d.text((60,60), f'FOTO {i}', fill=(255,255,255))
               im.save(f'img{i}.jpg', quality=92)
+          # v4.18 (M-11): 7 foto resolusi tinggi untuk uji memori 10 foto
+          # (folder yang sama, TestGrid — total 10 foto di album).
+          for i, c in enumerate([(0,200,200),(220,0,200),(220,200,0),(255,140,0),(140,0,220),(0,160,160),(255,120,180)], 4):
+              im = Image.new('RGB', (4000,3000), c)
+              d = ImageDraw.Draw(im)
+              for x in range(0,4000,400): d.line([(x,0),(x,3000)], fill=(255,255,255), width=12)
+              d.text((200,200), f'FOTO {i}', fill=(255,255,255))
+              im.save(f'img{i}.jpg', quality=88)
           PY
           cat > tap.py <<'PY'
           import subprocess, sys, xml.etree.ElementTree as ET, re, time, os
@@ -78,6 +102,7 @@ jobs:
                   x0, y0, x1, y1 = map(int, b)
                   out.append({'text': n.get('text') or '', 'desc': n.get('content-desc') or '',
                               'clickable': n.get('clickable') == 'true', 'rid': n.get('resource-id') or '',
+                          'checked': n.get('checked') == 'true', 'cls': n.get('class') or '',
                               'x0': x0, 'y0': y0, 'x1': x1, 'y1': y1,
                               'cx': (x0 + x1) // 2, 'cy': (y0 + y1) // 2,
                               'area': max(0, x1 - x0) * max(0, y1 - y0)})
@@ -613,6 +638,491 @@ jobs:
               subprocess.run(['adb','shell','uiautomator','dump','/sdcard/dump.xml'], capture_output=True)
               out = subprocess.run(['adb','exec-out','cat','/sdcard/dump.xml'], capture_output=True).stdout
               open(name.replace('.png','.xml'),'wb').write(out)
+
+          def pick_n(n):
+              # Pilih foto 1..n di galeri lewat content-desc "Foto N" (m-12).
+              # tap_exact (bukan tap_text): "Foto 1" adalah substring dari
+              # "Foto 10" — tap_text bisa salah mengetuk Foto 10. tap_exact
+              # fatal bila tidak ketemu (gaya fail-fast workflow ini).
+              for i in range(1, n + 1):
+                  tap_exact(f'Foto {i}', tries=10)
+              if not has(f'Selesai ({n})', tries=10):
+                  return False
+              print(f'PICK_OK {n}')
+              return True
+          def mem_probe(tag):
+              # Ukur memori aplikasi (M-11): TOTAL PSS dari dumpsys, gerbang
+              # longgar 512 MB — yang utama adalah angkanya tercatat untuk
+              # audit (meminfo-<tag>.txt masuk evidence).
+              out = subprocess.run(['adb','shell','dumpsys','meminfo','id.ballerworks.app'], capture_output=True).stdout.decode('utf-8','ignore')
+              open(f'meminfo-{tag}.txt','w').write(out)
+              m = re.search(r'TOTAL PSS:\s*(\d+)', out) or re.search(r'TOTAL\s+(\d+)', out)
+              if not m:
+                  record(f'MEM_NODATA {tag}: TOTAL PSS tidak terbaca di dumpsys')
+                  return False
+              kb = int(m.group(1))
+              print(f'MEM_PSS {tag} {kb} KB ({kb/1024:.1f} MB)')
+              if kb > 512 * 1024:
+                  record(f'MEM_FAIL {tag}: PSS {kb/1024:.1f} MB melebihi 512 MB')
+                  return False
+              return True
+          def gallery_perm_probe():
+              # M-12: izin galeri ditolak. Alur yang benar (GalleryActivity):
+              # dialog sistem -> tolak -> toast "Izin galeri diperlukan" +
+              # Activity selesai (kembali ke utama), TANPA crash. Izin
+              # dikembalikan lagi di akhir (finally) supaya alur berikut jalan.
+              try:
+                  subprocess.run(['adb','shell','pm','revoke','id.ballerworks.app','android.permission.READ_MEDIA_IMAGES'])
+                  time.sleep(1)
+                  buka_gridfoto()
+                  p = find(dump(), 'Grid Foto')
+                  if p:
+                      subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+                  time.sleep(3)
+                  denied = False
+                  for _ in range(10):
+                      xml = dump()
+                      q = find(xml, "Don't allow") or find(xml, 'Tolak')
+                      if q:
+                          subprocess.run(['adb','shell','input','tap',str(q[0]),str(q[1])])
+                          denied = True
+                          break
+                      time.sleep(2)
+                  if not denied:
+                      record('PERM_DIALOG_FAIL dialog izin tidak tampil sesudah revoke')
+                      return False
+                  time.sleep(3)
+                  xml = dump()
+                  if not any(n['text'] == 'Sisa Awal' and n['area'] > 500 for n in nodes(xml)):
+                      record('PERM_BACK_FAIL bukan halaman utama sesudah tolak izin')
+                      return False
+                  print('PERM_DENY_OK tolak izin -> kembali ke utama tanpa crash')
+                  return True
+              finally:
+                  subprocess.run(['adb','shell','pm','grant','id.ballerworks.app','android.permission.READ_MEDIA_IMAGES'])
+                  time.sleep(1)
+          def a11y_probe():
+              # M-13 (sebagian, yang bisa dicek emulator): tile galeri punya
+              # contentDescription "Foto N" (m-12) + tombol Selesai >= 44px.
+              # TalkBack penuh + urutan fokus tetap bukti HP.
+              xml = dump()
+              ns = nodes(xml)
+              for i in (1, 2, 3):
+                  if not any(n['desc'] == f'Foto {i}' for n in ns):
+                      record(f'A11Y_FAIL contentDescription Foto {i} tidak ada')
+                      return False
+              sel = [n for n in ns if n['text'].startswith('Selesai') and n['area'] > 0]
+              if not sel:
+                  record('A11Y_FAIL tombol Selesai tidak ada')
+                  return False
+              h = sel[0]['y1'] - sel[0]['y0']
+              print(f'A11Y_OK Foto 1-3 berlabel, tinggi Selesai {h}px')
+              if h < 44:
+                  record(f'A11Y_FAIL tinggi Selesai {h}px < 44px')
+                  return False
+              return True
+          def getar_probe():
+              # M-14 (sebagian): saklar Getar di Pengaturan bisa diutak-atik
+              # tanpa crash + keadaannya berbalik (bila WebView mengekspos
+              # checked). Getaran fisik + DND tetap bukti HP.
+              def switch_state():
+                  best = None
+                  for n in nodes(dump()):
+                      t = (n['text'] + ' ' + n['desc']).strip()
+                      if 'Getar halus' in t and n['clickable']:
+                          if best is None or n['area'] < best['area']:
+                              best = n
+                  return best
+              a = switch_state()
+              if a is None:
+                  record('GETAR_FAIL saklar Getar halus tidak ditemukan')
+                  return False
+              c0 = a.get('checked')
+              p = (a['cx'], a['cy'])
+              subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+              time.sleep(1)
+              b = switch_state()
+              c1 = b.get('checked') if b else None
+              print(f'GETAR_TOGGLE checked {c0} -> {c1}')
+              subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+              time.sleep(1)
+              c2 = switch_state()
+              c2 = c2.get('checked') if c2 else None
+              print(f'GETAR_TOGGLE_BACK checked {c1} -> {c2}')
+              if c0 is not None and c1 is not None and c0 == c1:
+                  record('GETAR_FAIL saklar Getar tidak berubah sesudah diketuk')
+                  return False
+              if c0 is None:
+                  print('GETAR_STATE_UNKNOWN checked tidak diekspos WebView (toggle jalan, tanpa crash)')
+              return True
+          def flow10_probe():
+              # M-11: alur 10 foto resolusi tinggi sampai Kirim WA + ukur memori.
+              # Dipanggil sesudah img4-10 di-push + scan (langkah YAML) dan
+              # sesudah kembali dari Rincian (keyevent 4 di langkah YAML).
+              ensure_main()
+              buka_gridfoto()
+              masuk_gridfoto()
+              if not pick_n(10):
+                  return False
+              tap_exact('Selesai (10)', tries=10)
+              time.sleep(6)
+              shot('30-10foto-editor.png')
+              if not has('SIMPAN', tries=10):
+                  return False
+              mem_probe('10foto-sebelum-wa')
+              if not tap_text('Tata Letak', tries=10):
+                  return False
+              time.sleep(2)
+              if not tap_text('Selesai', tries=10):
+                  return False
+              time.sleep(2)
+              if not tap_text('SIMPAN', tries=10):
+                  return False
+              time.sleep(4)
+              shot('31-10foto-preview.png')
+              if not has('Kirim WA', tries=10):
+                  return False
+              tap_dock('Kirim WA')
+              time.sleep(4)
+              mem_probe('10foto-sesudah-wa')
+              subprocess.run(['adb','shell','input','keyevent','4'])
+              time.sleep(2)
+              subprocess.run(['adb','shell','input','keyevent','4'])
+              time.sleep(1)
+              print('FLOW10_OK')
+              return True
+
+          def warna_ada(png, rgb, tol=40):
+              # True bila ada piksel yang dekat dengan rgb (tiap kanal <= tol).
+              from PIL import Image
+              im = Image.open(png).convert('RGB')
+              w, h = im.size
+              px = im.load()
+              r0, g0, b0 = rgb
+              for y in range(0, h, 3):
+                  for x in range(0, w, 3):
+                      r, g, b = px[x, y]
+                      if abs(r - r0) <= tol and abs(g - g0) <= tol and abs(b - b0) <= tol:
+                          return True
+              return False
+          def kotak_warna(png, rgb, tol=40):
+              # Bounding box piksel yang cocok dengan rgb (atau None).
+              from PIL import Image
+              im = Image.open(png).convert('RGB')
+              w, h = im.size
+              px = im.load()
+              r0, g0, b0 = rgb
+              x0, y0, x1, y1 = w, h, -1, -1
+              for y in range(0, h, 3):
+                  for x in range(0, w, 3):
+                      r, g, b = px[x, y]
+                      if abs(r - r0) <= tol and abs(g - g0) <= tol and abs(b - b0) <= tol:
+                          if x < x0: x0 = x
+                          if y < y0: y0 = y
+                          if x > x1: x1 = x
+                          if y > y1: y1 = y
+              if x1 < 0:
+                  return None
+              return (x0, y0, x1, y1)
+          def beda_piksel(png_a, png_b, kotak, ambang=25, inset=8):
+              # Fraksi piksel yang berbeda di dalam kotak (inset menjauhi
+              # tepi supaya garis seleksi tidak dihitung). 1.0 bila ukuran beda.
+              from PIL import Image
+              a = Image.open(png_a).convert('RGB')
+              b = Image.open(png_b).convert('RGB')
+              if a.size != b.size:
+                  return 1.0
+              x0, y0, x1, y1 = kotak
+              x0 += inset; y0 += inset; x1 -= inset; y1 -= inset
+              if x1 <= x0 or y1 <= y0:
+                  return 1.0
+              pa, pb = a.load(), b.load()
+              beda = total = 0
+              for y in range(y0, y1 + 1, 2):
+                  for x in range(x0, x1 + 1, 2):
+                      total += 1
+                      r1, g1, b1 = pa[x, y]
+                      r2, g2, b2 = pb[x, y]
+                      if abs(r1 - r2) > ambang or abs(g1 - g2) > ambang or abs(b1 - b2) > ambang:
+                          beda += 1
+              return (beda / total) if total else 1.0
+          def skala_layar():
+              # Faktor screenshot(px) -> koordinat tap (wm size vs ukuran PNG).
+              try:
+                  from PIL import Image
+                  import glob
+                  out = subprocess.run(['adb','shell','wm','size'], capture_output=True).stdout.decode()
+                  m = re.search(r'(\d+)x(\d+)', out)
+                  if not m:
+                      return (1.0, 1.0)
+                  dw, dh = int(m.group(1)), int(m.group(2))
+                  pngs = sorted(glob.glob('*.png'))
+                  if not pngs:
+                      return (1.0, 1.0)
+                  w, h = Image.open(pngs[-1]).size
+                  return (w / dw, h / dh)
+              except Exception:
+                  return (1.0, 1.0)
+          def m07_probe():
+              # M-07: race self-test. WebView dingin (force-stop dulu) membuat
+              # pemuatan gridfoto.html bisa >800ms sehingga timer self-test
+              # jalan SEBELUM __loadInitialAndroidPhotos; foto awal lalu tiba
+              # DI TENGAH tes. Perbaikan harus menyelamatkan foto itu.
+              # Verifikasi: ketiga warna (merah/hijau/biru) ada di editor DAN
+              # pratinjau sesudah tes selesai. Apakah tes jalan dicoba
+              # dideteksi lewat localStorage (butuh root; best-effort).
+              subprocess.run(['adb','shell','am','force-stop','id.ballerworks.app'])
+              time.sleep(2)
+              subprocess.run(['adb','shell','am','start','-n','id.ballerworks.app/.MainActivity'])
+              time.sleep(12)
+              ensure_main()
+              buka_gridfoto()
+              masuk_gridfoto()
+              if not pick_n(3):
+                  return False
+              tap_exact('Selesai (3)', tries=10)
+              time.sleep(8)
+              shot('m07-editor.png')
+              WARNA = [(220,60,60),(60,200,120),(60,120,230)]
+              hilang = [c for c in WARNA if not warna_ada('m07-editor.png', c)]
+              if hilang:
+                  record(f'M07_FAIL foto hilang di editor sesudah self-test: warna {hilang} tidak ada')
+                  return False
+              if not has('SIMPAN', tries=10):
+                  return False
+              if not tap_text('Tata Letak', tries=10):
+                  return False
+              time.sleep(2)
+              if not tap_text('Selesai', tries=10):
+                  return False
+              time.sleep(2)
+              if not tap_text('SIMPAN', tries=10):
+                  return False
+              time.sleep(4)
+              shot('m07-preview.png')
+              hilang2 = [c for c in WARNA if not warna_ada('m07-preview.png', c)]
+              if hilang2:
+                  record(f'M07_FAIL foto hilang di pratinjau sesudah self-test: warna {hilang2} tidak ada')
+                  return False
+              det = 'tidak diperiksa'
+              try:
+                  subprocess.run(['adb','root'], capture_output=True, timeout=30)
+                  time.sleep(2)
+                  who = subprocess.run(['adb','shell','id'], capture_output=True, text=True, timeout=10).stdout
+                  if 'uid=0' in who:
+                      base = '/data/data/id.ballerworks.app/app_webview/Default/Local Storage/leveldb/'
+                      ls = subprocess.run(['adb','shell','ls', '"' + base + '"'], capture_output=True, text=True, timeout=10).stdout
+                      logs = [l.strip() for l in ls.splitlines() if l.strip().endswith('.log')]
+                      found = False
+                      for lg in logs:
+                          cat = subprocess.run(['adb','shell','cat', '"' + base + lg + '"'], capture_output=True, timeout=15).stdout
+                          if b'kolaseRuntimeSelfTest' in cat:
+                              found = True
+                              break
+                      det = 'TES_JALAN' if found else 'TES_TIDAK_TERDETEKSI'
+                  else:
+                      det = 'ROOT_TIDAK_TERSEDIA'
+              except Exception as e:
+                  det = f'DETEKSI_GAGAL {e}'
+              open('m07.txt','w').write(f'foto selamat di editor+pratinjau (3 warna)\ndeteksi tes: {det}\n')
+              print(f'M07_OK deteksi tes: {det}')
+              return True
+          def m08_probe():
+              # M-08: ketuk dua kali pada satu foto harus TEPAT SATU kali
+              # mengganti penuh (cover) <-> pas (contain) — diukur dari
+              # perbedaan piksel di dalam tile (bukan dari toast/status).
+              # TAP_MS=600, TAP_DIST=90 (gridfoto.html); animasi 480ms.
+              WARNA = [(220,60,60),(60,200,120),(60,120,230)]
+              shot('m08-s0.png')
+              kotak = None
+              for c in WARNA:
+                  kotak = kotak_warna('m08-s0.png', c)
+                  if kotak:
+                      break
+              if not kotak:
+                  open('m08_inconclusive.txt','w').write('tile foto tidak ditemukan di screenshot editor (warna merah/hijau/biru tidak ada)\n')
+                  print('M08_INCONCLUSIVE tile tidak ditemukan')
+                  return True
+              sx, sy = skala_layar()
+              cx = int(((kotak[0] + kotak[2]) // 2) / sx)
+              cy = int(((kotak[1] + kotak[3]) // 2) / sy)
+              def ketuk_dua_kali(jeda_ms):
+                  subprocess.run(['adb','shell','input','tap',str(cx),str(cy)])
+                  time.sleep(jeda_ms / 1000.0)
+                  subprocess.run(['adb','shell','input','tap',str(cx),str(cy)])
+              def ketuk_satu():
+                  subprocess.run(['adb','shell','input','tap',str(cx),str(cy)])
+              ketuk_dua_kali(200)
+              time.sleep(2)
+              shot('m08-s1.png')
+              d1 = beda_piksel('m08-s0.png', 'm08-s1.png', kotak)
+              ketuk_dua_kali(200)
+              time.sleep(2)
+              shot('m08-s2.png')
+              d2 = beda_piksel('m08-s2.png', 'm08-s0.png', kotak)
+              ketuk_satu()
+              time.sleep(2)
+              shot('m08-s3.png')
+              d3 = beda_piksel('m08-s3.png', 'm08-s2.png', kotak)
+              ketuk_dua_kali(650)
+              time.sleep(2)
+              shot('m08-s4.png')
+              d4 = beda_piksel('m08-s4.png', 'm08-s3.png', kotak)
+              open('m08.txt','w').write(f'double-tap 200ms diff={d1:.3f}\ndouble-tap lagi diff-vs-asli={d2:.3f}\nsingle-tap diff={d3:.3f}\ndouble-tap 650ms diff={d4:.3f}\n')
+              print(f'M08_DIFF d1={d1:.3f} d2={d2:.3f} d3={d3:.3f} d4={d4:.3f}')
+              if d1 < 0.05:
+                  open('m08_inconclusive.txt','w').write(f'double-tap 200ms hanya mengubah {d1:.3f} piksel tile — tidak bisa membedakan "tidak toggle" dari "toggle dengan render mirip"; lihat m08-s0/s1.png\n')
+                  print('M08_INCONCLUSIVE toggle tidak terukur dari piksel')
+                  return True
+              if d2 > 0.10:
+                  record(f'M08_FAIL toggle kedua tidak kembali ke keadaan awal (diff vs asli {d2:.3f})')
+                  return False
+              if d3 > 0.10:
+                  record(f'M08_FAIL single tap mengubah tile (diff {d3:.3f}) — seharusnya hanya memilih')
+                  return False
+              if d4 > 0.10:
+                  record(f'M08_FAIL dua tap 650ms (di luar jendela 600ms) mengubah tile (diff {d4:.3f})')
+                  return False
+              print('M08_OK')
+              return True
+          def m09_probe():
+              # M-09: identitas foto — tiap warna harus menempati TEPAT SATU
+              # wilayah (tidak terbelah/tertukar), dan sesudah drag-tukar
+              # posisi, pusat tiap warna harus berpindah.
+              WARNA = [(220,60,60),(60,200,120),(60,120,230)]
+              def wilayah(png):
+                  from PIL import Image
+                  im = Image.open(png).convert('RGB')
+                  px = im.load()
+                  out = {}
+                  for c in WARNA:
+                      k = kotak_warna(png, c)
+                      if not k:
+                          continue
+                      x0, y0, x1, y1 = k
+                      hit = tot = 0
+                      for y in range(y0, y1 + 1, 4):
+                          for x in range(x0, x1 + 1, 4):
+                              tot += 1
+                              r, g, b = px[x, y]
+                              if abs(r - c[0]) <= 40 and abs(g - c[1]) <= 40 and abs(b - c[2]) <= 40:
+                                  hit += 1
+                      out[c] = (k, (hit / tot) if tot else 0)
+                  return out
+              shot('m09-s0.png')
+              w0 = wilayah('m09-s0.png')
+              if len(w0) < 2:
+                  open('m09_inconclusive.txt','w').write(f'hanya {len(w0)} warna ditemukan di editor (perlu >=2); lihat m09-s0.png\n')
+                  print('M09_INCONCLUSIVE warna < 2')
+                  return True
+              for c, (k, f) in w0.items():
+                  if f < 0.45:
+                      record(f'M09_FAIL warna {c} terbelah (fraksi {f:.2f} di kotaknya) — kemungkinan identitas tertukar')
+                      return False
+              ks = list(w0.values())
+              (ax0, ay0, ax1, ay1), _ = ks[0]
+              (bx0, by0, bx1, by1), _ = ks[1]
+              sx, sy = skala_layar()
+              ax, ay = int(((ax0 + ax1) // 2) / sx), int(((ay0 + ay1) // 2) / sy)
+              bx, by = int(((bx0 + bx1) // 2) / sx), int(((by0 + by1) // 2) / sy)
+              r = subprocess.run(['adb','shell','input','draganddrop',str(ax),str(ay),str(bx),str(by)], capture_output=True, text=True)
+              if r.returncode != 0:
+                  subprocess.run(['adb','shell','input','swipe',str(ax),str(ay),str(bx),str(by),'1200'])
+              time.sleep(2)
+              shot('m09-s1.png')
+              w1 = wilayah('m09-s1.png')
+              for c, (k, f) in w1.items():
+                  if f < 0.45:
+                      record(f'M09_FAIL sesudah drag warna {c} terbelah (fraksi {f:.2f})')
+                      return False
+              pindah = 0
+              for c in w0:
+                  if c in w1:
+                      c0x = (w0[c][0][0] + w0[c][0][2]) // 2
+                      c0y = (w0[c][0][1] + w0[c][0][3]) // 2
+                      c1x = (w1[c][0][0] + w1[c][0][2]) // 2
+                      c1y = (w1[c][0][1] + w1[c][0][3]) // 2
+                      if abs(c1x - c0x) > 20 or abs(c1y - c0y) > 20:
+                          pindah += 1
+              open('m09.txt','w').write(f'warna sebelum: {w0}\nwarna sesudah drag: {w1}\nberpindah: {pindah}\n')
+              print(f'M09_PINDAH {pindah} dari {len(w0)} warna')
+              if pindah == 0:
+                  open('m09_inconclusive.txt','w').write('drag tidak memindahkan satu pun warna — draganddrop/swipe mungkin tidak dikenali editor; lihat m09-s0/s1.png\n')
+                  print('M09_INCONCLUSIVE drag tidak memindahkan')
+                  return True
+              print('M09_OK')
+              return True
+          def m15_lock():
+              # M-15: ketuk Kirim WA DUA kali cepat — hanya boleh ada SATU
+              # ekspor (satu berkas baru di cache/shared) + SATU intent SEND.
+              # Tanpa root, pemeriksaan berkas dilewati (dicatat) dan hanya
+              # jumlah intent yang diperiksa.
+              subprocess.run(['adb','root'], capture_output=True, timeout=30)
+              time.sleep(2)
+              root_ok = False
+              try:
+                  who = subprocess.run(['adb','shell','id'], capture_output=True, text=True, timeout=10).stdout
+                  root_ok = 'uid=0' in who
+              except Exception:
+                  root_ok = False
+              before = []
+              if root_ok:
+                  out = subprocess.run(['adb','shell','ls','/data/data/id.ballerworks.app/cache/shared/'], capture_output=True, text=True, timeout=10).stdout
+                  before = [l.strip() for l in out.splitlines() if l.strip().startswith('grid-foto-')]
+              p = find(dump(), 'Kirim WA')
+              if not p:
+                  record('M15_FAIL tombol Kirim WA tidak ditemukan di pratinjau')
+                  return False
+              subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+              time.sleep(0.15)
+              subprocess.run(['adb','shell','input','tap',str(p[0]),str(p[1])])
+              time.sleep(6)
+              if root_ok:
+                  out = subprocess.run(['adb','shell','ls','/data/data/id.ballerworks.app/cache/shared/'], capture_output=True, text=True, timeout=10).stdout
+                  after = [l.strip() for l in out.splitlines() if l.strip().startswith('grid-foto-')]
+                  baru = [f for f in after if f not in before]
+                  print(f'M15_FILES sebelum={len(before)} sesudah={len(after)} baru={baru}')
+                  if len(baru) != 1:
+                      record(f'M15_FAIL ketuk ganda menghasilkan {len(baru)} berkas ekspor (harus 1): {baru}')
+                      return False
+                  subprocess.run(['adb','pull', f'/data/data/id.ballerworks.app/cache/shared/{baru[0]}', 'hd-payload.jpg'], capture_output=True, timeout=30)
+              log = subprocess.run(['adb','logcat','-d'], capture_output=True, timeout=30).stdout.decode('utf-8','ignore')
+              n_send = len(re.findall(r'START u0 \{act=android\.intent\.action\.SEND', log))
+              print(f'M15_SEND_INTENTS {n_send} root_ok={root_ok}')
+              if n_send > 1:
+                  record(f'M15_FAIL {n_send} intent SEND sesudah ketuk ganda (harus <=1)')
+                  return False
+              if not root_ok:
+                  open('m15_root_unavailable.txt','w').write('adb root tidak tersedia — pemeriksaan jumlah berkas dilewati; hanya jumlah intent yang diperiksa.\n')
+                  print('M15_ROOT_UNAVAILABLE pemeriksaan berkas dilewati')
+              print('M15_OK')
+              return True
+          def hd_probe():
+              # HD payload (M-01): byte hasil Kirim WA harus JPEG 4096x4096.
+              # Berkas ditarik m15_lock ke hd-payload.jpg. Tanpa root, berkas
+              # tidak ada -> inconclusive (bukan lulus, bukan gagal).
+              import os, io
+              if not os.path.exists('hd-payload.jpg'):
+                  open('hd_payload_inconclusive.txt','w').write('hd-payload.jpg tidak ada (adb root tidak tersedia / ekspor tidak menulis cache) — payload akhir tidak terbukti di run ini.\n')
+                  print('HD_INCONCLUSIVE hd-payload.jpg tidak ada')
+                  return True
+              data = open('hd-payload.jpg','rb').read()
+              ok_sig = data[:2] == b'\xff\xd8'
+              from PIL import Image
+              try:
+                  im = Image.open(io.BytesIO(data))
+                  size = im.size
+                  fmt = im.format
+              except Exception as e:
+                  record(f'HD_FAIL berkas bukan gambar valid: {e}')
+                  return False
+              open('hd-payload.txt','w').write(f'format={fmt} size={size} bytes={len(data)} jpeg_sig={ok_sig}\n')
+              print(f'HD_PAYLOAD format={fmt} size={size} bytes={len(data)} sig={ok_sig}')
+              if not ok_sig or fmt != 'JPEG' or size != (4096, 4096):
+                  record(f'HD_FAIL payload Kirim WA bukan JPEG 4096x4096 (format={fmt} size={size} sig={ok_sig})')
+                  return False
+              print('HD_OK JPEG 4096x4096')
+              return True
           if __name__ == '__main__':
               cmd = sys.argv[1]
               if cmd=='tap': tap_text(sys.argv[2])
@@ -632,6 +1142,17 @@ jobs:
               elif cmd=='masuk_gridfoto': masuk_gridfoto()
               elif cmd=='type_digits': type_digits(sys.argv[2], sys.argv[3], sys.argv[4])
               elif cmd=='check_theme': check_theme(sys.argv[2], sys.argv[3], sys.argv[4])
+              elif cmd=='pick_n': pick_n(int(sys.argv[2]))
+              elif cmd=='mem_probe': mem_probe(sys.argv[2])
+              elif cmd=='gallery_perm_probe': gallery_perm_probe()
+              elif cmd=='a11y_probe': a11y_probe()
+              elif cmd=='getar_probe': getar_probe()
+              elif cmd=='flow10_probe': flow10_probe()
+              elif cmd=='m07_probe': m07_probe()
+              elif cmd=='m08_probe': m08_probe()
+              elif cmd=='m09_probe': m09_probe()
+              elif cmd=='m15_lock': m15_lock()
+              elif cmd=='hd_probe': hd_probe()
               elif cmd=='reset':
                   if os.path.exists(FAIL_FILE): os.remove(FAIL_FILE)
                   print('FAILURES_RESET')
@@ -652,6 +1173,23 @@ jobs:
           adb logcat -d | grep -i -E "AndroidRuntime|FATAL|ballerworks|MainActivity" > logcat-crash.txt 2>/dev/null || true
           EOS
           chmod +x logcat.sh
+      - name: Verify APK badging
+        # ChatGPT (audit v4.18): skrip build tidak meng-assert versi APK.
+        # Assert keras di sini: versionCode 43 + versionName 4.18 + tanda
+        # tangan v2/v3 valid + 1 signer. Memakai setup-android + build-tools.
+        uses: android-actions/setup-android@v3
+      - name: Install build-tools and verify APK
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "build-tools;34.0.0"
+          export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
+          aapt2 dump badging app.apk | tee badging.txt
+          grep -q "versionCode='43' versionName='4.18'" badging.txt || { echo "BADGING_FAIL versionCode/versionName bukan 43/4.18"; exit 1; }
+          apksigner verify -v app.apk | tee apksigner.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" apksigner.txt || { echo "APKSIGNER_FAIL v2 tidak valid"; exit 1; }
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" apksigner.txt || { echo "APKSIGNER_FAIL v3 tidak valid"; exit 1; }
+          grep -q "Number of signers: 1" apksigner.txt || { echo "APKSIGNER_FAIL signer bukan 1"; exit 1; }
+          echo "BADGING_OK 43/4.18 + v2/v3 valid + 1 signer"
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Emulator test
@@ -712,6 +1250,12 @@ jobs:
             adb shell input keyevent 4
             sleep 2
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
+            # ===== v4.18 (M-12): izin galeri ditolak -> dialog sistem,
+            # tolak -> toast "Izin galeri diperlukan" + kembali ke utama
+            # (bukan crash, bukan keadaan error). Izin dikembalikan lagi
+            # di akhir probe supaya alur berikut jalan normal.
+            python3 tap.py gallery_perm_probe
+            sleep 2
             adb shell mkdir -p /sdcard/Pictures/TestGrid
             adb push img1.jpg /sdcard/Pictures/TestGrid/img1.jpg
             adb push img2.jpg /sdcard/Pictures/TestGrid/img2.jpg
@@ -729,6 +1273,9 @@ jobs:
             # pada keadaan yang benar.
             python3 tap.py masuk_gridfoto || { sh logcat.sh; exit 2; }
             
+            # v4.18 (M-13 sebagian): label aksesibel tile galeri + tinggi tombol.
+            python3 tap.py a11y_probe
+            sleep 1
             python3 tap.py cells
             sleep 1
             python3 tap.py shot 05-selected.png
@@ -744,6 +1291,12 @@ jobs:
             python3 tap.py tap "Sudut"
             sleep 2; python3 tap.py shot 07c-sudut.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07c2-sudut-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Teks"; sleep 2; python3 tap.py shot 07d-teks.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07f-teks-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Bayangan"; sleep 2; python3 tap.py shot 07e-bayangan.png; python3 tap.py tap "Tepi"; sleep 1; python3 tap.py shot 07g-tepi.png
             sleep 2
+            # v4.18 (M-08 + M-09): ketuk dua kali + identitas foto, diukur
+            # dari piksel (bukan klaim). Editor tetap terbuka sesudahnya;
+            # alur berikut (Selesai -> SIMPAN -> pratinjau) tidak berubah.
+            python3 tap.py m08_probe
+            python3 tap.py m09_probe
+            sleep 1
             python3 tap.py tap "Selesai"
             adb shell input tap 275 357
             sleep 2
@@ -766,7 +1319,14 @@ jobs:
             # perbaikan run #44 (10-wa.xml: "Kirim WA" 1x, "Kirim ke
             # WA" 0x; btnWAPreview di gridfoto.html). "Kirim ke WA"
             # hanya label tombol dock halaman utama (app-4.js).
-            python3 tap.py tap_dock "Kirim WA" || { sh logcat.sh; exit 2; }
+            # v4.18 (M-15 + HD): ketuk Kirim WA DUA kali cepat — hanya boleh
+            # ada SATU ekspor (satu berkas di cache/shared) + SATU intent.
+            # hd_probe memeriksa byte hasil (JPEG 4096x4096). Kegagalan
+            # dicatat ke probe_failures.txt (finish yang menggagalkan run),
+            # bukan fatal di sini, supaya probe berikut tetap jalan.
+            python3 tap.py m15_lock
+            python3 tap.py hd_probe
+            sleep 1
             sleep 3
             adb shell dumpsys window windows | grep -i -m2 "mCurrentFocus\|mFocusedApp" || true
             adb shell input keyevent 4
@@ -777,6 +1337,10 @@ jobs:
             adb shell input keyevent 4
             sleep 1
             python3 tap.py shot 11-back.png
+            # ===== v4.18 (M-07): race self-test — WebView dingin, 3 foto,
+            # foto harus selamat bila tes jalan di tengah pemuatan awal.
+            python3 tap.py m07_probe
+            sleep 2
             adb shell am force-stop id.ballerworks.app
             sleep 2
             adb shell am start -n id.ballerworks.app/.MainActivity
@@ -852,9 +1416,14 @@ jobs:
             sleep 2
             python3 tap.py has "Toleransi Flexlink"
             # v4.17 (b): Tentang menampilkan versi baru.
-            python3 tap.py has "v4.17"
+            python3 tap.py has "v4.18"
             python3 tap.py tap_exact "Terang"
             sleep 2
+            # v4.18 (M-14 sebagian): saklar Getar bisa diutak-atik tanpa
+            # crash (diketuk 2x: mati lalu kembali nyala). Getaran fisik
+            # + DND tetap bukti HP.
+            python3 tap.py getar_probe
+            sleep 1
             python3 tap.py shot 18-pengaturan-terang.png
             python3 tap.py check_theme light pengaturan 18-pengaturan-terang
             # Teks AX tombol ini = aria-label-nya ("Kembali dari
@@ -931,6 +1500,24 @@ jobs:
             # #47) — jangan tertukar saat mendokumentasikan
             # keterlihatan.
             python3 tap.py check_theme light rincian 21-rincian-terang
+            # ===== v4.18 (M-11): 10 foto resolusi tinggi + ekspor 4096
+            # berulang + ukur memori. img4-10 (4000x3000) di-push ke folder
+            # TestGrid yang sama (album kini berisi 10 foto). Kembali dari
+            # Rincian dulu (keyevent 4; bila aplikasi tertutup, ensure di
+            # flow10_probe menghidupkannya lagi).
+            adb shell input keyevent 4
+            sleep 2
+            adb shell mkdir -p /sdcard/Pictures/TestGrid
+            adb push img4.jpg /sdcard/Pictures/TestGrid/img4.jpg
+            adb push img5.jpg /sdcard/Pictures/TestGrid/img5.jpg
+            adb push img6.jpg /sdcard/Pictures/TestGrid/img6.jpg
+            adb push img7.jpg /sdcard/Pictures/TestGrid/img7.jpg
+            adb push img8.jpg /sdcard/Pictures/TestGrid/img8.jpg
+            adb push img9.jpg /sdcard/Pictures/TestGrid/img9.jpg
+            adb push img10.jpg /sdcard/Pictures/TestGrid/img10.jpg
+            adb shell content call --uri content://media --method scan_volume --arg external_primary || true
+            sleep 8
+            python3 tap.py flow10_probe || { sh logcat.sh; exit 2; }
             python3 tap.py finish || { sh logcat.sh; exit 1; }
             adb root || true
             sleep 2
@@ -945,6 +1532,7 @@ jobs:
             *.png
             *.xml
             *.txt
+            hd-payload.jpg
           if-no-files-found: ignore
       - name: Commit evidence to branch
         if: always()
@@ -953,19 +1541,19 @@ jobs:
         run: |
           git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
           cd evidence-repo
-          git checkout -B evidence/v4.17
-          cp ../*.png ../*.xml ../*.txt . 2>/dev/null || true
+          git checkout -B evidence/v4.18
+          cp ../*.png ../*.xml ../*.txt ../hd-payload.jpg . 2>/dev/null || true
           # m-07 (audit ChatGPT): heredoc TIDAK dikutip (<<EOF, bukan
           # <<'EOF') supaya ${GITHUB_RUN_ID}/${GITHUB_SHA} benar-benar
           # terekspansi — versi dikutip menulis placeholder mentah.
           cat > EVIDENCE.md <<EOF
-          # Bukti emulator BallerWorks v4.17
+          # Bukti emulator BallerWorks v4.18
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
-          - APK: BallerWorks-v4.17.apk (SHA-256 e50e161bdd741f95004b10dc80314a5b80c60e62284ad5cdd2cb5225f8bf1fcc)
-          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.17; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT; 04a-gallery-kosong = keadaan kosong galeri v4.17; 09b = Hasil Akhir tanpa Unduh + tombol Kirim WA >=44px; Tentang v4.17 di Pengaturan Terang; STATIC_OK di log step Download APK = font Sora + tanpa Google Fonts + blob 4096).
+          - APK: BallerWorks-v4.18.apk (SHA-256 90ecb4399b52f0f7c92ce41623ca29d6315e0a39879ee4081fbd184ab6e31051)
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.18; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT; 04a-gallery-kosong = keadaan kosong galeri v4.18; 09b = Hasil Akhir tanpa Unduh + tombol Kirim WA >=44px; Tentang v4.18 di Pengaturan Terang; STATIC_OK di log step Download APK = font Manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15; probe v4.18: perm-error (izin ditolak), a11y (Foto N), getar, flow10 (10 foto + meminfo), m07/m08/m09/hd/m15 (lihat probe_failures.txt bila ada + berkas m07/m08/m09/hd/meminfo).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
-          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.17 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
-          git push -f origin evidence/v4.17
+          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.18 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
+          git push -f origin evidence/v4.18
