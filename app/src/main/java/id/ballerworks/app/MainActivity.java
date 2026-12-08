@@ -213,7 +213,7 @@ public class MainActivity extends Activity {
             new GestureDetector.SimpleOnGestureListener() {
                 @Override public boolean onDoubleTap(MotionEvent e) {
                     float x = e.getX() / dens, y = e.getY() / dens;
-                    Toast.makeText(MainActivity.this, "Ketuk dua kali " + Math.round(x) + "," + Math.round(y), Toast.LENGTH_SHORT).show();
+                    
                     webView.evaluateJavascript(
                         "window.__toggleFitAt && window.__toggleFitAt(" + x + "," + y + ")", null);
                     return true;
