@@ -210,15 +210,15 @@ function renderDock() {
   var html = '<div class="glass-bar fixed inset-x-0 bottom-0 z-40" style="' + gayaDock + '">' +
     '<div class="mx-auto w-full max-w-3xl px-4 pb-2 pt-2">';
   if (S.editingId) {
-    html += '<button type="button" data-aksi="batal-ubah" class="mb-2 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold min-h-[44px]">Batal Ubah</button>';
+    html += '<button type="button" data-aksi="batal-ubah" class="tekan-utama mb-2 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold min-h-[44px]">Batal Ubah</button>';
   }
   html += '<button type="button" aria-expanded="' + S.rincian + '" data-aksi="rincian-buka" class="flex min-h-[44px] w-full items-center justify-center px-1 py-0.5">' +
-    '<span class="flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--glass-border)] bg-[var(--glass)] px-4 text-sm font-bold text-[var(--text)]">Lihat Rincian</span></button>' +
+    '<span class="tekan-utama flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--glass-border)] bg-[var(--glass)] px-4 text-sm font-bold text-[var(--text)]">Lihat Rincian</span></button>' +
     '<div class="grid grid-cols-2 gap-2" role="group" aria-label="Kirim hasil ke WhatsApp atau reset form">' +
     '<button type="button" data-aksi="kirim-wa" class="flex min-h-[44px] items-center justify-center px-0.5 py-[2px]">' +
-    '<span class="aksi-gradasi flex h-[36px] w-full items-center justify-center rounded-[8px] border border-[var(--glass-border)] bg-[var(--glass)] px-3 text-[12.5px] font-semibold text-[var(--text)]">Kirim ke WA</span></button>' +
+    '<span class="tekan-utama aksi-gradasi flex h-[36px] w-full items-center justify-center rounded-[8px] border border-[var(--glass-border)] bg-[var(--glass)] px-3 text-[12.5px] font-semibold text-[var(--text)]">Kirim ke WA</span></button>' +
     '<button type="button" data-aksi="reset-buka" class="flex min-h-[44px] items-center justify-center px-0.5 py-[2px]">' +
-    '<span class="flex h-[36px] w-full items-center justify-center rounded-[8px] border border-[var(--glass-border)] bg-[var(--glass)] px-3 text-[12.5px] font-bold text-[var(--text)]">Reset</span></button></div>' +
+    '<span class="tekan-utama flex h-[36px] w-full items-center justify-center rounded-[8px] border border-[var(--glass-border)] bg-[var(--glass)] px-3 text-[12.5px] font-bold text-[var(--text)]">Reset</span></button></div>' +
     "</div></div>";
   return html;
 }

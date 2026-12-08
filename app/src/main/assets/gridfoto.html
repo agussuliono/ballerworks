@@ -374,6 +374,26 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:36px}
 .sheet-wrap.open .sheet.expanded{transform:translateY(0)}
 .sheet:not(.expanded) .sheet-body{padding-bottom:calc(8dvh + 10px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.sheet-wrap.open .sheet{transform:translateX(-50%) translateY(8dvh)}.sheet-wrap.open .sheet.expanded{transform:translateX(-50%) translateY(0)}}
+
+/* ===== v4.19: efek tekan tombol utama + indikator sibuk Kirim WA =====
+   Nilai persis full preview yang disetujui Mas; warna dasar tombol
+   tidak diubah, hanya keadaan ditekan/sibuk. */
+#btnSimpan,#btnWAPreview{transition:transform .09s ease,box-shadow .14s ease,filter .14s ease}
+#btnSimpan:active:not(:disabled),#btnWAPreview:active:not(:disabled){transform:scale(.93);box-shadow:0 0 0 2px rgba(109,40,217,.55),0 0 18px 2px rgba(109,40,217,.38),inset 0 0 0 1px rgba(255,255,255,.5);filter:brightness(1.07)}
+#btnWAPreview.busy{filter:saturate(.75) brightness(.97);cursor:wait}
+#btnWAPreview:disabled{opacity:1}
+.wa-ikon{display:inline-flex;flex:none}
+.wa-spinner{width:19px;height:19px;flex:none;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:waSpin .7s linear infinite}
+@keyframes waSpin{to{transform:rotate(360deg)}}
+.wa-sibuk-status{min-height:20px;margin-top:8px;font-size:.83rem;font-weight:700;text-align:center;color:var(--muted);opacity:0;transition:opacity .2s ease}
+.wa-sibuk-status.show{opacity:.85}
+.wa-sibuk-status.done{color:#4ade80}
+[data-tema="terang"] .wa-sibuk-status.done{color:#15803d}
+@media(prefers-reduced-motion:reduce){
+#btnSimpan,#btnWAPreview{transition:none}
+.wa-spinner{animation:waSpin 1.6s linear infinite!important}
+.wa-sibuk-status{transition:none}
+}
 </style>
 </head>
 <body>
@@ -455,8 +475,9 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:36px}
   </div>
   <div class="preview-actions">
     <div class="pa-row">
-      <button class="btn-wa-main grow" id="btnWAPreview" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Kirim WA</button>
+      <button class="btn-wa-main grow" id="btnWAPreview" type="button"><span class="wa-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span><span class="wa-spinner" aria-hidden="true" hidden></span><span class="wa-label">Kirim WA</span></button>
     </div>
+    <div class="wa-sibuk-status" id="waStatus" role="status"></div>
     <button class="btn btn-back-edit" id="btnEditAgain" type="button">Kembali Mengedit</button>
   </div>
 </section>
@@ -2246,10 +2267,10 @@ function shareViaBridge(blob,ext){
      WA selalu JPEG. */
   var ok=false;
   try{ ok=window.AndroidBridge.shareWhatsApp(b64,"image/jpeg",exportFileName(ext)); }catch(e){ ok=false; }
-  if(ok===false){ finishWAInPreview(blob,ext); return; }
+  if(ok===false){ finishWAInPreview(blob,ext); return false; }
   var wb=$("#waBar"); if(wb)wb.hidden=true;
-  toast("Membuka WhatsApp…");
- }).catch(function(){ finishWAInPreview(blob,ext); });
+  return true;
+ }).catch(function(){ finishWAInPreview(blob,ext); return false; });
 }
 /* Unduh berkas blob. Mengembalikan true hanya bila blob-nya nyata
    (ada & berisi) dan klik unduh berhasil dijalankan; false bila gagal —
@@ -2356,18 +2377,53 @@ function resetFinalZoom(){ finalZoom.scale=1; finalZoom.tx=0; finalZoom.ty=0; fi
 
 /* Hapus 2026-12-08 (perintah Mas): exportImage + sheet Unduh dihapus — tidak ada lagi jalur simpan/unduh di halaman ini. */
 var exporting=false;
-var waPreviewHTML=null;
+/* Indikator sibuk Kirim WA v4.19: label tombol + status di bawahnya
+   diikat tahap nyata (siapkan -> bangun 4096 -> buka WA), bukan
+   timer. Kunci exporting (M-15) tetap pemilik anti-ketuk-ganda;
+   setExportBusy hanya mengunci/menonaktifkan tombol. */
+var waStatusTimer=null;
+function waEl(){ return {btn:$("#btnWAPreview"),status:$("#waStatus")}; }
+function waTahap(label,status){
+ var e=waEl(); if(!e.btn)return;
+ if(waStatusTimer){ clearTimeout(waStatusTimer); waStatusTimer=null; }
+ e.btn.classList.add("busy");
+ var ikon=e.btn.querySelector(".wa-ikon"),spin=e.btn.querySelector(".wa-spinner"),lab=e.btn.querySelector(".wa-label");
+ if(ikon)ikon.hidden=true;
+ if(spin)spin.hidden=false;
+ if(lab)lab.textContent=label;
+ if(e.status){ e.status.textContent=status; e.status.classList.add("show"); e.status.classList.remove("done"); }
+}
+function waReset(){
+ var e=waEl(); if(!e.btn)return;
+ if(waStatusTimer){ clearTimeout(waStatusTimer); waStatusTimer=null; }
+ e.btn.classList.remove("busy");
+ var ikon=e.btn.querySelector(".wa-ikon"),spin=e.btn.querySelector(".wa-spinner"),lab=e.btn.querySelector(".wa-label");
+ if(ikon)ikon.hidden=false;
+ if(spin)spin.hidden=true;
+ if(lab)lab.textContent="Kirim WA";
+ if(e.status){ e.status.textContent=""; e.status.classList.remove("show"); e.status.classList.remove("done"); }
+}
+function waSelesai(){
+ var e=waEl(); if(!e.btn)return;
+ e.btn.classList.remove("busy");
+ var ikon=e.btn.querySelector(".wa-ikon"),spin=e.btn.querySelector(".wa-spinner"),lab=e.btn.querySelector(".wa-label");
+ if(ikon)ikon.hidden=false;
+ if(spin)spin.hidden=true;
+ if(lab)lab.textContent="Kirim WA";
+ if(e.status){ e.status.textContent="Selesai — WhatsApp terbuka"; e.status.classList.add("show"); e.status.classList.add("done"); }
+ if(waStatusTimer)clearTimeout(waStatusTimer);
+ waStatusTimer=setTimeout(function(){
+  waStatusTimer=null;
+  var st=$("#waStatus");
+  if(st){ st.textContent=""; st.classList.remove("show"); st.classList.remove("done"); }
+ },2600);
+}
 function setExportBusy(on){
  exporting=on;
  var bs=$("#btnSimpan");
- bs.disabled=on;
- bs.innerHTML=on?'<span class="spin" aria-hidden="true"></span>Membuat…':"SIMPAN";
+ if(bs)bs.disabled=on;
  var bwp=$("#btnWAPreview");
- if(bwp){
-  if(waPreviewHTML===null)waPreviewHTML=bwp.innerHTML;
-  bwp.disabled=on;
-  bwp.innerHTML=on?'<span class="spin" aria-hidden="true"></span>Membuat…':waPreviewHTML;
- }
+ if(bwp)bwp.disabled=on;
 }
 /* Tombol "Buka WhatsApp" di bar WA halaman Preview TIDAK punya handler JS:
    ia tautan <a href="https://wa.me/..."> sungguhan yang diketuk Mas
@@ -2383,31 +2439,39 @@ function shareWAPreview(){
  if(exporting)return;
  if(!state.images.length){ toast("Pilih foto dulu sebelum kirim ke WA."); return; }
  var ext="jpg"; /* m-16: Kirim WA selalu JPEG — lastFmt kini selalu "image/jpeg" (exportImage yang bisa mengubahnya ke PNG sudah dihapus); HD untuk PNG 4096 belum teruji. */
- /* Di wrapper APK: gambar final dikirim ke bridge dan WhatsApp terbuka
-    dengan gambar sudah terlampir — tanpa unduhan dan tanpa bar/tautan
-    perantara. Cache 2400 TIDAK dipakai di sini. */
- if(hasAndroidBridge()){
-  setExportBusy(true);
-  toast("Membuat gambar untuk WhatsApp…");
-  buildExportBlob("image/jpeg",4096).then(function(blob){
-   if(!blob||!(blob.size>0)){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."); return; }
-   /* M-15: kunci sibuk (exporting) DITAHAN sampai shareViaBridge selesai
-      (konversi base64 + panggil bridge / fallback) — bila dilepas sebelum
-      itu, ketukan kedua lolos guard exporting dan memicu ekspor/chooser
-      kedua. Jalur web app-8.js (gfShareWA) sudah benar: waSibuk baru
-      dilepas sesudah bridge/share selesai. */
-   shareViaBridge(blob,ext).then(function(){ setExportBusy(false); },function(){ setExportBusy(false); });
-  }).catch(function(){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."); });
-  return;
- }
- /* Jalur web: bangun 4096 segar, lalu unduh + tampilkan bar WA. */
+ var lewatBridge=hasAndroidBridge();
+ var pesanGagal=lewatBridge
+  ? "Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."
+  : "Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi.";
  setExportBusy(true);
- toast("Membuat gambar untuk WhatsApp…");
- buildExportBlob("image/jpeg",4096).then(function(blob){
-  if(!blob||!(blob.size>0)){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi."); return; }
-  finishWAInPreview(blob,ext); /* M-15: kunci dilepas sesudah unduh + bar WA dijalankan (sinkron). */
-  setExportBusy(false);
- }).catch(function(){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi."); });
+ waTahap("Menyiapkan…","Mengumpulkan foto…");
+ /* Dua frame supaya label tahap sempat terlukis sebelum kanvas 4096
+    yang berat dibangun; label tahap diikat pekerjaan nyata sesudahnya. */
+ requestAnimationFrame(function(){
+  waTahap("Membangun foto…","Membangun gambar 4096 × 4096…");
+  requestAnimationFrame(function(){
+   buildExportBlob("image/jpeg",4096).then(function(blob){
+    if(!blob||!(blob.size>0)){ setExportBusy(false); waReset(); toast(pesanGagal); return; }
+    waTahap("Membuka WA…","Membuka WhatsApp…");
+    if(lewatBridge){
+     /* M-15: kunci sibuk (exporting) DITAHAN sampai shareViaBridge selesai
+        (konversi base64 + panggil bridge / fallback) — bila dilepas sebelum
+        itu, ketukan kedua lolos guard exporting dan memicu ekspor/chooser
+        kedua. Jalur web app-8.js (gfShareWA) sudah benar: waSibuk baru
+        dilepas sesudah bridge/share selesai. */
+     shareViaBridge(blob,ext).then(function(ok){
+      setExportBusy(false);
+      if(ok)waSelesai(); else waReset();
+     },function(){ setExportBusy(false); waReset(); });
+     return;
+    }
+    /* Jalur web: unduh 4096 + tampilkan bar WA untuk lampir manual. */
+    finishWAInPreview(blob,ext); /* M-15: kunci dilepas sesudah unduh + bar WA dijalankan (sinkron). */
+    setExportBusy(false);
+    waReset();
+   }).catch(function(){ setExportBusy(false); waReset(); toast(pesanGagal); });
+  });
+ });
 }
 var btnWAPrev=$("#btnWAPreview"); if(btnWAPrev)btnWAPrev.addEventListener("click",shareWAPreview);
 /* m-08: shareWADocument DIHAPUS — tidak ada tombol kirim-sebagai-dokumen

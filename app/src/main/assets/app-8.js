@@ -35,6 +35,9 @@ var GF = {
   previewBlob: null,
   waTampil: false,
   waSibuk: false,
+  waLabel: "Kirim WA",
+  waStatus: "",
+  waDone: false,
   memuat: false,
   title: { show: true, text: "BCP G5", size: 11, color: "#ffffff", style: "shadow", tx: 0.5, ty: 0.85, rot: 0, moved: false, edgeColor: "#06101f", edgeThick: 15, edgeOn: false, shadowOn: true, shadowColor: "#06101f", shadowSet: false }
 };
@@ -392,8 +395,9 @@ function renderGridFoto() {
     '<div class="gf-preview-area"><img id="gfFinalImg" alt="Preview grid foto final"><p class="gf-preview-info" id="gfPreviewInfo"></p></div>' +
     '<div class="gf-wa-bar" id="gfWaBar" hidden><a class="gf-btn-wa" href="https://wa.me/?text=Grid%20Foto">' + GF_SVG_KIRIM + 'Buka WhatsApp</a><p class="wa-hint">Gambar grid foto sudah terunduh. Di WhatsApp: pilih chat, ketuk ikon lampiran (klip), lalu pilih gambar yang baru tersimpan ini dari galeri.</p></div>' +
     '<div class="gf-actions"><div class="pa-row">' +
-    '<button type="button" class="gf-btn-wa grow" id="gfBtnWA" data-gf="wa">' + GF_SVG_KIRIM + 'Kirim WA</button>' +
+    '<button type="button" class="gf-btn-wa grow" id="gfBtnWA" data-gf="wa"><span class="wa-ikon" aria-hidden="true">' + GF_SVG_KIRIM + '</span><span class="wa-spinner" aria-hidden="true" hidden></span><span class="wa-label">Kirim WA</span></button>' +
     "</div>" +
+    '<div class="wa-sibuk-status" id="gfWaStatus" role="status"></div>' +
     '<button type="button" class="gf-btn" data-gf="kembali-edit">Kembali Mengedit</button></div>' +
     "</section>";
   html += '<div class="gf-toast" id="gfToast" role="status"></div>';
@@ -439,7 +443,22 @@ function gfSinkronView() {
   var waBar = document.getElementById("gfWaBar");
   if (waBar) waBar.hidden = !GF.waTampil;
   var btnWA = document.getElementById("gfBtnWA");
-  if (btnWA) btnWA.innerHTML = GF_SVG_KIRIM + (GF.waSibuk ? "Membuat…" : "Kirim WA");
+  if (btnWA) {
+    btnWA.disabled = GF.waSibuk;
+    btnWA.classList.toggle("busy", GF.waSibuk);
+    var ikonWA = btnWA.querySelector(".wa-ikon");
+    var spinWA = btnWA.querySelector(".wa-spinner");
+    var labelWA = btnWA.querySelector(".wa-label");
+    if (ikonWA) ikonWA.hidden = GF.waSibuk;
+    if (spinWA) spinWA.hidden = !GF.waSibuk;
+    if (labelWA) labelWA.textContent = GF.waLabel;
+  }
+  var statusWA = document.getElementById("gfWaStatus");
+  if (statusWA) {
+    statusWA.textContent = GF.waStatus;
+    statusWA.classList.toggle("show", !!GF.waStatus);
+    statusWA.classList.toggle("done", GF.waDone);
+  }
   if (GF.step === 4 && GF.previewURL) {
     var img = document.getElementById("gfFinalImg");
     if (img && img.getAttribute("src") !== GF.previewURL) img.src = GF.previewURL;
@@ -914,26 +933,65 @@ function gfGoPreview() {
     gfSinkronView();
   }).catch(function () { gfToast("Gagal membuat preview, coba lagi."); });
 }
+/* Indikator sibuk Kirim WA v4.19: label tombol + status di bawahnya
+   diikat tahap nyata proses (siapkan -> bangun 4096 -> buka WA),
+   bukan timer. Kunci GF.waSibuk tetap pemilik anti-ketuk-ganda. */
+var gfWaStatusTimer = 0;
+function gfWaTahap(label, status) {
+  if (gfWaStatusTimer) { clearTimeout(gfWaStatusTimer); gfWaStatusTimer = 0; }
+  GF.waLabel = label;
+  GF.waStatus = status;
+  GF.waDone = false;
+  gfSinkronView();
+}
+function gfWaReset() {
+  if (gfWaStatusTimer) { clearTimeout(gfWaStatusTimer); gfWaStatusTimer = 0; }
+  GF.waLabel = "Kirim WA";
+  GF.waStatus = "";
+  GF.waDone = false;
+}
+function gfWaSelesai() {
+  GF.waLabel = "Kirim WA";
+  GF.waStatus = "Selesai — WhatsApp terbuka";
+  GF.waDone = true;
+  if (gfWaStatusTimer) clearTimeout(gfWaStatusTimer);
+  gfWaStatusTimer = setTimeout(function () {
+    gfWaStatusTimer = 0;
+    GF.waStatus = "";
+    GF.waDone = false;
+    gfSinkronView();
+  }, 2600);
+}
 function gfShareWA() {
   if (GF.waSibuk || !GF.images.length) return;
   GF.waSibuk = true;
-  gfSinkronView();
+  gfWaTahap("Menyiapkan…", "Mengumpulkan foto…");
   /* Blob kirim WA 4096 (bukan GF.outW 2400): patokan HD WhatsApp adalah
      4096 — berkas 2400 ditolak HD ("Resolusi media ini bukan HD").
      Kirim WA TIDAK menyimpan ke galeri (v4.17 item 8): berkas hanya di
      cache FileProvider; sesudah kirim, kolase tidak ada di galeri.
      Tombol Unduh dihapus (v4.17 item 9); preview (1080) tetap seperti
      semula. Kanvas 4096 ≈ 67 MB hanya dialokasikan saat kirim WA. */
+  /* Satu frame untuk mengecat label "Menyiapkan…" sebelum kanvas
+     4096 yang berat dibangun; tahap berikutnya dipasang tepat
+     sebelum pembangunan nyata dimulai. */
+  requestAnimationFrame(function () {
+  gfWaTahap("Membangun foto…", "Membangun gambar 4096 × 4096…");
   gfBuildBlob(4096, "image/jpeg").then(function (blob) {
     var nama = gfNamaBerkas("jpg");
-    var selesai = function () { GF.waSibuk = false; gfSinkronView(); };
+    var selesai = function (berhasil) {
+      GF.waSibuk = false;
+      if (berhasil) gfWaSelesai(); else gfWaReset();
+      gfSinkronView();
+    };
     var jalurWeb = function () {
+      gfWaTahap("Membuka WA…", "Membuka WhatsApp…");
       var berkas = null;
       try { berkas = new File([blob], nama, { type: "image/jpeg" }); } catch (e) { berkas = null; }
       if (berkas && navigator.canShare && navigator.share) {
         var data = { files: [berkas] };
         if (navigator.canShare(data)) {
-          navigator.share(data).then(selesai).catch(selesai);
+          navigator.share(data).then(function () { selesai(true); }).catch(function () { selesai(false); });
           return;
         }
       }
@@ -942,7 +1000,7 @@ function gfShareWA() {
          gambar tidak dijanjikan masuk WhatsApp secara langsung. */
       gfUnduhBlob(blob, nama);
       GF.waTampil = true;
-      selesai();
+      selesai(false);
       gfToast("Gambar terunduh — lampirkan dari galeri di WhatsApp.");
     };
     /* Di APK: serahkan gambar ke jembatan native untuk dibagikan ke
@@ -950,19 +1008,22 @@ function gfShareWA() {
        melempar error, lanjutkan jalur web yang sudah ada. */
     var bridge = gfAndroidBridge();
     if (bridge && typeof bridge.shareWhatsApp === "function") {
+      gfWaTahap("Membuka WA…", "Membuka WhatsApp…");
       gfBlobKeBase64(blob).then(function (b64) {
         var hasil;
         try { hasil = bridge.shareWhatsApp(b64, "image/jpeg", nama); } catch (e) { hasil = false; }
         if (hasil === false) { jalurWeb(); return; }
-        selesai();
+        selesai(true);
       }).catch(function () { jalurWeb(); });
       return;
     }
     jalurWeb();
   }).catch(function () {
     GF.waSibuk = false;
+    gfWaReset();
     gfSinkronView();
     gfToast("Gagal membuat gambar, coba lagi.");
+  });
   });
 }
 

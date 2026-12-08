@@ -68,7 +68,7 @@
   --glow-a-rgb: 34, 211, 238;
   --glow-b-rgb: 163, 230, 53;
   --dock-bg: #0a1828;
-  --laci-bg: #0b1830;
+  --laci-bg: #ffffff; /* v4.19 Putih Frost: fallback panel solid putih di kedua tema */
   --laci-latar: #050d18;
   --sheet-bg: #0d1b2e;
   --surface-solid: #0c1b2e;
