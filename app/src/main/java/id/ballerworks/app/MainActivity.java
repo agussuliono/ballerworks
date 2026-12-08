@@ -69,22 +69,13 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
-        /* v4.29: splash Cincin Cahaya beranimasi halus (fade + skala) */
+        /* v4.36: splash Cyan Orbit Lock (konsep ChatGPT, pilihan Mas) */
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(-1, -1));
-        final ImageView splash = new ImageView(this);
-        splash.setImageResource(R.drawable.splash);
-        splash.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        splash.setClickable(false); splash.setFocusable(false);
+        final SplashView splash = new SplashView(this);
         root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        splash.setAlpha(0f);
-        splash.animate().alpha(1f).setDuration(280).withEndAction(new Runnable() {
-            @Override public void run() {
-                splash.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setStartDelay(520).setDuration(420)
-                    .withEndAction(new Runnable() { @Override public void run() { splash.setVisibility(View.GONE); ((FrameLayout) splash.getParent()).removeView(splash); } }).start();
-            }
-        }).start();
+        splash.start(null);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -222,6 +213,7 @@ public class MainActivity extends Activity {
             new GestureDetector.SimpleOnGestureListener() {
                 @Override public boolean onDoubleTap(MotionEvent e) {
                     float x = e.getX() / dens, y = e.getY() / dens;
+                    Toast.makeText(MainActivity.this, "Ketuk dua kali " + Math.round(x) + "," + Math.round(y), Toast.LENGTH_SHORT).show();
                     webView.evaluateJavascript(
                         "window.__toggleFitAt && window.__toggleFitAt(" + x + "," + y + ")", null);
                     return true;
