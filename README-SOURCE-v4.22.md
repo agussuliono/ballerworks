@@ -1,0 +1,38 @@
+# BallerWorks v4.22 — snapshot source
+
+Snapshot source aplikasi BallerWorks (paket `id.ballerworks.app`, versionCode 47 / versionName 4.20) untuk audit dan uji emulator. Rumus kalkulator dan Java tidak berubah dari v4.19.
+
+## Isi snapshot
+
+- `app/` — source Android: `app/src/main/AndroidManifest.xml`, `app/src/main/java/id/ballerworks/app/` (MainActivity, GalleryActivity, ShareProvider, SelfTest), `app/src/main/assets/` (index.html, app-0.js–app-8.js, gridfoto.html, style.css, style-2.css, sw.js cache `ballerworks-shell-v64`, font Manrope/Sora/PJS terbundel lokal), `app/src/main/res/values/`, `app/build.gradle` (45/4.20).
+- `build/manual/build-v422.sh` — skrip build manual (aapt2 + javac + d8 + zipalign + apksigner, assert badging 45/4.20).
+- `BallerWorks-v4.22.apk` — APK hasil build di root repo (diunduh workflow emulator dari raw.githubusercontent).
+- `.github/workflows/ballerworks-apk-test.yml` — workflow uji emulator (bukti ke branch `evidence/v4.22`).
+
+## Perubahan v4.22 (uji HP Mas 15:30 WIB) di atas v4.21/v4.20
+
+1. Ketuk dua kali foto dideteksi pada pointerdown kedua (<=400 ms, foto sama, <=70px) — deteksi ketuk-bersih lama gagal di HP (M-08).
+2. Gambar WA 4096 dibangun di latar saat masuk Hasil Akhir (warm4096, tanda keadaan) dan dipakai ulang Kirim WA bila sama.
+3. Numpad: efek ditekan dilukis sebelum render per digit (rAF), transisi melar kolom 600→280 ms, simpan draft debounce 400 ms (laporan Mas: masih terasa delay).
+4. Keterangan "Membangun gambar 4096 × 4096…" di bawah tombol Kirim WA dihapus (perintah Mas).
+
+## Riwayat v4.21/v4.20
+
+1. Panel laci **mengikuti tema**: Terang tetap Putih Frost `rgba(255,255,255,.92)` teks `#0F1E35` ikon `#6D28D9`/`#EFEAFF`; Gelap kaca navy `rgba(15,30,53,.78)`, border `rgba(255,255,255,.14)`, teks `#F1F5F9`, ikon `#C4B5FD` di atas `rgba(124,58,237,.25)`, garis `rgba(255,255,255,.10)`, bayangan `0 18px 36px rgba(0,0,0,.45)`; blur `blur(8px) saturate(160%)` tetap; fallback solid mengikuti tema (`#0f1e35`/`#ffffff`).
+2. Respons numpad dipercepat: angka + getar 8 ms terdaftar saat tombol **disentuh** (pointerdown), klik susulan diabaikan sekali (`padKlikDiabaikan`, dilepas 350 ms sesudah pointerup/pointercancel), jalur keyboard tetap; animasi efek tekan `.16s` → `.08s`, tahan lepas 60 ms dihilangkan, cahaya tepi diringankan dua lapis.
+
+Performa 2 (decode foto seukuran tampilan) ditunda sebagai langkah tersendiri.
+
+## Cara build
+
+Dari direktori proyek Android (JDK 17 + Android SDK build-tools 34.0.0):
+
+```bash
+bash build/manual/build-v422.sh
+```
+
+Hasil: `build/manual/BallerWorks.apk`, terverifikasi apksigner v2/v3 + assert badging 45/4.20 di dalam skrip.
+
+## Pengecualian snapshot
+
+Tidak termasuk: `res/mipmap-*`, `res/drawable`, direktori `build/` (kecuali `build/manual/build-v422.sh`), `local.properties`, keystore/kredensial penandatanganan. Tidak ada rahasia di snapshot ini.
