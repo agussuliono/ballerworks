@@ -1,0 +1,1 @@
+format=JPEG size=(4096, 4096) bytes=309096 jpeg_sig=True
