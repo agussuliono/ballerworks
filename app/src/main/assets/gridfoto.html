@@ -259,6 +259,7 @@ canvas#board:active{cursor:grabbing}
 .m-g9{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
 .m-2x5{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr)}.m-5x2{grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr}
 .m-334{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr 1fr}.m-334 i:nth-child(-n+3){grid-column:span 2}.m-334 i:nth-child(n+4):nth-child(-n+6){grid-column:span 2}.m-334 i:nth-child(n+7){grid-column:span 1.5}
+.m-23{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr}.m-23 i:nth-child(-n+2){grid-column:span 3}.m-23 i:nth-child(n+3){grid-column:span 2}
 .m-hero2l{grid-template-columns:1.5fr 1fr}.m-hero2t{grid-template-rows:1.5fr 1fr}.m-r3{grid-template-rows:repeat(3,1fr)}
 .m-hero4l{grid-template-columns:1.6fr 1fr;grid-template-rows:repeat(3,1fr)}.m-hero4l i:first-child{grid-row:1/4}
 .m-hero4t{grid-template-columns:repeat(3,1fr);grid-template-rows:1.6fr 1fr}.m-hero4t i:first-child{grid-column:1/4}
@@ -449,7 +450,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:36px}
      menu Teks. Menu Ukuran/Rasio dihapus dari UI. -->
 <section class="step" id="step3">
   <header>
-    <button class="icon-btn" id="btnBack3" type="button" aria-label="Kembali ke Laporan" style="border-radius:12px;width:38px;height:38px">
+    <button class="icon-btn" id="btnBack3" type="button" aria-label="Kembali ke Pilih Foto" style="border-radius:12px;width:38px;height:38px">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <h1>Grid Foto</h1>
@@ -475,7 +476,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:36px}
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <h1>Hasil Akhir</h1>
-    <button class="icon-btn" id="btnExitFinal" type="button" aria-label="Keluar ke Laporan" style="border-radius:12px;width:38px;height:38px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="icon-btn" id="btnExitFinal" type="button" aria-label="Kembali ke Pilih Foto" style="border-radius:12px;width:38px;height:38px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
   <div class="preview-area">
     <img id="finalImg" alt="Preview grid foto final"/>
@@ -699,7 +700,7 @@ var LAYOUTS=[
  {k:"cols2",n:"2 Samping",s:2,m:"m-c2"},{k:"rows2",n:"2 Tumpuk",s:2,m:"m-r2"},{k:"hero2l",n:"Besar+1",s:2,m:"m-hero2l"},{k:"hero2t",n:"Besar Atas+1",s:2,m:"m-hero2t"},
  {k:"cols3",n:"3 Samping",s:3,m:"m-c3"},{k:"rows3",n:"3 Tumpuk",s:3,m:"m-r3"},{k:"hero-left",n:"Besar+2",s:3,m:"m-herol"},{k:"hero-top",n:"Besar Atas",s:3,m:"m-herot"},{k:"hero-center",n:"Besar Tengah",s:3,m:"m-heroc"},
  {k:"grid4",n:"Grid 2×2",s:4,m:"m-g4"},{k:"hero4l",n:"Besar+3",s:4,m:"m-hero4l"},{k:"hero4t",n:"Besar Atas+3",s:4,m:"m-hero4t"},{k:"rows121",n:"1-2-1",s:4,m:"m-121"},
- {k:"five32",n:"3-2",s:5,m:"m-g6"},{k:"five23",n:"2-3",s:5,m:"m-g6"},{k:"five14",n:"Besar+4",s:5,m:"m-herol"},{k:"hero5t",n:"Besar Atas+4",s:5,m:"m-hero5t"},
+ {k:"five32",n:"3-2",s:5,m:"m-g6"},{k:"five23",n:"2-3",s:5,m:"m-23"},{k:"five14",n:"Besar+4",s:5,m:"m-herol"},{k:"hero5t",n:"Besar Atas+4",s:5,m:"m-hero5t"},
  {k:"grid6",n:"Grid 3×2",s:6,m:"m-g6"},{k:"grid6b",n:"Grid 2×3",s:6,m:"m-g4"},{k:"hero6l",n:"Besar+5",s:6,m:"m-hero6l"},{k:"six123",n:"1-2-3",s:6,m:"m-123"},
  {k:"seven34",n:"3-4",s:7,m:"m-g6"},{k:"seven223",n:"2-2-3",s:7,m:"m-223"},{k:"seven16",n:"Besar+6",s:7,m:"m-herol"},{k:"hero7t",n:"Besar Atas+6",s:7,m:"m-hero7t"},
  {k:"grid8-2x4",n:"8 · 2×4",s:8,m:"m-2x4"},{k:"grid8-4x2",n:"8 · 4×2",s:8,m:"m-4x2"},{k:"eight332",n:"8 · 3-3-2",s:8,m:"m-332"},{k:"hero8",n:"8 · Besar+7",s:8,m:"m-hero8"},
@@ -1538,7 +1539,7 @@ function animateTitleReset(){
  var L0=titleLayout(ctx,cellsNow||computeCells());
  var toTx=L0?L0.cx/state.outW:0.5, toTy=L0?L0.cy/state.outH:0.85;
  t.moved=true;
- var fromTx=t.tx, fromTy=t.ty, fromRot=t.rot||0, t0=performance.now(), token={};
+ var fromTx=t.tx, fromTy=t.ty, fromRot=t.rot||0, t0=performance.now(), token={title:t,toTx:toTx,toTy:toTy}; /* v4.27: interupsi menyelesaikan reset teks */
  resetFx=token;
  var step=function(){
   if(resetFx!==token)return;
@@ -1891,7 +1892,7 @@ function ptrAngle(a){return Math.atan2(a[1].cy-a[0].cy,a[1].cx-a[0].cx)}
 function ptrMidCanvas(a){return canvasPos({clientX:(a[0].cx+a[1].cx)/2,clientY:(a[0].cy+a[1].cy)/2})}
 function cancelGestures(){ pointers.clear(); drag=null; gesture=null; tDrag=null; lastTap=null; fx=null; resetFx=null; activeGuide=null; posGuide.v=null; posGuide.h=null; clearTimeout(titleTapTimer); titleTapTimer=null; }
 canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundingClientRect();
- fx=null; if(resetFx&&resetFx.img)resetTransform(resetFx.img); resetFx=null; /* v4.23 bug hunt */ activeGuide=null; posGuide.v=null; posGuide.h=null; /* sentuhan baru menginterupsi animasi tukar/kembali/reset */
+ fx=null; if(resetFx&&resetFx.img)resetTransform(resetFx.img); if(resetFx&&resetFx.title){resetFx.title.tx=resetFx.toTx;resetFx.title.ty=resetFx.toTy;resetFx.title.rot=0;resetFx.title.moved=false;} resetFx=null; /* v4.23+v4.27 bug hunt */ activeGuide=null; posGuide.v=null; posGuide.h=null; /* sentuhan baru menginterupsi animasi tukar/kembali/reset */
  clearTimeout(titleTapTimer); titleTapTimer=null; /* sentuhan baru membatalkan pembukaan sheet dari ketuk teks sebelumnya; ketuk dua kali tetap dikenali lewat lastTap di noteTitleTap */
  try{canvas.setPointerCapture(e.pointerId)}catch(err){}
  pointers.set(e.pointerId,{cx:e.clientX,cy:e.clientY});
@@ -1921,6 +1922,14 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
  /* Teks diuji lebih dulu daripada foto di bawahnya. */
  var hitL=titleHit(pt);
  if(hitL){
+  var _idxT=cellAt(pt), _cT=_idxT>=0?cellsNow[_idxT]:null, _nowT=Date.now();
+  if(_cT&&state.images[_cT.imgIdx]&&lastDownTap&&lastDownTap.imgIdx===_cT.imgIdx&&(_nowT-lastDownTap.t)<=600&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=90){
+   lastDownTap=null; lastTap=null; lastFitToggleAt=_nowT; lastFitToggleIdx=_cT.imgIdx;
+   animateResetPhoto(state.images[_cT.imgIdx]);
+   toast(state.images[_cT.imgIdx].fit==="cover"?"Penuh":"Pas");
+   invalidateSave(); draw(); return;
+  }
+  if(_cT&&state.images[_cT.imgIdx])lastDownTap={imgIdx:_cT.imgIdx,t:_nowT,cx:e.clientX,cy:e.clientY};
   titleSel=true; state.selected=-1;
   if(!state.title.moved){ state.title.tx=hitL.cx/state.outW; state.title.ty=hitL.cy/state.outH; }
   tDrag={cx0:state.title.tx*state.outW,cy0:state.title.ty*state.outH,startCx:e.clientX,startCy:e.clientY};
@@ -2080,7 +2089,7 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
 /* M-08: __toggleFitAt DIHAPUS — ketuk dua kali Penuh/Pas layar hanya lewat deteksi JS (noteTap); jalur native GestureDetector di MainActivity juga dihapus karena keduanya memicu toggle ganda. */
 canvas.addEventListener("pointerup",function(e){endPointer(e,false)});
 canvas.addEventListener("pointercancel",function(e){lastDownTap=null;endPointer(e,true)});
-canvas.addEventListener("lostpointercapture",function(e){ if(pointers.has(e.pointerId))endPointer(e,true); });
+canvas.addEventListener("lostpointercapture",function(e){ lastDownTap=null; if(pointers.has(e.pointerId))endPointer(e,true); });
 canvas.addEventListener("contextmenu",function(e){e.preventDefault()});
 document.addEventListener("gesturestart",function(e){e.preventDefault()});
 var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});
@@ -2474,7 +2483,7 @@ function waSelesai(){
  if(ikon)ikon.hidden=false;
  if(spin)spin.hidden=true;
  if(lab)lab.textContent="Kirim WA";
- if(e.status){ e.status.textContent="Selesai — WhatsApp terbuka"; e.status.classList.add("show"); e.status.classList.add("done"); }
+ if(e.status){ e.status.textContent="Membuka WhatsApp…" /* v4.27: tidak mengklaim terbuka sebelum terbukti */; e.status.classList.add("show"); e.status.classList.add("done"); }
  if(waStatusTimer)clearTimeout(waStatusTimer);
  waStatusTimer=setTimeout(function(){
   waStatusTimer=null;
