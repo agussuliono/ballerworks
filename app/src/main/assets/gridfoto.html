@@ -434,6 +434,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:36px}
   <div class="pick-strip">
     <div class="strip-row">
       <span class="cnt" id="pickCount">Pilih 1–10 foto</span>
+      <button class="icon-btn" id="btnBalikUrutan" type="button" aria-label="Balik urutan foto"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13"/><path d="m3 13 4 4 4-4"/><path d="M17 20V7"/><path d="m13 11 4-4 4 4"/></svg></button>
       <button class="icon-btn" id="btnClearAll" type="button" aria-label="Hapus semua foto">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
       </button>
@@ -743,7 +744,7 @@ function buildLayouts(box,list){
   var b=document.createElement("button"); b.type="button"; b.className="lay"; b.setAttribute("data-layout",L.k);
   var mini=miniDariSel(L);
   b.innerHTML=mini; b.setAttribute("aria-label",L.n);
-  b.addEventListener("click",function(){ startLayoutAnim(); if(L.k==="ref8"){applyRefPreset()} else { state.layout=L.k; guardCustomSlots(true); invalidateSave(); draw(); } syncCustomPanel(); if(curSheet==="tata")stagePadSheet(true); });
+  b.addEventListener("click",function(){ startLayoutAnim(); if(L.k==="ref8"){applyRefPreset()} else { state.layout=L.k; guardCustomSlots(true); invalidateSave(); draw(); } try{var _fav=JSON.parse(localStorage.getItem("gfPolaFav")||"{}"); if(L.k!=="custom")_fav[state.images.length]=L.k; localStorage.setItem("gfPolaFav",JSON.stringify(_fav));}catch(e){} syncCustomPanel(); if(curSheet==="tata")stagePadSheet(true); }); /* v4.29 pola favorit */
   box.appendChild(b);
  });
 }
@@ -790,7 +791,8 @@ function showStep(n){
 }
 /* LANJUT langsung ke editor Kolase — halaman Atur Kolase sudah dihapus;
    menu Tata Letak/Margin/Tepi kini sheet di editor itu sendiri. */
-$("#btnLanjut").addEventListener("click",function(){ if(state.images.length>=1)showStep(3); });
+$("#btnBalikUrutan").addEventListener("click",function(){ if(state.images.length<2)return; state.images.reverse(); state.selected=-1; invalidateSave(); renderPick(); draw(); toast("Urutan foto dibalik"); }); /* v4.29 */
+$("#btnLanjut").addEventListener("click",function(){ if(state.images.length>=1){ try{var _fav=JSON.parse(localStorage.getItem("gfPolaFav")||"{}"),_k=_fav[state.images.length]; if(_k&&_k!=="custom"&&layoutSlots(_k)===state.images.length&&layoutSlots(state.layout)!==state.images.length)state.layout=_k;}catch(e){} showStep(3); } }); /* v4.29 pola favorit */
 function exitGridFoto(){ if(window.AndroidBridge&&typeof window.AndroidBridge.clearInitialPhotos==="function"){ try{window.AndroidBridge.clearInitialPhotos();}catch(e){} } location.href="index.html"; }
 $("#btnBack1").addEventListener("click",exitGridFoto); /* v4.24: keluar hanya lewat panah Pilih Foto (perintah Mas) */
 $("#btnBack3").addEventListener("click",function(){ showStep(1); });
@@ -1962,7 +1964,7 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
    getarGF(10);
    draw();
   }
- },450);
+ },350); /* v4.29 tukar lebih gampang, bug hunt: 350 kompromi pan */
  draw();
 });
 canvas.addEventListener("pointermove",function(e){
@@ -2190,6 +2192,29 @@ function bestExportSource(img,cell,temps){
  }
  return decodeCapped(img,tw,th);
 }
+var _encWorker=null,_encBroken=false,_encQueue=Promise.resolve(); /* v4.29 bug hunt: antrean */
+function encodeBlob(canvas,type,q){
+ try{
+  if(!_encBroken&&window.OffscreenCanvas&&canvas.transferControlToOffscreen){
+   if(!_encWorker){
+    var src="onmessage=function(e){var c=e.data.canvas;c.convertToBlob({type:e.data.type,quality:e.data.q}).then(function(b){postMessage(b)}).catch(function(){postMessage(null)})}";
+    _encWorker=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+   }
+   var run=function(){ return new Promise(function(res){
+    var done=false,finish=function(b){if(!done){done=true;res(b)}};
+    _encWorker.onmessage=function(e){finish(e.data)};
+    _encWorker.onerror=function(){finish(null)};
+    var off=canvas.transferControlToOffscreen();
+    _encWorker.postMessage({canvas:off,type:type,q:q},[off]);
+    setTimeout(function(){finish(null)},20000);
+   }); };
+   var hasil=_encQueue.then(run,run);
+   _encQueue=hasil.then(function(){},function(){});
+   return hasil.then(function(b){ if(!b)_encBroken=true; return b||null; });
+  }
+ }catch(e){}
+ return new Promise(function(res){ canvas.toBlob(res,type,q); });
+}
 function buildExportBlob(type,px){
  /* px: ukuran sisi kanvas ekspor. Tanpa px = state.outW (2400, untuk
     pratinjau/cache). Kirim WA memakai 4096 (patokan HD WhatsApp; berkas 2400
@@ -2231,7 +2256,7 @@ function buildExportBlob(type,px){
  });
  return chain.then(function(){
   drawCollage(octx,{guides:false,titleOnly:true,getSrc:function(img){ return img.work; }});
-  return new Promise(function(res){ off.toBlob(res,type,px?0.90:0.98); }); /* v4.24: JPEG 4096 kualitas 0.90, encode lebih cepat & berkas lebih kecil, HD tetap */
+  return encodeBlob(off,type,px?0.90:0.98); /* v4.29 worker latar */ /* v4.24: JPEG 4096 kualitas 0.90, encode lebih cepat & berkas lebih kecil, HD tetap */
  }).then(function(blob){
   return blob;
  },function(err){
