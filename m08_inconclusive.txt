@@ -1,0 +1,1 @@
+double-tap 200ms hanya mengubah 0.000 piksel tile — tidak bisa membedakan "tidak toggle" dari "toggle dengan render mirip"; lihat m08-s0/s1.png
