@@ -1,0 +1,31 @@
+# BallerWorks v4.21 — snapshot source
+
+Snapshot source aplikasi BallerWorks (paket `id.ballerworks.app`, versionCode 46 / versionName 4.20) untuk audit dan uji emulator. Rumus kalkulator dan Java tidak berubah dari v4.19.
+
+## Isi snapshot
+
+- `app/` — source Android: `app/src/main/AndroidManifest.xml`, `app/src/main/java/id/ballerworks/app/` (MainActivity, GalleryActivity, ShareProvider, SelfTest), `app/src/main/assets/` (index.html, app-0.js–app-8.js, gridfoto.html, style.css, style-2.css, sw.js cache `ballerworks-shell-v63`, font Manrope/Sora/PJS terbundel lokal), `app/src/main/res/values/`, `app/build.gradle` (45/4.20).
+- `build/manual/build-v421.sh` — skrip build manual (aapt2 + javac + d8 + zipalign + apksigner, assert badging 45/4.20).
+- `BallerWorks-v4.21.apk` — APK hasil build di root repo (diunduh workflow emulator dari raw.githubusercontent).
+- `.github/workflows/ballerworks-apk-test.yml` — workflow uji emulator (bukti ke branch `evidence/v4.21`).
+
+## Perubahan v4.21 (perbaikan M-21 audit v4.20) di atas dua perubahan v4.20
+
+1. Panel laci **mengikuti tema**: Terang tetap Putih Frost `rgba(255,255,255,.92)` teks `#0F1E35` ikon `#6D28D9`/`#EFEAFF`; Gelap kaca navy `rgba(15,30,53,.78)`, border `rgba(255,255,255,.14)`, teks `#F1F5F9`, ikon `#C4B5FD` di atas `rgba(124,58,237,.25)`, garis `rgba(255,255,255,.10)`, bayangan `0 18px 36px rgba(0,0,0,.45)`; blur `blur(8px) saturate(160%)` tetap; fallback solid mengikuti tema (`#0f1e35`/`#ffffff`).
+2. Respons numpad dipercepat: angka + getar 8 ms terdaftar saat tombol **disentuh** (pointerdown), klik susulan diabaikan sekali (`padKlikDiabaikan`, dilepas 350 ms sesudah pointerup/pointercancel), jalur keyboard tetap; animasi efek tekan `.16s` → `.08s`, tahan lepas 60 ms dihilangkan, cahaya tepi diringankan dua lapis.
+
+Performa 2 (decode foto seukuran tampilan) ditunda sebagai langkah tersendiri.
+
+## Cara build
+
+Dari direktori proyek Android (JDK 17 + Android SDK build-tools 34.0.0):
+
+```bash
+bash build/manual/build-v421.sh
+```
+
+Hasil: `build/manual/BallerWorks.apk`, terverifikasi apksigner v2/v3 + assert badging 45/4.20 di dalam skrip.
+
+## Pengecualian snapshot
+
+Tidak termasuk: `res/mipmap-*`, `res/drawable`, direktori `build/` (kecuali `build/manual/build-v421.sh`), `local.properties`, keystore/kredensial penandatanganan. Tidak ada rahasia di snapshot ini.
