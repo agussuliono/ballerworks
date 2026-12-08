@@ -249,7 +249,7 @@ function tekanPad(tombol) {
     } else if (tombol === "hapus") baru0 = cur0.slice(0, -1);
     else return;
     if (baru0 !== cur0) setNilaiPadKolom(kolom, baru0);
-    renderLokalPad();
+    jadwalRenderPad();
     return;
   }
   var grup = pad.grup, i = pad.i;
@@ -271,7 +271,14 @@ function tekanPad(tombol) {
     var berikut = sumber.map(function (x, j) { return j === i ? baru : x; });
     if (grup === "sisa") ubahSisa(berikut); else S.total = berikut;
   }
-  renderLokalPad();
+  jadwalRenderPad();
+}
+/* v4.23: render per digit ditunda satu frame + digabung; mutasi sinkron. */
+var _renderPadJadwal = false;
+function jadwalRenderPad() {
+  if (_renderPadJadwal) return;
+  _renderPadJadwal = true;
+  requestAnimationFrame(function () { _renderPadJadwal = false; renderLokalPad(); });
 }
 /* Kunci fokus (kunciFokusEl) kolom asal yang sedang diedit
    numpad: input Sisa Awal / Total Hasil dicari dari data-aksi +

@@ -1353,7 +1353,7 @@ function render(){
  var dpr=Math.min(3,window.devicePixelRatio||1);
  var fast=!!((typeof drag!=="undefined"&&drag&&drag.active)||(typeof gesture!=="undefined"&&gesture)||(typeof tDrag!=="undefined"&&tDrag&&tDrag.moved)||(typeof fx!=="undefined"&&fx)||(typeof resetFx!=="undefined"&&resetFx));
  FAST_DRAW=fast;
- var pv=fast?Math.min((cssW*dpr)/state.outW,(cssH*dpr)/state.outH,900/Math.max(state.outW,state.outH)):Math.min((cssW*dpr*1.35)/state.outW,(cssH*dpr*1.35)/state.outH,2048/Math.max(state.outW,state.outH));
+ var pv=fast?Math.min((cssW*dpr)/state.outW,(cssH*dpr)/state.outH,720/Math.max(state.outW,state.outH)):Math.min((cssW*dpr*1.35)/state.outW,(cssH*dpr*1.35)/state.outH,1600/Math.max(state.outW,state.outH));
  var bw=Math.max(60,Math.round(state.outW*pv)), bh=Math.max(60,Math.round(state.outH*pv));
  if(canvas.width!==bw)canvas.width=bw;
  if(canvas.height!==bh)canvas.height=bh;
@@ -1494,7 +1494,7 @@ function animateResetPhoto(img){
  img.fit=targetFit;
  var base=(targetFit==="cover"?coverScale(img,cell):fitScale(img,cell));
  var z0=Math.min(4,Math.max(1,s0/base));
- var s={ox:img.ox,oy:img.oy,rot:img.rot||0}, t0=performance.now(), token={};
+ var s={ox:img.ox,oy:img.oy,rot:img.rot||0}, t0=performance.now(), token={img:img};
  resetFx=token;
  var step=function(){
   if(resetFx!==token)return;
@@ -1575,7 +1575,7 @@ $("#btnPick").addEventListener("click",function(){ if(state.images.length>=MAX){
    Saat ekspor, sel yang butuh piksel lebih dari salinan kerja men-decode
    ulang blob asli SATU foto pada satu waktu lalu bitmapnya ditutup lagi —
    kualitas ekspor tetap penuh sesuai ukuran hasil yang dipilih. */
-var WORK_MIN=1024, WORK_MAX=1024, THUMB_MAX=320;
+var WORK_MIN=768, WORK_MAX=768, THUMB_MAX=320; /* v4.23 Performa 2: salinan kerja seukuran tampilan editor (768), ekspor tetap decode asli per sel */
 /* v4.14: instrumentasi ukur load (item 6 audit) — statistik per foto + total,
    dibaca lewat window.__loadStats; tidak memengaruhi perilaku load. */
 window.__loadStats={photos:[],totalMs:0,workBytes:0};
@@ -1866,14 +1866,14 @@ function ptrAngle(a){return Math.atan2(a[1].cy-a[0].cy,a[1].cx-a[0].cx)}
 function ptrMidCanvas(a){return canvasPos({clientX:(a[0].cx+a[1].cx)/2,clientY:(a[0].cy+a[1].cy)/2})}
 function cancelGestures(){ pointers.clear(); drag=null; gesture=null; tDrag=null; lastTap=null; fx=null; resetFx=null; activeGuide=null; posGuide.v=null; posGuide.h=null; clearTimeout(titleTapTimer); titleTapTimer=null; }
 canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundingClientRect();
- fx=null; resetFx=null; activeGuide=null; posGuide.v=null; posGuide.h=null; /* sentuhan baru menginterupsi animasi tukar/kembali/reset */
+ fx=null; if(resetFx&&resetFx.img)resetTransform(resetFx.img); resetFx=null; /* v4.23 bug hunt */ activeGuide=null; posGuide.v=null; posGuide.h=null; /* sentuhan baru menginterupsi animasi tukar/kembali/reset */
  clearTimeout(titleTapTimer); titleTapTimer=null; /* sentuhan baru membatalkan pembukaan sheet dari ketuk teks sebelumnya; ketuk dua kali tetap dikenali lewat lastTap di noteTitleTap */
  try{canvas.setPointerCapture(e.pointerId)}catch(err){}
  pointers.set(e.pointerId,{cx:e.clientX,cy:e.clientY});
  if(pointers.size===2){
   if(drag&&drag.holdTimer)clearTimeout(drag.holdTimer);
   drag=null; /* jari kedua membatalkan seret-tukar / seret-teks 1 jari dengan bersih */
-  lastTap=null; /* gestur 2 jari bukan ketuk — jangan sampai terbaca ketuk dua kali */
+  lastTap=null; lastDownTap=null; /* v4.23 bug hunt: cubit bukan awal double-tap */ /* gestur 2 jari bukan ketuk — jangan sampai terbaca ketuk dua kali */
   var a=ptrList();
   /* Sentuhan pada teks didahulukan: bila teks sedang diseret, terpilih, atau
      salah satu jari mendarat di atas teks → gestur 2 jari milik teks. */
@@ -1923,7 +1923,7 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
  drag={imgIdx:c.imgIdx,cellIdx:idx,startCx:e.clientX,startCy:e.clientY,active:false,dropCell:-1,curX:pt.x,curY:pt.y,startX:pt.x,startY:pt.y,ox0:_img.ox,oy0:_img.oy,holdReady:false,holdTimer:null};
  drag.holdTimer=setTimeout(function(){
   if(drag&&pointers.size===1&&!drag.active){
-   drag.holdReady=true;
+   drag.holdReady=true; lastDownTap=null;
    getarGF(10);
    draw();
   }
@@ -1978,7 +1978,7 @@ canvas.addEventListener("pointermove",function(e){
  if(!drag.holdReady){
   if(_dist>DRAG_THRESHOLD){
    if(drag.holdTimer){clearTimeout(drag.holdTimer);drag.holdTimer=null;}
-   drag.active=true;
+   drag.active=true; lastDownTap=null;
   }
   if(!drag.active)return;
   if(e.cancelable)e.preventDefault();
@@ -2052,7 +2052,7 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
 }
 /* M-08: __toggleFitAt DIHAPUS — ketuk dua kali Penuh/Pas layar hanya lewat deteksi JS (noteTap); jalur native GestureDetector di MainActivity juga dihapus karena keduanya memicu toggle ganda. */
 canvas.addEventListener("pointerup",function(e){endPointer(e,false)});
-canvas.addEventListener("pointercancel",function(e){endPointer(e,true)});
+canvas.addEventListener("pointercancel",function(e){lastDownTap=null;endPointer(e,true)});
 canvas.addEventListener("lostpointercapture",function(e){ if(pointers.has(e.pointerId))endPointer(e,true); });
 canvas.addEventListener("contextmenu",function(e){e.preventDefault()});
 document.addEventListener("gesturestart",function(e){e.preventDefault()});
@@ -2078,7 +2078,8 @@ var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setT
 var waCache={sig:"",blob:null,building:false,fmt:""};
 var warmTimer=null;
 function stateSig(){
- var parts=[settingsSnapshot(),lastFmt];
+ var _snap=settingsSnapshot(); delete _snap.selected;
+ var parts=[_snap,lastFmt];
  state.images.forEach(function(im){ parts.push([im.key||"",im.origW,im.origH,im.w,im.h,im.zoom,im.ox,im.oy,im.rot,im.fit]); });
  return JSON.stringify(parts);
 }
@@ -2128,7 +2129,7 @@ function bestExportSource(img,cell,temps){
  var s=exportScaleFor(img,cell);
  var needW=img.w*s, needH=img.h*s;
  if(!(needW>img.w+4||needH>img.h+4))return Promise.resolve(img.work);
- var k=Math.min(1,Math.max(needW/img.origW,needH/img.origH)*1.25);
+ var k=Math.min(1,Math.max(needW/img.origW,needH/img.origH)*1.05); /* v4.23 Performa 2 */
  var tw=Math.max(1,Math.round(img.origW*k)), th=Math.max(1,Math.round(img.origH*k));
  if(tw>=img.origW&&th>=img.origH){
   return decodeBitmap(img.blob).then(function(bmp){ temps.push(bmp); return bmp; }).catch(function(){ return img.work; });
@@ -2181,7 +2182,7 @@ function buildExportBlob(type,px){
   var j=jobs[jobIdx++];
   j.p=bestExportSource(j.img,j.cell,j.temps).then(function(s){ j.src=s; },function(){ j.src=j.img.work; });
  }
- startNextJob(); startNextJob(); startNextJob();
+ startNextJob(); startNextJob(); /* v4.23 Performa 2: decode ekspor maks 2 paralel */
  var chain=Promise.resolve();
  jobs.forEach(function(j){
   chain=chain.then(function(){
@@ -2358,17 +2359,24 @@ function buildPreviewBlob(){
    (permintaan Mas: membangun foto lebih cepat) dan dipakai ulang oleh
    Kirim WA bila tanda keadaan masih sama; bila berubah/berjalan,
    Kirim WA menunggu janji yang sama atau membangun segar. */
-var wa4096={sig:"",blob:null,promise:null};
+var wa4096={sig:"",blob:null,promise:null,gen:0};
+function mulai4096(sig){
+ var gen=++wa4096.gen;
+ wa4096.sig=sig; wa4096.blob=null;
+ wa4096.promise=buildExportBlob("image/jpeg",4096).then(function(blob){
+  if(wa4096.gen!==gen)return null;
+  wa4096.promise=null;
+  if(stateSig()===sig&&blob&&blob.size>0)wa4096.blob=blob;
+  return wa4096.blob;
+ },function(){ if(wa4096.gen===gen)wa4096.promise=null; return null; });
+ return wa4096.promise;
+}
 function warm4096(){
  if(!state.images.length)return;
  var sig=stateSig();
  if(wa4096.blob&&wa4096.sig===sig)return;
- if(wa4096.promise&&wa4096.sig===sig)return;
- wa4096.sig=sig; wa4096.blob=null;
- wa4096.promise=buildExportBlob("image/jpeg",4096).then(function(blob){
-  if(stateSig()===sig&&blob&&blob.size>0)wa4096.blob=blob;
-  wa4096.promise=null; return wa4096.blob;
- },function(){ wa4096.promise=null; return null; });
+ if(wa4096.promise)return;
+ mulai4096(sig);
 }
 function goPreview(){
  if(exporting)return;
@@ -2484,8 +2492,8 @@ function shareWAPreview(){
   requestAnimationFrame(function(){
    var _sigWA=stateSig();
    var _janji4096=(wa4096.blob&&wa4096.sig===_sigWA)?Promise.resolve(wa4096.blob)
-    :(wa4096.promise&&wa4096.sig===_sigWA)?wa4096.promise
-    :buildExportBlob("image/jpeg",4096);
+    :(wa4096.promise&&wa4096.sig===_sigWA)?wa4096.promise.then(function(b){ return b||mulai4096(_sigWA); })
+    :mulai4096(_sigWA);
    _janji4096.then(function(blob){
     if(!blob||!(blob.size>0)){ setExportBusy(false); waReset(); toast(pesanGagal); return; }
     waTahap("Membuka WA…");

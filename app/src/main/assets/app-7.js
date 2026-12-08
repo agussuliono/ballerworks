@@ -566,8 +566,7 @@ document.addEventListener("pointerdown", function (e) {
        dilukis dulu satu frame, baru angka + render panel jalan —
        render lokal per digit tidak lagi menahan lukisan tombolnya.
        Urutan ketukan cepat tetap terjaga (rAF berurutan). */
-    var _tombolPad = b.getAttribute("data-tombol");
-    requestAnimationFrame(function () { tekanPad(_tombolPad); });
+    tekanPad(b.getAttribute("data-tombol")); /* v4.23: mutasi sinkron, render ditunda di tekanPad */
   }
 }, { passive: true });
 document.addEventListener("pointerup", function (e) {
@@ -584,6 +583,12 @@ document.addEventListener("pointercancel", function (e) {
   var b = tombolPadDari(e);
   if (b) b.classList.remove("pad-ditekan");
 }, { passive: true });
+/* v4.23 bug hunt: flush draft debounce saat disembunyikan/ditutup. */
+function flushDraftPad() {
+  if (window._draftTimerPad) { clearTimeout(window._draftTimerPad); window._draftTimerPad = null; simpanDraft(); }
+}
+document.addEventListener("visibilitychange", function () { if (document.hidden) flushDraftPad(); });
+window.addEventListener("pagehide", flushDraftPad);
 /* Keypad bawaan terbuka -> tutup numpad aplikasi (cermin App.tsx). */
 if (window.visualViewport) {
   var vv = window.visualViewport;
