@@ -17,11 +17,13 @@ jobs:
           # hapus dialog Unduh APK, perbaikan M-07/M-08/M-09 + B-01
           # (versi 43/4.18) + M-15 (kunci sibuk WA). Fitur v4.17 tetap ada
           # (Manrope ganti Sora sebagai font utama; Sora tetap fallback).
-          # Rumus kalkulator TIDAK berubah. Tautan unduhan ini kedaluwarsa
-          # 2026-12-10T09:29:05+07:00.
-          APK_URL="https://muse.ai/files/1522395100947068/1710487990441314/n1n5xg64k38iywvplyuz4l97/BallerWorks-v4.18.apk"
+          # Rumus kalkulator TIDAK berubah. APK diunduh dari repo sendiri
+          # (raw.githubusercontent), bukan tautan muse.ai — tidak ada
+          # kedaluwarsa. (Tautan muse.ai 2026-12-08 membuat run #50 gagal
+          # 2x di langkah ini; curl -f supaya error HTTP langsung ketahuan.)
+          APK_URL="https://raw.githubusercontent.com/agussuliono/ballerworks/main/BallerWorks-v4.18.apk"
           APK_SHA256="90ecb4399b52f0f7c92ce41623ca29d6315e0a39879ee4081fbd184ab6e31051"
-          curl -L -o app.apk "$APK_URL"
+          curl -fL -o app.apk "$APK_URL"
           echo "$APK_SHA256  app.apk" | sha256sum -c -
           # Cek statis v4.18 (sebelum emulator — gagal di sini = APK salah,
           # jangan buang 10 menit emulator):
