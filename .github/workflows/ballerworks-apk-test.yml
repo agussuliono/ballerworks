@@ -12,13 +12,31 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          # APK v4.16 REBUILD (2026-12-07 15:40 WIB): sudah berisi perbaikan
-          # tema WebView (MainActivity.terapkanTemaKeWebView). SHA baru di
-          # bawah ini. Tautan unduhan ini kedaluwarsa 2026-12-09T15:40:02+07:00.
-          APK_URL="https://muse.ai/files/1522395100947068/2323499271774662/kbso9t2uoborj2bsxo0qjpo3/BallerWorks-v4.16.apk"
-          APK_SHA256="d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4"
+          # APK v4.17 (2026-12-08 07:35 WIB): 10 item — font Sora dibundel,
+          # TalkBack + 44px, tes token, 4 keadaan galeri, getar, kontras
+          # Terang, blob WA 4096, Kirim WA tanpa simpan galeri, tombol
+          # Unduh dihapus, gerak Grid Foto transform-only. Rumus kalkulator
+          # TIDAK berubah. Tautan unduhan ini kedaluwarsa
+          # 2026-12-10T07:35:00+07:00.
+          APK_URL="https://muse.ai/files/1522395100947068/1035992255458735/52lhxusvdbf9uvb196llhclc/BallerWorks-v4.17.apk"
+          APK_SHA256="e50e161bdd741f95004b10dc80314a5b80c60e62284ad5cdd2cb5225f8bf1fcc"
           curl -L -o app.apk "$APK_URL"
           echo "$APK_SHA256  app.apk" | sha256sum -c -
+          # Cek statis v4.17 (sebelum emulator — gagal di sini = APK salah,
+          # jangan buang 10 menit emulator):
+          # (1) font Sora dibundel di dalam APK;
+          # (2) tidak ada referensi Google Fonts CDN di aset APK;
+          # (3) app-8.js di APK memuat gfBuildBlob(4096 (blob Kirim WA).
+          # Cek shareWhatsApp-tanpa-saveToGallery TIDAK bisa dari APK
+          # (MainActivity terkompilasi) — sudah diperiksa terhadap source
+          # lokal: shareWhatsApp hanya menulis cache + URI FileProvider,
+          # saveToGallery hanya dipanggil saveImage.
+          unzip -l app.apk | grep -q "assets/font-sora.woff2" || { echo "STATIC_FAIL font-sora.woff2 tidak ada di APK"; exit 1; }
+          mkdir -p apk-assets
+          unzip -o -q app.apk "assets/*" -d apk-assets
+          if grep -r "fonts.googleapis.com" apk-assets/assets/ || grep -r "fonts.gstatic.com" apk-assets/assets/; then echo "STATIC_FAIL referensi Google Fonts di aset APK"; exit 1; fi
+          unzip -p app.apk assets/app-8.js | grep -q 'gfBuildBlob(4096' || { echo "STATIC_FAIL gfBuildBlob(4096 tidak ada di app-8.js APK"; exit 1; }
+          echo "STATIC_OK font-sora + tanpa Google Fonts + blob 4096"
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -146,6 +164,52 @@ jobs:
                   print(f'SCROLL {text} {i+1}/{max_scroll}')
                   time.sleep(2)
               record(f'HAS_VIS_FAIL {text} (scroll {max_scroll}x, tetap di bawah lipatan)')
+              return False
+          def no_text(text, tries=5):
+              # Bukti NEGATIF (v4.17 item 9): teks TIDAK BOLEH ada di dump
+              # — tombol Unduh dihapus dari layar Hasil Akhir. Raw dump
+              # (bukan hanya node terlihat): DOM halaman ini memuat semua
+              # langkah Grid Foto sekaligus, jadi teks yang tersisa di
+              # mana pun akan tertangkap. "Unduh" kapital: satu-satunya
+              # sisa "unduh" di DOM adalah hint "sudah terunduh" (huruf
+              # kecil) di gf-wa-bar yang tersembunyi — bukan "Unduh".
+              # Fail-closed: dump tidak valid TIDAK dianggap lolos.
+              seen = False
+              for i in range(tries):
+                  xml = dump()
+                  if '<hierarchy' in xml and len(xml) > 500:
+                      if text not in xml:
+                          print(f'NO_TEXT_OK {text}')
+                          return True
+                      seen = True
+                  time.sleep(2)
+              if seen:
+                  record(f'NO_TEXT_FAIL {text} masih ada di dump')
+              else:
+                  record(f'NO_TEXT_FAIL dump tidak valid saat memeriksa {text}')
+              return False
+          def check_min_height(text, min_h):
+              # Bukti item 2 (v4.17): tinggi tombol utama >= 44px, diukur
+              # dari bounds dump (bukan dari CSS). Node dicari seperti
+              # find(): teks PERSIS, luas > 0, clickable dulu, luas
+              # terkecil — supaya tidak mengukur node latar/duplikat.
+              for i in range(5):
+                  best = None
+                  for n in nodes(dump()):
+                      if (n['text'] + ' ' + n['desc']).strip() == text and n['area'] > 0:
+                          score = (0 if n['clickable'] else 1, n['area'])
+                          if best is None or score < best[0]: best = (score, n)
+                  if best is not None:
+                      n = best[1]
+                      h = n['y1'] - n['y0']
+                      print(f'HEIGHT {text} h={h} min={min_h} bounds=[{n["x0"]},{n["y0"]}][{n["x1"]},{n["y1"]}]')
+                      if h >= int(min_h):
+                          print(f'HEIGHT_OK {text} {h}>={min_h}')
+                          return True
+                      record(f'HEIGHT_FAIL {text} h={h} < {min_h}')
+                      return False
+                  time.sleep(2)
+              record(f'HEIGHT_FAIL {text} tidak ada di dump')
               return False
           def tutup_numpad():
               # Tutup numpad aplikasi sebelum mengetuk tombol dock.
@@ -559,6 +623,8 @@ jobs:
               elif cmd=='has_vis': has_vis(sys.argv[2])
               elif cmd=='check_field': check_field(sys.argv[2], sys.argv[3])
               elif cmd=='scroll_ke': scroll_ke(sys.argv[2])
+              elif cmd=='no_text': no_text(sys.argv[2])
+              elif cmd=='check_min_height': check_min_height(sys.argv[2], sys.argv[3])
               elif cmd=='shot': shot(sys.argv[2])
               elif cmd=='cells': tap_cells()
               elif cmd=='ensure': ensure_main()
@@ -617,12 +683,6 @@ jobs:
             python3 tap.py reset
             adb install -r app.apk
             adb shell pm grant id.ballerworks.app android.permission.READ_MEDIA_IMAGES || true
-            adb shell mkdir -p /sdcard/Pictures/TestGrid
-            adb push img1.jpg /sdcard/Pictures/TestGrid/img1.jpg
-            adb push img2.jpg /sdcard/Pictures/TestGrid/img2.jpg
-            adb push img3.jpg /sdcard/Pictures/TestGrid/img3.jpg
-            adb shell content call --uri content://media --method scan_volume --arg external_primary || true
-            sleep 8
             adb shell am start -n id.ballerworks.app/.MainActivity
             sleep 12
             # Keadaan layar persis sesudah launch pertama: blank?
@@ -636,6 +696,28 @@ jobs:
             sh logcat.sh
             python3 tap.py ensure || { sh logcat.sh; exit 2; }
             python3 tap.py shot 01-main.png
+            # ===== v4.17 (d): keadaan KOSONG galeri — SEBELUM foto tes
+            # di-push (MediaStore masih kosong, belum ada satu foto pun).
+            # GalleryActivity.loadAlbums() -> albums kosong ->
+            # tampilkanKeadaanGaleri("kosong") = "Belum ada foto" +
+            # tombol "Pilih Folder". "Selesai" tetap ada (doneButton
+            # selalu dirender) sehingga masuk_gridfoto tetap jalan.
+            # Sesudah probe: kembali (keyevent 4 menutup GalleryActivity
+            # ke MainActivity), baru push foto tes + scan, lalu alur
+            # lama jalan lagi dari masuk_gridfoto (GalleryActivity baru
+            # = loadAlbums ulang, tanpa cache lama).
+            python3 tap.py masuk_gridfoto || { sh logcat.sh; exit 2; }
+            python3 tap.py shot 04a-gallery-kosong.png
+            python3 tap.py has_vis "Belum ada foto"
+            adb shell input keyevent 4
+            sleep 2
+            python3 tap.py ensure || { sh logcat.sh; exit 2; }
+            adb shell mkdir -p /sdcard/Pictures/TestGrid
+            adb push img1.jpg /sdcard/Pictures/TestGrid/img1.jpg
+            adb push img2.jpg /sdcard/Pictures/TestGrid/img2.jpg
+            adb push img3.jpg /sdcard/Pictures/TestGrid/img3.jpg
+            adb shell content call --uri content://media --method scan_volume --arg external_primary || true
+            sleep 8
             # Masuk galeri lewat masuk_gridfoto (run #45): urutan lama
             # (buka_gridfoto + has + tap + fallback) rapuh — bunuh GMS
             # mendarat di celah sesudah buka_gridfoto, tiap has/tap
@@ -670,6 +752,12 @@ jobs:
             python3 tap.py shot 09-preview.png
             python3 tap.py has "Kirim WA"
             python3 tap.py has "Hasil Akhir"; python3 tap.py shot 09b-hasil-akhir.png
+            # v4.17 (c): tombol Unduh dihapus (item 9) — teks "Unduh"
+            # TIDAK BOLEH ada di dump layar Hasil Akhir.
+            python3 tap.py no_text "Unduh"
+            # v4.17 (e): tombol utama >= 44px (item 2) — tinggi "Kirim
+            # WA" diukur dari bounds dump (.gf-btn-wa min-height 44px).
+            python3 tap.py check_min_height "Kirim WA" 44
             sleep 2
             # v4.5: tombol Unduh dihapus, langkah Unduh/JPG Berkas dihapus
             sleep 3
@@ -700,7 +788,7 @@ jobs:
             sleep 2
             python3 tap.py shot 12-reopen.png
             python3 tap.py has "Selesai"
-            # ===== v4.16: bukti tema penuh + Rincian Terang =====
+            # ===== v4.17: bukti tema penuh + Rincian Terang =====
             # Perbaikan run #38: tap_exact untuk item panel/pilihan,
             # verifikasi label pad + nilai kolom tiap entry, cek tema
             # lewat piksel, dan keluar dari Pengaturan lewat tombol
@@ -763,6 +851,8 @@ jobs:
             python3 tap.py tap_exact "Pengaturan — buka halaman Pengaturan"
             sleep 2
             python3 tap.py has "Toleransi Flexlink"
+            # v4.17 (b): Tentang menampilkan versi baru.
+            python3 tap.py has "v4.17"
             python3 tap.py tap_exact "Terang"
             sleep 2
             python3 tap.py shot 18-pengaturan-terang.png
@@ -863,19 +953,19 @@ jobs:
         run: |
           git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
           cd evidence-repo
-          git checkout -B evidence/v4.16
+          git checkout -B evidence/v4.17
           cp ../*.png ../*.xml ../*.txt . 2>/dev/null || true
           # m-07 (audit ChatGPT): heredoc TIDAK dikutip (<<EOF, bukan
           # <<'EOF') supaya ${GITHUB_RUN_ID}/${GITHUB_SHA} benar-benar
           # terekspansi — versi dikutip menulis placeholder mentah.
           cat > EVIDENCE.md <<EOF
-          # Bukti emulator BallerWorks v4.16
+          # Bukti emulator BallerWorks v4.17
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
-          - APK: BallerWorks-v4.16.apk (SHA-256 d808e32d90c2cfb10bfd116b05a2fb65ccf9d96615555256650d5df84854acd4)
-          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.16; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT).
+          - APK: BallerWorks-v4.17.apk (SHA-256 e50e161bdd741f95004b10dc80314a5b80c60e62284ad5cdd2cb5225f8bf1fcc)
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.17; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT; 04a-gallery-kosong = keadaan kosong galeri v4.17; 09b = Hasil Akhir tanpa Unduh + tombol Kirim WA >=44px; Tentang v4.17 di Pengaturan Terang; STATIC_OK di log step Download APK = font Sora + tanpa Google Fonts + blob 4096).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
-          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.16 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
-          git push -f origin evidence/v4.16
+          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.17 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
+          git push -f origin evidence/v4.17
