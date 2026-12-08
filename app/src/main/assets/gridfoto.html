@@ -2474,7 +2474,7 @@ function resetFinalZoom(){ finalZoom.scale=1; finalZoom.tx=0; finalZoom.ty=0; fi
 })();
 
 /* Hapus 2026-12-08 (perintah Mas): exportImage + sheet Unduh dihapus — tidak ada lagi jalur simpan/unduh di halaman ini. */
-var exporting=false;
+var exporting=false,lastWAOkAt=0; /* v4.31 jeda anti-ketuk-ganda */
 /* Indikator sibuk Kirim WA v4.19: label tombol + status di bawahnya
    diikat tahap nyata (siapkan -> bangun 4096 -> buka WA), bukan
    timer. Kunci exporting (M-15) tetap pemilik anti-ketuk-ganda;
@@ -2535,6 +2535,7 @@ function setExportBusy(on){
    lampiran manual itu pun lolos HD karena berkasnya 4096. */
 function shareWAPreview(){
  if(exporting)return;
+ if(Date.now()-lastWAOkAt<4000)return; /* v4.31 run #68 M15 */
  if(!state.images.length){ toast("Pilih foto dulu sebelum kirim ke WA."); return; }
  var ext="jpg"; /* m-16: Kirim WA selalu JPEG — lastFmt kini selalu "image/jpeg" (exportImage yang bisa mengubahnya ke PNG sudah dihapus); HD untuk PNG 4096 belum teruji. */
  var lewatBridge=hasAndroidBridge();
@@ -2566,7 +2567,7 @@ function shareWAPreview(){
         dilepas sesudah bridge/share selesai. */
      shareViaBridge(blob,ext).then(function(ok){
       setExportBusy(false);
-      if(ok)waSelesai(); else waReset();
+      if(ok){ lastWAOkAt=Date.now(); waSelesai(); } else waReset();
      },function(){ setExportBusy(false); waReset(); });
      return;
     }
