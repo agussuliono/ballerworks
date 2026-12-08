@@ -401,7 +401,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:36px}
 <!-- ================= LANGKAH 1: PILIH FOTO ================= -->
 <section class="step on" id="step1">
   <header>
-    <button class="icon-btn" id="btnBack1" type="button" style="visibility:hidden" tabindex="-1" aria-hidden="true">
+    <button class="icon-btn" id="btnBack1" type="button" aria-label="Keluar ke Laporan">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
     </button>
     <h1>Pilih Foto</h1>
@@ -779,13 +779,14 @@ function showStep(n){
    menu Tata Letak/Margin/Tepi kini sheet di editor itu sendiri. */
 $("#btnLanjut").addEventListener("click",function(){ if(state.images.length>=1)showStep(3); });
 function exitGridFoto(){ if(window.AndroidBridge&&typeof window.AndroidBridge.clearInitialPhotos==="function"){ try{window.AndroidBridge.clearInitialPhotos();}catch(e){} } location.href="index.html"; }
-$("#btnBack3").addEventListener("click",exitGridFoto);
+$("#btnBack1").addEventListener("click",exitGridFoto); /* v4.24: keluar hanya lewat panah Pilih Foto (perintah Mas) */
+$("#btnBack3").addEventListener("click",function(){ showStep(1); });
 /* Kembali mengedit dari Preview: balik ke Langkah 3 apa adanya — foto dan
    setup tidak disentuh sama sekali oleh perpindahan halaman ini. */
 $("#btnBack4").addEventListener("click",function(){ showStep(3); });
-window.__handleBack=function(){ if(curSheet){ closeSheet(); return true; } if(curStep===4){ showStep(3); return true; } return false; };
+window.__handleBack=function(){ if(curSheet){ closeSheet(); return true; } if(curStep===4){ showStep(3); return true; } if(curStep===3){ showStep(1); return true; } return false; }; /* v4.24: gestur kembali di editor ke Pilih Foto, tidak langsung keluar */
 $("#btnEditAgain").addEventListener("click",function(){ showStep(3); });
-$("#btnExitFinal").addEventListener("click",exitGridFoto);
+$("#btnExitFinal").addEventListener("click",function(){ showStep(1); });
 
 /* Animasi tinggi panel/sheet saat halamannya berganti SELAGI terbuka:
    tanpa ini, tinggi wadah mengikuti isi baru secara SEKETIKA (lompatan
@@ -1827,7 +1828,7 @@ function noteTap(kind,imgIdx,cx,cy){
  var now=Date.now();
  if(lastTap&&lastTap.kind===kind&&lastTap.imgIdx===imgIdx&&(now-lastTap.t)<=TAP_MS&&Math.hypot(cx-lastTap.cx,cy-lastTap.cy)<=TAP_DIST){
   lastTap=null;
-  if(kind==="photo"){ lastFitToggleAt=now; lastFitToggleIdx=imgIdx; animateResetPhoto(state.images[imgIdx]); }
+  if(kind==="photo"){ lastFitToggleAt=now; lastFitToggleIdx=imgIdx; animateResetPhoto(state.images[imgIdx]); toast(state.images[imgIdx].fit==="cover"?"Penuh":"Pas"); }
   else { animateTitleReset(); }
   invalidateSave(); draw();
   return;
@@ -1904,7 +1905,7 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
  titleSel=false;
  var idx=cellAt(pt); if(idx<0)return;
  var c=cellsNow[idx];
- if(c.imgIdx<0||!state.images[c.imgIdx]){ if(curStep===3)showStep(1); return; }
+ if(c.imgIdx<0||!state.images[c.imgIdx]){ return; } /* v4.24: ketuk sel kosong tidak berpindah halaman */
  state.selected=c.imgIdx;
  /* v4.22 (laporan HP Mas: double touch tidak berubah): ketuk dua kali
     dideteksi pada pointerdown kedua (<=400 ms, foto sama, jarak <=70px),
@@ -1912,10 +1913,11 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
     geseran jari >10px/tertahan. Toggle langsung, drag ketukan kedua
     tidak dibuat. */
  var _nowTap=Date.now();
- if(lastDownTap&&lastDownTap.imgIdx===c.imgIdx&&(_nowTap-lastDownTap.t)<=400&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=70){
+ if(lastDownTap&&lastDownTap.imgIdx===c.imgIdx&&(_nowTap-lastDownTap.t)<=600&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=90){
   lastDownTap=null; lastTap=null;
   lastFitToggleAt=_nowTap; lastFitToggleIdx=c.imgIdx;
   animateResetPhoto(state.images[c.imgIdx]);
+  toast(state.images[c.imgIdx].fit==="cover"?"Penuh":"Pas");
   invalidateSave(); draw(); return;
  }
  lastDownTap={imgIdx:c.imgIdx,t:_nowTap,cx:e.clientX,cy:e.clientY};
@@ -2043,7 +2045,8 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
     deteksi ketuk dua kali. Foto hanya bila drag foto yang berakhir; teks
     hanya bila tDrag berakhir tanpa teks benar-benar bergeser. */
  if(!cancelled&&pointers.size===0){
-  if(tDrag&&!tDrag.reanchor&&Math.abs(state.title.tx*state.outW-tDrag.cx0)<1&&Math.abs(state.title.ty*state.outH-tDrag.cy0)<1)noteTitleTap(e.clientX,e.clientY);
+  if(drag&&!drag.active&&!drag.holdReady&&!drag.reanchor&&Date.now()-lastFitToggleAt>600)noteTap("photo",drag.imgIdx,e.clientX,e.clientY);
+  else if(tDrag&&!tDrag.reanchor&&Math.abs(state.title.tx*state.outW-tDrag.cx0)<1&&Math.abs(state.title.ty*state.outH-tDrag.cy0)<1)noteTitleTap(e.clientX,e.clientY);
  }
  /* Gestur 2 jari yang berakhir menyisakan 1 jari: jari sisa TIDAK melanjutkan
     seret — drag & tDrag dibersihkan, sentuhan berikutnya mulai bersih. */
@@ -2097,7 +2100,7 @@ function warmExport(){
 function scheduleWarm(){
  if(curStep!==3)return;
  clearTimeout(warmTimer);
- warmTimer=setTimeout(warmExport,2500);
+ warmTimer=setTimeout(function(){ warmExport(); if(typeof warm4096==="function")warm4096(); },2500); /* v4.24: 4096 mulai dibangun sejak editor sesudah edit berhenti */
 }
 /* Kebutuhan piksel sumber untuk satu sel ekspor: sumber digambar pada
    ukuran logis img.w×img.h dikali skala gambar (cover/contain × zoom),
@@ -2195,7 +2198,7 @@ function buildExportBlob(type,px){
  });
  return chain.then(function(){
   drawCollage(octx,{guides:false,titleOnly:true,getSrc:function(img){ return img.work; }});
-  return new Promise(function(res){ off.toBlob(res,type,px?0.92:0.98); });
+  return new Promise(function(res){ off.toBlob(res,type,px?0.90:0.98); }); /* v4.24: JPEG 4096 kualitas 0.90, encode lebih cepat & berkas lebih kecil, HD tetap */
  }).then(function(blob){
   return blob;
  },function(err){

@@ -252,9 +252,12 @@ function renderNumpad(h) {
       ("grup" in pad && sumberStr.endsWith("+") ? " — ketik angka lanjutannya atau hapus tanda +." : "") + "</p>";
   }
   html += '<div class="mt-2 grid grid-cols-4 gap-1.5">';
-  var tombol = ["1", "2", "3", "+", "4", "5", "6", "hapus", "7", "8", "9", "kiri", "", "0", "", "kanan"];
+  /* v4.24 (Mas): hapus di atas, + di bawahnya; entry tanpa + hapus tetap di atas. */
+  var tombol = "kolom" in pad
+    ? ["1", "2", "3", "hapus", "4", "5", "6", "", "7", "8", "9", "kiri", "", "0", "", "kanan"]
+    : ["1", "2", "3", "hapus", "4", "5", "6", "+", "7", "8", "9", "kiri", "", "0", "", "kanan"];
   tombol.forEach(function (t, idx) {
-    if (t === "" || (t === "+" && "kolom" in pad)) {
+    if (t === "") {
       html += '<div aria-hidden="true"></div>';
       return;
     }
