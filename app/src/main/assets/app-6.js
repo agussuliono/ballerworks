@@ -216,7 +216,10 @@ function renderLokalPad() {
   } else if (errEl) {
     errEl.parentNode.removeChild(errEl);
   }
-  simpanDraft();
+  /* v4.22: simpan draft di-debounce 400 ms pada jalur ketukan —
+     tulis localStorage per digit ikut menahan frame di HP. */
+  if (window._draftTimerPad) clearTimeout(window._draftTimerPad);
+  window._draftTimerPad = setTimeout(function () { window._draftTimerPad = null; simpanDraft(); }, 400);
   pasUkuranEkspresi();
   pasLebarKolom();
   posisikanKolomPad();

@@ -436,8 +436,8 @@ input[type="number"] {
    jadi tidak ada lompatan walau DOM dibangun ulang tiap ketukan.
    prefers-reduced-motion mematikan transisinya: lebar langsung
    pindah ke target tanpa gerak. */
-.grid-angka-anim { transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1); }
-input.anim-font-ekspresi { transition: font-size 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+.grid-angka-anim { transition: grid-template-columns 280ms cubic-bezier(0.22, 1, 0.36, 1); } /* v4.22: 600ms terasa delay saat mengetik cepat (laporan Mas) */
+input.anim-font-ekspresi { transition: font-size 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* Kolom label baris ("Sisa Awal" / "Total Hasil") lebarnya
    sekarang TETAP 78px — tidak menyempit lagi (klarifikasi Mas
    2026-12-04: batas geser adalah tepi kiri kolom Palet Total

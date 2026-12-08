@@ -1820,7 +1820,7 @@ $$(".bgColor").forEach(function(el){ el.addEventListener("input",function(){ sta
    ketuk dua kali pada teks mengembalikan teks ke posisi awalnya.
    Kanvas memakai touch-action:none (CSS) + preventDefault saat gestur aktif,
    jadi halaman tidak ikut scroll selama gestur di kanvas. */
-var pointers=new Map(), drag=null, gesture=null, tDrag=null, lastTap=null, lastDown=null;
+var pointers=new Map(), drag=null, gesture=null, tDrag=null, lastTap=null, lastDown=null, lastDownTap=null;
 var DRAG_THRESHOLD=10; /* px layar sebelum sentuhan dianggap seret, bukan ketuk */
 var TAP_MS=600, TAP_DIST=90; /* jendela & jarak layar ketuk dua kali */
 function noteTap(kind,imgIdx,cx,cy){
@@ -1906,6 +1906,19 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
  var c=cellsNow[idx];
  if(c.imgIdx<0||!state.images[c.imgIdx]){ if(curStep===3)showStep(1); return; }
  state.selected=c.imgIdx;
+ /* v4.22 (laporan HP Mas: double touch tidak berubah): ketuk dua kali
+    dideteksi pada pointerdown kedua (<=400 ms, foto sama, jarak <=70px),
+    bukan menunggu ketuk bersih di pointerup yang gampang gagal oleh
+    geseran jari >10px/tertahan. Toggle langsung, drag ketukan kedua
+    tidak dibuat. */
+ var _nowTap=Date.now();
+ if(lastDownTap&&lastDownTap.imgIdx===c.imgIdx&&(_nowTap-lastDownTap.t)<=400&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=70){
+  lastDownTap=null; lastTap=null;
+  lastFitToggleAt=_nowTap; lastFitToggleIdx=c.imgIdx;
+  animateResetPhoto(state.images[c.imgIdx]);
+  invalidateSave(); draw(); return;
+ }
+ lastDownTap={imgIdx:c.imgIdx,t:_nowTap,cx:e.clientX,cy:e.clientY};
  var _img=state.images[c.imgIdx];
  drag={imgIdx:c.imgIdx,cellIdx:idx,startCx:e.clientX,startCy:e.clientY,active:false,dropCell:-1,curX:pt.x,curY:pt.y,startX:pt.x,startY:pt.y,ox0:_img.ox,oy0:_img.oy,holdReady:false,holdTimer:null};
  drag.holdTimer=setTimeout(function(){
@@ -2030,8 +2043,7 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
     deteksi ketuk dua kali. Foto hanya bila drag foto yang berakhir; teks
     hanya bila tDrag berakhir tanpa teks benar-benar bergeser. */
  if(!cancelled&&pointers.size===0){
-  if(drag&&!drag.active&&!drag.holdReady&&!drag.reanchor)noteTap("photo",drag.imgIdx,e.clientX,e.clientY);
-  else if(tDrag&&!tDrag.reanchor&&Math.abs(state.title.tx*state.outW-tDrag.cx0)<1&&Math.abs(state.title.ty*state.outH-tDrag.cy0)<1)noteTitleTap(e.clientX,e.clientY);
+  if(tDrag&&!tDrag.reanchor&&Math.abs(state.title.tx*state.outW-tDrag.cx0)<1&&Math.abs(state.title.ty*state.outH-tDrag.cy0)<1)noteTitleTap(e.clientX,e.clientY);
  }
  /* Gestur 2 jari yang berakhir menyisakan 1 jari: jari sisa TIDAK melanjutkan
     seret — drag & tDrag dibersihkan, sentuhan berikutnya mulai bersih. */
@@ -2342,10 +2354,27 @@ function buildPreviewBlob(){
  drawCollage(octx,{guides:false,getSrc:function(img){ return img.work; }});
  return new Promise(function(res){ off.toBlob(res,"image/jpeg",0.92); });
 }
+/* v4.22: gambar WA 4096 dibangun DI LATAR begitu masuk Hasil Akhir
+   (permintaan Mas: membangun foto lebih cepat) dan dipakai ulang oleh
+   Kirim WA bila tanda keadaan masih sama; bila berubah/berjalan,
+   Kirim WA menunggu janji yang sama atau membangun segar. */
+var wa4096={sig:"",blob:null,promise:null};
+function warm4096(){
+ if(!state.images.length)return;
+ var sig=stateSig();
+ if(wa4096.blob&&wa4096.sig===sig)return;
+ if(wa4096.promise&&wa4096.sig===sig)return;
+ wa4096.sig=sig; wa4096.blob=null;
+ wa4096.promise=buildExportBlob("image/jpeg",4096).then(function(blob){
+  if(stateSig()===sig&&blob&&blob.size>0)wa4096.blob=blob;
+  wa4096.promise=null; return wa4096.blob;
+ },function(){ wa4096.promise=null; return null; });
+}
 function goPreview(){
  if(exporting)return;
  if(!state.images.length){ toast("Pilih foto dulu sebelum menyimpan."); return; }
  getarGF(18);
+ if(window.requestIdleCallback)requestIdleCallback(function(){ warm4096(); },{timeout:600}); else setTimeout(warm4096,60);
  if(waCache.blob&&waCache.sig===stateSig()){ setFinalImage(waCache.blob); showStep(4); return; }
  var snap=snapshotPreview(); showStep(4);
  if(window.requestIdleCallback)requestIdleCallback(function(){ warmExport(); },{timeout:800}); else setTimeout(function(){ warmExport(); },80);
@@ -2383,7 +2412,7 @@ var exporting=false;
    setExportBusy hanya mengunci/menonaktifkan tombol. */
 var waStatusTimer=null;
 function waEl(){ return {btn:$("#btnWAPreview"),status:$("#waStatus")}; }
-function waTahap(label,status){
+function waTahap(label){
  var e=waEl(); if(!e.btn)return;
  if(waStatusTimer){ clearTimeout(waStatusTimer); waStatusTimer=null; }
  e.btn.classList.add("busy");
@@ -2391,7 +2420,7 @@ function waTahap(label,status){
  if(ikon)ikon.hidden=true;
  if(spin)spin.hidden=false;
  if(lab)lab.textContent=label;
- if(e.status){ e.status.textContent=status; e.status.classList.add("show"); e.status.classList.remove("done"); }
+ if(e.status){ e.status.textContent=""; e.status.classList.remove("show"); e.status.classList.remove("done"); }
 }
 function waReset(){
  var e=waEl(); if(!e.btn)return;
@@ -2444,15 +2473,22 @@ function shareWAPreview(){
   ? "Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."
   : "Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi.";
  setExportBusy(true);
- waTahap("Menyiapkan…","Mengumpulkan foto…");
+ waTahap("Menyiapkan…");
  /* Dua frame supaya label tahap sempat terlukis sebelum kanvas 4096
-    yang berat dibangun; label tahap diikat pekerjaan nyata sesudahnya. */
+    yang berat dibangun; label tahap diikat pekerjaan nyata sesudahnya.
+    v4.22: pakai gambar 4096 yang sudah dibangun di latar (warm4096)
+    bila tanda keadaan sama; keterangan di bawah tombol dihapus atas
+    perintah Mas. */
  requestAnimationFrame(function(){
-  waTahap("Membangun foto…","Membangun gambar 4096 × 4096…");
+  waTahap("Membangun foto…");
   requestAnimationFrame(function(){
-   buildExportBlob("image/jpeg",4096).then(function(blob){
+   var _sigWA=stateSig();
+   var _janji4096=(wa4096.blob&&wa4096.sig===_sigWA)?Promise.resolve(wa4096.blob)
+    :(wa4096.promise&&wa4096.sig===_sigWA)?wa4096.promise
+    :buildExportBlob("image/jpeg",4096);
+   _janji4096.then(function(blob){
     if(!blob||!(blob.size>0)){ setExportBusy(false); waReset(); toast(pesanGagal); return; }
-    waTahap("Membuka WA…","Membuka WhatsApp…");
+    waTahap("Membuka WA…");
     if(lewatBridge){
      /* M-15: kunci sibuk (exporting) DITAHAN sampai shareViaBridge selesai
         (konversi base64 + panggil bridge / fallback) — bila dilepas sebelum

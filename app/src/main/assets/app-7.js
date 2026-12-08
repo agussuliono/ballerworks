@@ -562,7 +562,12 @@ document.addEventListener("pointerdown", function (e) {
      (detail 0, tanpa pointerdown) tetap bekerja. Panel numpad
      tidak dibangun ulang renderLokalPad, kelas ditekan bertahan. */
   if (b.getAttribute("data-aksi") === "pad-tekan") {
-    tekanPad(b.getAttribute("data-tombol"));
+    /* v4.22 (laporan Mas: numpad masih terasa delay): efek ditekan
+       dilukis dulu satu frame, baru angka + render panel jalan —
+       render lokal per digit tidak lagi menahan lukisan tombolnya.
+       Urutan ketukan cepat tetap terjaga (rAF berurutan). */
+    var _tombolPad = b.getAttribute("data-tombol");
+    requestAnimationFrame(function () { tekanPad(_tombolPad); });
   }
 }, { passive: true });
 document.addEventListener("pointerup", function (e) {
