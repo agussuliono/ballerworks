@@ -267,7 +267,7 @@ function validasiHitunganSimpan(norm) {
   var sisa = [norm.sisaPallet, norm.sisaDus, norm.sisaBall, norm.sisaPress];
   var total = [norm.totalPallet, norm.totalDus, norm.totalBall, norm.totalPress];
   var lpm3 = hitungLpm3(sisa, total);
-  if (lpm3.g < 0) throw new Error("Counter turunan (g) negatif (" + lpm3.g + ") — angka Sisa Awal dan Total Hasil tidak konsisten. Periksa lagi Dus dan Pallet-nya.");
+  if (lpm3.g < 0) throw new Error("Cek lagi: Case Sisa Awal atau Palet Total Hasil ada yang salah ketik.");
   if (toPress(total) - toPress(sisa) < 0) throw new Error("Total Hasil lebih kecil dari Sisa Awal — periksa lagi angkanya.");
 }
 function kunciLaporan(a) {

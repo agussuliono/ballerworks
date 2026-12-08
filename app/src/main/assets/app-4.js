@@ -198,7 +198,7 @@ function renderRincian(h) {
      sinkron selalu benar secara aljabar, jadi peringatan itu tidak
      pernah tampil. */
   if (h.selisihDusG !== null && h.selisihDusG !== 0) {
-    html += '<p class="mt-2 text-sm font-semibold text-[var(--warn)]">Counter g asli dan g hitungan berbeda ' + fmt(h.selisihDusG) + " Dus. Periksa Sisa Akhir Dus. g asli tidak diubah.</p>";
+    html += '<p class="mt-2 text-sm font-semibold text-[var(--warn)]">Cek lagi: Case akhir ada yang salah ketik (beda ' + fmt(h.selisihDusG) + " Case).</p>";
   }
   html += "</section></div></div></div></div>";
   return html;

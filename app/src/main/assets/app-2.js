@@ -1117,7 +1117,7 @@ function hitungForm() {
           : S.akhirPekan && (ballAktualKolom.galat || pressAktualKolom.galat)
             ? "Bal/Pres Aktual tidak valid: " + (ballAktualKolom.galat || pressAktualKolom.galat) + ". Betulkan angkanya."
             : lpm3.g < 0
-              ? "Counter g negatif (" + fmt(lpm3.g) + "). Periksa lagi Dus Sisa Awal dan Palet Total Hasil."
+              ? "Cek lagi: Case Sisa Awal atau Palet Total Hasil ada yang salah ketik."
               : "Total Hasil lebih kecil dari Sisa Awal. Periksa lagi angkanya.";
   return {
     sisaKolom: sisaKolom, totalKolom: totalKolom, totalEfektif: totalEfektif,

@@ -555,8 +555,7 @@ function renderPanelEntry(h) {
     padAktif: S.pad !== null && "grup" in S.pad && S.pad.grup === "total" ? S.pad.i : null,
   });
   if (h.caseBedaOtomatis) {
-    html += '<p role="alert" class="mt-1.5 text-xs font-semibold text-[var(--warn)]">Case terisi ' + fmt(h.caseNilaiKolom.nilai || 0) +
-      " — dari Counter Printing seharusnya " + fmt(h.caseOtomatis || 0) + ". Biarkan hanya bila hitungan fisik memang beda.</p>";
+    html += '<p role="alert" class="mt-1.5 text-xs font-semibold text-[var(--warn)]">Cek lagi: Case atau Counter Printing ada yang salah ketik.</p>'; /* v4.32 kata Mas */
   }
   /* Area counter di dalam panel entry yang sama (cermin App.tsx).
      Counter Flexlink tampil berformat ribuan (30.560) selama tidak sedang
