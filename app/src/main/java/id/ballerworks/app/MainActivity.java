@@ -44,15 +44,18 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private static final int REQ_FILE = 1001;
     private static final int REQ_INITIAL = 1002;
-    private final ArrayList<Uri> initialPhotos = new ArrayList<>();
-    private final Map<Integer, byte[]> workCache = new HashMap<>();
-    private final Map<Integer, int[]> workDims = new HashMap<>();
+    private final java.util.List<Uri> initialPhotos = Collections.synchronizedList(new ArrayList<Uri>()); /* v4.23 bug hunt: aman thread intercept */
+    private final Map<Integer, byte[]> workCache = new ConcurrentHashMap<>();
+    private final Map<Integer, int[]> workDims = new ConcurrentHashMap<>();
     private final ArrayList<String> initialNames = new ArrayList<>();
     private final ArrayList<String> initialMimes = new ArrayList<>();
     private final ExecutorService copyExecutor = Executors.newSingleThreadExecutor();
@@ -370,10 +373,16 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        private final AtomicBoolean galleryOpening = new AtomicBoolean(false);
         @JavascriptInterface public void openGallery() {
+            if (!galleryOpening.compareAndSet(false, true)) return; /* v4.23: anti ketuk ganda */
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    startActivityForResult(new Intent(MainActivity.this, GalleryActivity.class), REQ_INITIAL);
+                    try {
+                        startActivityForResult(new Intent(MainActivity.this, GalleryActivity.class), REQ_INITIAL);
+                    } finally {
+                        galleryOpening.set(false);
+                    }
                 }
             });
         }

@@ -659,15 +659,28 @@ public class GalleryActivity extends Activity {
         if (dockCount != null) dockCount.setText(count + " foto");
     }
 
-    private void ensurePermission() {
+    private boolean izinGaleriDiberikan() {
+        if (Build.VERSION.SDK_INT >= 34
+                && checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED) {
+            return true; /* v4.23 bug hunt: izin foto terbatas Android 14 diterima */
+        }
         String permission = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE;
-        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) loadAlbums();
-        else requestPermissions(new String[]{permission}, REQ_PERMISSION);
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void ensurePermission() {
+        if (izinGaleriDiberikan()) { loadAlbums(); return; }
+        if (Build.VERSION.SDK_INT >= 34) {
+            requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}, REQ_PERMISSION);
+        } else {
+            String permission = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE;
+            requestPermissions(new String[]{permission}, REQ_PERMISSION);
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_PERMISSION && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) loadAlbums();
+        if (requestCode == REQ_PERMISSION && izinGaleriDiberikan()) loadAlbums();
         else {
             Toast.makeText(this, "Izin galeri diperlukan", Toast.LENGTH_SHORT).show();
             setResult(RESULT_CANCELED);
@@ -828,6 +841,7 @@ public class GalleryActivity extends Activity {
                 closeSortPanel();
                 return;
             }
+            if (position < 0 || position >= photos.size()) return;
             Uri uri = photos.get(position);
             if (selected.contains(uri)) selected.remove(uri);
             else {
@@ -1098,10 +1112,10 @@ public class GalleryActivity extends Activity {
             TextView badge;
         }
         @Override public int getCount() { return photos.size(); }
-        @Override public Object getItem(int position) { return photos.get(position); }
+        @Override public Object getItem(int position) { return (position >= 0 && position < photos.size()) ? photos.get(position) : null; }
         @Override public long getItemId(int position) { return position; }
         @Override public View getView(int position, View convertView, ViewGroup parent) {
-            Uri uri = photos.get(position);
+            Uri uri = (position >= 0 && position < photos.size()) ? photos.get(position) : null;
             Holder holder;
             if (convertView == null) {
                 holder = new Holder();
