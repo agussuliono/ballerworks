@@ -35,6 +35,8 @@ import android.widget.Toast;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.view.View;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -211,10 +213,21 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        /* M-08: TIDAK ADA GestureDetector.onDoubleTap di sini — ketuk dua
-           kali untuk ganti Penuh/Pas layar hanya lewat deteksi JS
-           (noteTap di gridfoto.html). Jalur native + JS dulu memicu dua
-           toggle sekaligus sehingga fit kembali ke semula. */
+        /* v4.35: GestureDetector.onDoubleTap DIKEMBALIKAN — jalur ini yang
+           terbukti jalan di HP Mas (versi kemarin malam); deteksi JS saja
+           tidak pernah terbukti. Penjaga bersama di JS (lastFitToggleAt)
+           mencegah toggle dobel dari jalur JS. Koordinat CSS = px / density. */
+        final float dens = getResources().getDisplayMetrics().density;
+        final GestureDetector tapDetector = new GestureDetector(this,
+            new GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDoubleTap(MotionEvent e) {
+                    float x = e.getX() / dens, y = e.getY() / dens;
+                    webView.evaluateJavascript(
+                        "window.__toggleFitAt && window.__toggleFitAt(" + x + "," + y + ")", null);
+                    return true;
+                }
+            });
+        webView.setOnTouchListener((v, e) -> { tapDetector.onTouchEvent(e); return false; });
         try {
             File sharedDir = new File(getCacheDir(), "shared");
             File[] sharedOld = sharedDir.listFiles();
