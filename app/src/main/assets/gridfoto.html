@@ -2100,7 +2100,7 @@ function warmExport(){
 function scheduleWarm(){
  if(curStep!==3)return;
  clearTimeout(warmTimer);
- warmTimer=setTimeout(function(){ warmExport(); if(typeof warm4096==="function")warm4096(); },2500); /* v4.24: 4096 mulai dibangun sejak editor sesudah edit berhenti */
+ warmTimer=setTimeout(warmExport,2500); /* v4.25: warm4096 editor dicabut atas perintah Mas; mulai di Hasil Akhir */
 }
 /* Kebutuhan piksel sumber untuk satu sel ekspor: sumber digambar pada
    ukuran logis img.w×img.h dikali skala gambar (cover/contain × zoom),

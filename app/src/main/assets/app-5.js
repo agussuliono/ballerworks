@@ -84,7 +84,7 @@ function isiPengaturan() {
   html += barisPengaturan("Toleransi Flexlink", tol);
   /* (Baris Pasang Aplikasi dihapus 2026-12-07 atas perintah Mas.) */
   /* Tentang */
-  html += barisPengaturan("Tentang", '<p class="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">BallerWorks \u2014 laporan produksi Baller &amp; Stamp. Versi aplikasi v4.24.</p>');
+  html += barisPengaturan("Tentang", '<p class="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">BallerWorks \u2014 laporan produksi Baller &amp; Stamp. Versi aplikasi v4.25.</p>');
   return html;
 }
 var IKON_TUTUP_LACI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
