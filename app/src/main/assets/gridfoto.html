@@ -259,6 +259,18 @@ canvas#board:active{cursor:grabbing}
 .m-g9{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
 .m-2x5{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr)}.m-5x2{grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr}
 .m-334{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr 1fr}.m-334 i:nth-child(-n+3){grid-column:span 2}.m-334 i:nth-child(n+4):nth-child(-n+6){grid-column:span 2}.m-334 i:nth-child(n+7){grid-column:span 1.5}
+.m-hero2l{grid-template-columns:1.5fr 1fr}.m-hero2t{grid-template-rows:1.5fr 1fr}.m-r3{grid-template-rows:repeat(3,1fr)}
+.m-hero4l{grid-template-columns:1.6fr 1fr;grid-template-rows:repeat(3,1fr)}.m-hero4l i:first-child{grid-row:1/4}
+.m-hero4t{grid-template-columns:repeat(3,1fr);grid-template-rows:1.6fr 1fr}.m-hero4t i:first-child{grid-column:1/4}
+.m-121{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr}.m-121 i:first-child{grid-column:1/3}.m-121 i:last-child{grid-column:1/3}
+.m-hero5t{grid-template-columns:repeat(4,1fr);grid-template-rows:1.4fr 1fr}.m-hero5t i:first-child{grid-column:1/5}
+.m-hero6l{grid-template-columns:1.4fr 1fr;grid-template-rows:repeat(5,1fr)}.m-hero6l i:first-child{grid-row:1/6}
+.m-123{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr)}.m-123 i:first-child{grid-column:span 6}.m-123 i:nth-child(2),.m-123 i:nth-child(3){grid-column:span 3}.m-123 i:nth-child(n+4){grid-column:span 2}
+.m-223{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr)}.m-223 i:nth-child(-n+4){grid-column:span 3}.m-223 i:nth-child(n+5){grid-column:span 2}
+.m-hero7t{grid-template-columns:repeat(3,1fr);grid-template-rows:1.3fr 1fr 1fr}.m-hero7t i:first-child{grid-column:1/4}
+.m-234{grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(3,1fr)}.m-234 i:nth-child(-n+2){grid-column:span 6}.m-234 i:nth-child(n+3):nth-child(-n+5){grid-column:span 4}.m-234 i:nth-child(n+6){grid-column:span 3}
+.m-hero9t{grid-template-columns:repeat(4,1fr);grid-template-rows:1.2fr 1fr 1fr}.m-hero9t i:first-child{grid-column:1/5}
+.m-hero10{grid-template-columns:1.2fr 1fr 1fr 1fr;grid-template-rows:repeat(3,1fr)}.m-hero10 i:first-child{grid-row:1/4}
 .m-ref8{grid-template-columns:3fr 4fr 3fr;grid-template-rows:repeat(6,1fr)}
 .m-ref8 i:nth-child(1){grid-column:1;grid-row:1/3}.m-ref8 i:nth-child(2){grid-column:2;grid-row:1/4}.m-ref8 i:nth-child(3){grid-column:3;grid-row:1/3}
 .m-ref8 i:nth-child(4){grid-column:1;grid-row:3/5}.m-ref8 i:nth-child(5){grid-column:3;grid-row:3/5}
@@ -684,15 +696,15 @@ var curStep=1;
 var LAYOUTS=[
  {k:"ref8",n:"Acuan 8 Foto",s:8,m:"m-ref8"},
  {k:"single",n:"1 Foto",s:1,m:"m-single"},
- {k:"cols2",n:"2 Samping",s:2,m:"m-c2"},{k:"rows2",n:"2 Tumpuk",s:2,m:"m-r2"},
- {k:"cols3",n:"3 Samping",s:3,m:"m-c3"},{k:"hero-left",n:"Besar+2",s:3,m:"m-herol"},{k:"hero-top",n:"Besar Atas",s:3,m:"m-herot"},{k:"hero-center",n:"Besar Tengah",s:3,m:"m-heroc"},
- {k:"grid4",n:"Grid 2×2",s:4,m:"m-g4"},
- {k:"five32",n:"3-2",s:5,m:"m-g6"},{k:"five14",n:"Besar+4",s:5,m:"m-herol"},
- {k:"grid6",n:"Grid 3×2",s:6,m:"m-g6"},{k:"grid6b",n:"Grid 2×3",s:6,m:"m-g4"},
- {k:"seven34",n:"3-4",s:7,m:"m-g6"},{k:"seven16",n:"Besar+6",s:7,m:"m-herol"},
+ {k:"cols2",n:"2 Samping",s:2,m:"m-c2"},{k:"rows2",n:"2 Tumpuk",s:2,m:"m-r2"},{k:"hero2l",n:"Besar+1",s:2,m:"m-hero2l"},{k:"hero2t",n:"Besar Atas+1",s:2,m:"m-hero2t"},
+ {k:"cols3",n:"3 Samping",s:3,m:"m-c3"},{k:"rows3",n:"3 Tumpuk",s:3,m:"m-r3"},{k:"hero-left",n:"Besar+2",s:3,m:"m-herol"},{k:"hero-top",n:"Besar Atas",s:3,m:"m-herot"},{k:"hero-center",n:"Besar Tengah",s:3,m:"m-heroc"},
+ {k:"grid4",n:"Grid 2×2",s:4,m:"m-g4"},{k:"hero4l",n:"Besar+3",s:4,m:"m-hero4l"},{k:"hero4t",n:"Besar Atas+3",s:4,m:"m-hero4t"},{k:"rows121",n:"1-2-1",s:4,m:"m-121"},
+ {k:"five32",n:"3-2",s:5,m:"m-g6"},{k:"five23",n:"2-3",s:5,m:"m-g6"},{k:"five14",n:"Besar+4",s:5,m:"m-herol"},{k:"hero5t",n:"Besar Atas+4",s:5,m:"m-hero5t"},
+ {k:"grid6",n:"Grid 3×2",s:6,m:"m-g6"},{k:"grid6b",n:"Grid 2×3",s:6,m:"m-g4"},{k:"hero6l",n:"Besar+5",s:6,m:"m-hero6l"},{k:"six123",n:"1-2-3",s:6,m:"m-123"},
+ {k:"seven34",n:"3-4",s:7,m:"m-g6"},{k:"seven223",n:"2-2-3",s:7,m:"m-223"},{k:"seven16",n:"Besar+6",s:7,m:"m-herol"},{k:"hero7t",n:"Besar Atas+6",s:7,m:"m-hero7t"},
  {k:"grid8-2x4",n:"8 · 2×4",s:8,m:"m-2x4"},{k:"grid8-4x2",n:"8 · 4×2",s:8,m:"m-4x2"},{k:"eight332",n:"8 · 3-3-2",s:8,m:"m-332"},{k:"hero8",n:"8 · Besar+7",s:8,m:"m-hero8"},
- {k:"grid9",n:"9 · 3×3",s:9,m:"m-g9"},{k:"nine18",n:"9 · Besar+8",s:9,m:"m-hero8"},
- {k:"grid10-2x5",n:"10 · 2×5",s:10,m:"m-2x5"},{k:"grid10-5x2",n:"10 · 5×2",s:10,m:"m-5x2"},{k:"ten334",n:"10 · 3-3-4",s:10,m:"m-334"},
+ {k:"grid9",n:"9 · 3×3",s:9,m:"m-g9"},{k:"nine234",n:"9 · 2-3-4",s:9,m:"m-234"},{k:"nine18",n:"9 · Besar+8",s:9,m:"m-hero8"},{k:"hero9t",n:"9 · Besar Atas+8",s:9,m:"m-hero9t"},
+ {k:"grid10-2x5",n:"10 · 2×5",s:10,m:"m-2x5"},{k:"grid10-5x2",n:"10 · 5×2",s:10,m:"m-5x2"},{k:"ten334",n:"10 · 3-3-4",s:10,m:"m-334"},{k:"ten19",n:"10 · Besar+9",s:10,m:"m-hero10"},
  {k:"custom",n:"Kustom",s:0,m:"m-g4"}
 ];
 function layoutSlots(k){ if(k==="custom")return state.gridCols*state.gridRows; for(var i=0;i<LAYOUTS.length;i++)if(LAYOUTS[i].k===k)return LAYOUTS[i].s; return 1; }
@@ -898,6 +910,18 @@ function computeCells(){
   case "grid8-2x4":grid(2,4);break; case "grid8-4x2":grid(4,2);break; case "grid9":grid(3,3);break;
   case "grid10-2x5":grid(2,5);break; case "grid10-5x2":grid(5,2);break;
   case "five32":rowsOf([3,2]);break; case "seven34":rowsOf([3,4]);break;
+  case "rows3":grid(1,3);break; case "rows121":rowsOf([1,2,1]);break;
+  case "five23":rowsOf([2,3]);break; case "six123":rowsOf([1,2,3]);break;
+  case "seven223":rowsOf([2,2,3]);break; case "nine234":rowsOf([2,3,4]);break;
+  case "hero2l":{var a2=(iw-g)*0.58;cell(ix,iy,a2,ih);cell(ix+a2+g,iy,iw-g-a2,ih);break}
+  case "hero2t":{var b2=(ih-g)*0.58;cell(ix,iy,iw,b2);cell(ix,iy+b2+g,iw,ih-g-b2);break}
+  case "hero4l":{var a4=(iw-g)*0.58,r4=iw-g-a4,h4=(ih-2*g)/3;cell(ix,iy,a4,ih);for(var i4=0;i4<3;i4++)cell(ix+a4+g,iy+i4*(h4+g),r4,h4);break}
+  case "hero4t":{var b4=(ih-g)*0.58,w4=(iw-2*g)/3;cell(ix,iy,iw,b4);for(var j4=0;j4<3;j4++)cell(ix+j4*(w4+g),iy+b4+g,w4,ih-g-b4);break}
+  case "hero5t":{var b5=(ih-g)*0.52,w5=(iw-3*g)/4;cell(ix,iy,iw,b5);for(var j5=0;j5<4;j5++)cell(ix+j5*(w5+g),iy+b5+g,w5,ih-g-b5);break}
+  case "hero6l":{var a6=(iw-g)*0.55,r6=iw-g-a6,h6=(ih-4*g)/5;cell(ix,iy,a6,ih);for(var i6=0;i6<5;i6++)cell(ix+a6+g,iy+i6*(h6+g),r6,h6);break}
+  case "hero7t":{var b7=(ih-g)*0.5,w7=(iw-2*g)/3,h7=(ih-g-b7-g)/2;cell(ix,iy,iw,b7);for(var r7=0;r7<2;r7++)for(var c7=0;c7<3;c7++)cell(ix+c7*(w7+g),iy+b7+g+r7*(h7+g),w7,h7);break}
+  case "hero9t":{var b9=(ih-g)*0.46,w9=(iw-3*g)/4,h9=(ih-g-b9-g)/2;cell(ix,iy,iw,b9);for(var r9=0;r9<2;r9++)for(var c9=0;c9<4;c9++)cell(ix+c9*(w9+g),iy+b9+g+r9*(h9+g),w9,h9);break}
+  case "ten19":{var a10=(iw-g)*0.46,r10=iw-g-a10,w10=(r10-2*g)/3,h10=(ih-2*g)/3;cell(ix,iy,a10,ih);for(var rA=0;rA<3;rA++)for(var cA=0;cA<3;cA++)cell(ix+a10+g+cA*(w10+g),iy+rA*(h10+g),w10,h10);break}
   case "eight332":rowsOf([3,3,2]);break; case "ten334":rowsOf([3,3,4]);break;
   case "custom":grid(state.gridCols,state.gridRows);break;
   case "ref8":{
