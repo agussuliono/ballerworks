@@ -7,9 +7,17 @@ pra-build v4.18 sebelumnya NO-GO karena source tidak tersedia di repo.
 
 ## Status versi
 
-- Manifest masih `versionCode 42 / versionName 4.17` — akan di-bump ke
-  `43 / 4.18` saat build. Jadi snapshot ini = "v4.18" menurut isi source,
-  bukan menurut manifest.
+- Manifest dan `app/build.gradle` kini `versionCode 43 / versionName 4.18`
+  (B-01, diperbaiki 2026-12-08 sesudah audit ulang: `build.gradle` sempat
+  tertinggal di 2/1.1 — kini selaras dengan manifest; build manual memakai
+  `aapt2 link` dengan manifest tanpa flag versi, jadi APK mengikuti manifest;
+  label Tentang di aplikasi juga v4.18).
+- M-15, diperbaiki 2026-12-08 sesudah audit ulang: kunci sibuk Kirim WA di
+  `gridfoto.html` kini DITAHAN sampai `shareViaBridge` selesai (konversi
+  base64 + panggil bridge / fallback) — sebelumnya dilepas sebelum bridge
+  dipanggil sehingga ketukan kedua bisa memicu ekspor/chooser kedua. Jalur
+  web melepas kunci sesudah unduh + bar WA dijalankan (sinkron); jalur web
+  `app-8.js` (`gfShareWA`, pola `waSibuk`) sudah benar sejak awal.
 - APK v4.18 BELUM di-build dari snapshot ini.
 
 ## Yang berubah sejak v4.17 (APK terakhir, SHA e50e161b…)
@@ -47,7 +55,9 @@ pra-build v4.18 sebelumnya NO-GO karena source tidak tersedia di repo.
 ## Yang TIDAK termasuk di snapshot ini
 
 - `res/mipmap-*` + `res/drawable` (artwork launcher — tidak relevan buat audit).
-- `build/` (skrip build manual + APK lama) dan `local.properties` (path SDK lokal).
+- `build/` kecuali skrip build saat ini `build/manual/build-v418.sh` (skrip
+  lama + APK tidak termasuk).
+- `local.properties` (path SDK lokal).
 - Tidak ada kredensial, keystore, atau API key di snapshot ini.
 
 ## Build
