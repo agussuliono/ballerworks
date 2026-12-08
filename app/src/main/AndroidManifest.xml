@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.ballerworks.app" android:versionCode="44" android:versionName="4.19">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.ballerworks.app" android:versionCode="45" android:versionName="4.20">
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
