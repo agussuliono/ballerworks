@@ -1,0 +1,1 @@
+hd-payload.jpg tidak ada (adb root tidak tersedia / ekspor tidak menulis cache) — payload akhir tidak terbukti di run ini.
