@@ -850,7 +850,12 @@ jobs:
               px = im.load()
               r0, g0, b0 = rgb
               x0, y0, x1, y1 = w, h, -1, -1
-              for y in range(0, h, 3):
+              # Batasi ke wilayah kolase (buang status bar/topbar/menu bawah):
+              # warna mirip di tombol SIMPAN/ikon dock memperluas bbox,
+              # membuat fraksi wilayah kecil palsu + titik tap meleset
+              # (run #55: M09_FAIL fraksi 0.31 padahal foto utuh).
+              y_lo, y_hi = int(h * 0.12), int(h * 0.88)
+              for y in range(y_lo, y_hi, 3):
                   for x in range(0, w, 3):
                       r, g, b = px[x, y]
                       if abs(r - r0) <= tol and abs(g - g0) <= tol and abs(b - b0) <= tol:
@@ -984,9 +989,10 @@ jobs:
               cx = int(((kotak[0] + kotak[2]) // 2) / sx)
               cy = int(((kotak[1] + kotak[3]) // 2) / sy)
               def ketuk_dua_kali(jeda_ms):
-                  subprocess.run(['adb','shell','input','tap',str(cx),str(cy)])
-                  time.sleep(jeda_ms / 1000.0)
-                  subprocess.run(['adb','shell','input','tap',str(cx),str(cy)])
+                  # Satu perintah adb: jeda antar-tap presisi. Dua panggilan
+                  # adb terpisah overhead-nya bisa melewati jendela double-tap
+                  # 600ms sehingga toggle tidak pernah terpicu (run #55 diff 0).
+                  subprocess.run(['adb','shell',f'input tap {cx} {cy}; sleep {jeda_ms/1000.0:.2f}; input tap {cx} {cy}'])
               def ketuk_satu():
                   subprocess.run(['adb','shell','input','tap',str(cx),str(cy)])
               ketuk_dua_kali(200)
