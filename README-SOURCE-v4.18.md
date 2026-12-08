@@ -63,6 +63,8 @@ pra-build v4.18 sebelumnya NO-GO karena source tidak tersedia di repo.
 ## Build
 
 Build manual memakai JDK 17 + Android SDK (build-tools 34.0.0), skrip
-`build/manual/build-v4XX.sh` (tidak termasuk di snapshot). Verifikasi lokal
-snapshot ini: `node --check` semua JS + kedua blok `<script>` gridfoto.html
-lulus; `javac` (dengan `android.jar` API 34) lulus.
+`build/manual/build-v418.sh` (termasuk di snapshot; skrip lama + APK tidak
+termasuk). Skrip memakai `aapt2 link` dengan manifest (tanpa flag versi),
+jadi versi APK mengikuti manifest. Verifikasi lokal snapshot ini:
+`node --check` semua JS + kedua blok `<script>` gridfoto.html lulus;
+`javac` (dengan `android.jar` API 34) lulus.
