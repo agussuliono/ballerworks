@@ -1,0 +1,1 @@
+ENSURE_FAIL main tidak tampil (Sisa Awal tidak terlihat sesudah 2 siklus x 300 dtk)
