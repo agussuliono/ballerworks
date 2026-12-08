@@ -1849,6 +1849,7 @@ $$(".bgColor").forEach(function(el){ el.addEventListener("input",function(){ sta
    Kanvas memakai touch-action:none (CSS) + preventDefault saat gestur aktif,
    jadi halaman tidak ikut scroll selama gestur di kanvas. */
 var pointers=new Map(), drag=null, gesture=null, tDrag=null, lastTap=null, lastDown=null, lastDownTap=null;
+var lastFitToggleAt=0, lastFitToggleIdx=-1;
 var DRAG_THRESHOLD=10; /* px layar sebelum sentuhan dianggap seret, bukan ketuk */
 var TAP_MS=600, TAP_DIST=90; /* jendela & jarak layar ketuk dua kali */
 function noteTap(kind,imgIdx,cx,cy){
@@ -1894,6 +1895,7 @@ function ptrAngle(a){return Math.atan2(a[1].cy-a[0].cy,a[1].cx-a[0].cx)}
 function ptrMidCanvas(a){return canvasPos({clientX:(a[0].cx+a[1].cx)/2,clientY:(a[0].cy+a[1].cy)/2})}
 function cancelGestures(){ pointers.clear(); drag=null; gesture=null; tDrag=null; lastTap=null; fx=null; resetFx=null; activeGuide=null; posGuide.v=null; posGuide.h=null; clearTimeout(titleTapTimer); titleTapTimer=null; }
 canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundingClientRect();
+
  fx=null; if(resetFx&&resetFx.img)resetTransform(resetFx.img); if(resetFx&&resetFx.title){resetFx.title.tx=resetFx.toTx;resetFx.title.ty=resetFx.toTy;resetFx.title.rot=0;resetFx.title.moved=false;} resetFx=null; /* v4.23+v4.27 bug hunt */ activeGuide=null; posGuide.v=null; posGuide.h=null; /* sentuhan baru menginterupsi animasi tukar/kembali/reset */
  clearTimeout(titleTapTimer); titleTapTimer=null; /* sentuhan baru membatalkan pembukaan sheet dari ketuk teks sebelumnya; ketuk dua kali tetap dikenali lewat lastTap di noteTitleTap */
  try{canvas.setPointerCapture(e.pointerId)}catch(err){}
@@ -1925,7 +1927,7 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
  var hitL=titleHit(pt);
  if(hitL){
   var _idxT=cellAt(pt), _cT=_idxT>=0?cellsNow[_idxT]:null, _nowT=Date.now();
-  if(_cT&&state.images[_cT.imgIdx]&&lastDownTap&&lastDownTap.imgIdx===_cT.imgIdx&&(_nowT-lastDownTap.t)<=600&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=90){
+  if(_cT&&state.images[_cT.imgIdx]&&lastDownTap&&lastDownTap.imgIdx===_cT.imgIdx&&(_nowT-lastDownTap.t)<=600&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=90&&_nowT-lastFitToggleAt>350){
    lastDownTap=null; lastTap=null; lastFitToggleAt=_nowT; lastFitToggleIdx=_cT.imgIdx;
    state.images[_cT.imgIdx].fit=state.images[_cT.imgIdx].fit==="cover"?"contain":"cover"; resetTransform(state.images[_cT.imgIdx]);
    toast(state.images[_cT.imgIdx].fit==="cover"?"Penuh":"Pas");
@@ -1948,7 +1950,7 @@ canvas.addEventListener("pointerdown",function(e){ gestureRect=canvas.getBoundin
     geseran jari >10px/tertahan. Toggle langsung, drag ketukan kedua
     tidak dibuat. */
  var _nowTap=Date.now();
- if(lastDownTap&&lastDownTap.imgIdx===c.imgIdx&&(_nowTap-lastDownTap.t)<=600&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=90){
+ if(lastDownTap&&lastDownTap.imgIdx===c.imgIdx&&(_nowTap-lastDownTap.t)<=600&&Math.hypot(e.clientX-lastDownTap.cx,e.clientY-lastDownTap.cy)<=90&&_nowTap-lastFitToggleAt>350){
   lastDownTap=null; lastTap=null;
   lastFitToggleAt=_nowTap; lastFitToggleIdx=c.imgIdx;
   state.images[c.imgIdx].fit=state.images[c.imgIdx].fit==="cover"?"contain":"cover"; resetTransform(state.images[c.imgIdx]);
@@ -2080,8 +2082,7 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
     deteksi ketuk dua kali. Foto hanya bila drag foto yang berakhir; teks
     hanya bila tDrag berakhir tanpa teks benar-benar bergeser. */
  if(!cancelled&&pointers.size===0){
-  if(drag&&!drag.active&&!drag.holdReady&&!drag.reanchor&&Date.now()-lastFitToggleAt>600)noteTap("photo",drag.imgIdx,e.clientX,e.clientY);
-  else if(tDrag&&!tDrag.reanchor&&Math.abs(state.title.tx*state.outW-tDrag.cx0)<1&&Math.abs(state.title.ty*state.outH-tDrag.cy0)<1)noteTitleTap(e.clientX,e.clientY);
+  if(tDrag&&!tDrag.reanchor&&Math.abs(state.title.tx*state.outW-tDrag.cx0)<1&&Math.abs(state.title.ty*state.outH-tDrag.cy0)<1)noteTitleTap(e.clientX,e.clientY);
  }
  /* Gestur 2 jari yang berakhir menyisakan 1 jari: jari sisa TIDAK melanjutkan
     seret — drag & tDrag dibersihkan, sentuhan berikutnya mulai bersih. */
@@ -2090,16 +2091,17 @@ function endPointer(e,cancelled){ if(pointers.size<=1)gestureRect=null;
 }
 /* M-08: __toggleFitAt DIHAPUS — ketuk dua kali Penuh/Pas layar hanya lewat deteksi JS (noteTap); jalur native GestureDetector di MainActivity juga dihapus karena keduanya memicu toggle ganda. */
 canvas.addEventListener("pointerup",function(e){endPointer(e,false)});
-canvas.addEventListener("pointercancel",function(e){lastDownTap=null;endPointer(e,true)});
-canvas.addEventListener("lostpointercapture",function(e){ if(pointers.has(e.pointerId)){ lastDownTap=null; endPointer(e,true); } }); /* v4.33: lostpointercapture normal sesudah pointerup jangan menghapus jejak ketuk pertama */
+canvas.addEventListener("pointercancel",function(e){endPointer(e,true)});
+canvas.addEventListener("lostpointercapture",function(e){ if(pointers.has(e.pointerId)){ endPointer(e,true); } }); /* v4.33: lostpointercapture normal sesudah pointerup jangan menghapus jejak ketuk pertama */
 canvas.addEventListener("contextmenu",function(e){e.preventDefault()});
 /* v4.35: dipanggil GestureDetector native (jalur kemarin malam yang terbukti
    di HP Mas). Penjaga lastFitToggleAt mencegah dobel dengan jalur JS. */
 window.__toggleFitAt=function(cx,cy){
- var pt=canvasPos({clientX:cx,clientY:cy}), idx=cellAt(pt); if(idx<0)return;
+ var pt=canvasPos({clientX:cx,clientY:cy}), idx=cellAt(pt);
+ if(idx<0)return;
  var c=cellsNow[idx]; if(!c||c.imgIdx<0||!state.images[c.imgIdx])return;
  var now=Date.now();
- if(now-lastFitToggleAt<=800&&lastFitToggleIdx===c.imgIdx)return;
+ if(now-lastFitToggleAt<=350&&lastFitToggleIdx===c.imgIdx)return;
  var img=state.images[c.imgIdx];
  img.fit=img.fit==="cover"?"contain":"cover"; resetTransform(img);
  lastFitToggleAt=now; lastFitToggleIdx=c.imgIdx; lastDownTap=null; lastTap=null;
@@ -2108,28 +2110,28 @@ window.__toggleFitAt=function(cx,cy){
 /* v4.34: jalur cadangan ketuk dua kali lewat dblclick + toggle langsung tanpa animasi,
    karena deteksi pointerdown belum terbukti jalan di HP Mas. */
 var _lastTouchEnd=null;
-canvas.addEventListener("touchend",function(e){
+canvas.addEventListener("touchend",function(e){ return;
  if(!e.changedTouches||!e.changedTouches.length)return;
  var t=e.changedTouches[0], now=Date.now();
  if(_lastTouchEnd&&(now-_lastTouchEnd.t)<=800&&Math.hypot(t.clientX-_lastTouchEnd.x,t.clientY-_lastTouchEnd.y)<=90){
   _lastTouchEnd=null;
   var pt=canvasPos(t), idx=cellAt(pt); if(idx<0)return;
   var c=cellsNow[idx]; if(!c||c.imgIdx<0||!state.images[c.imgIdx])return;
-  if(now-lastFitToggleAt<=800&&lastFitToggleIdx===c.imgIdx)return;
+  if(now-lastFitToggleAt<=350&&lastFitToggleIdx===c.imgIdx)return;
   var img=state.images[c.imgIdx];
   img.fit=img.fit==="cover"?"contain":"cover"; resetTransform(img);
   lastFitToggleAt=now; lastFitToggleIdx=c.imgIdx; lastDownTap=null; lastTap=null;
-  toast(img.fit==="cover"?"Penuh":"Pas"); invalidateSave(); draw();
+  toast("Foto "+(c.imgIdx+1)+" "+(img.fit==="cover"?"Penuh":"Pas")); invalidateSave(); draw();
  }else _lastTouchEnd={t:now,x:t.clientX,y:t.clientY};
 },{passive:true});
-canvas.addEventListener("dblclick",function(e){
+canvas.addEventListener("dblclick",function(e){ return;
  var pt=canvasPos(e), idx=cellAt(pt); if(idx<0)return;
  var c=cellsNow[idx]; if(!c||c.imgIdx<0||!state.images[c.imgIdx])return;
  if(Date.now()-lastFitToggleAt<=800&&lastFitToggleIdx===c.imgIdx)return;
  var img=state.images[c.imgIdx];
  img.fit=img.fit==="cover"?"contain":"cover"; resetTransform(img);
  lastFitToggleAt=Date.now(); lastFitToggleIdx=c.imgIdx; lastDownTap=null; lastTap=null;
- toast(img.fit==="cover"?"Penuh":"Pas"); invalidateSave(); draw();
+ toast("Foto "+(c.imgIdx+1)+" "+(img.fit==="cover"?"Penuh":"Pas")); invalidateSave(); draw();
 });
 document.addEventListener("gesturestart",function(e){e.preventDefault()});
 var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});
