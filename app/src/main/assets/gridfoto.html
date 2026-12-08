@@ -2390,9 +2390,13 @@ function shareWAPreview(){
   setExportBusy(true);
   toast("Membuat gambar untuk WhatsApp…");
   buildExportBlob("image/jpeg",4096).then(function(blob){
-   setExportBusy(false);
-   if(!blob||!(blob.size>0)){ toast("Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."); return; }
-   shareViaBridge(blob,ext);
+   if(!blob||!(blob.size>0)){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."); return; }
+   /* M-15: kunci sibuk (exporting) DITAHAN sampai shareViaBridge selesai
+      (konversi base64 + panggil bridge / fallback) — bila dilepas sebelum
+      itu, ketukan kedua lolos guard exporting dan memicu ekspor/chooser
+      kedua. Jalur web app-8.js (gfShareWA) sudah benar: waSibuk baru
+      dilepas sesudah bridge/share selesai. */
+   shareViaBridge(blob,ext).then(function(){ setExportBusy(false); },function(){ setExportBusy(false); });
   }).catch(function(){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp. Coba lagi."); });
   return;
  }
@@ -2400,9 +2404,9 @@ function shareWAPreview(){
  setExportBusy(true);
  toast("Membuat gambar untuk WhatsApp…");
  buildExportBlob("image/jpeg",4096).then(function(blob){
+  if(!blob||!(blob.size>0)){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi."); return; }
+  finishWAInPreview(blob,ext); /* M-15: kunci dilepas sesudah unduh + bar WA dijalankan (sinkron). */
   setExportBusy(false);
-  if(!blob||!(blob.size>0)){ toast("Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi."); return; }
-  finishWAInPreview(blob,ext);
  }).catch(function(){ setExportBusy(false); toast("Gagal menyiapkan gambar untuk WhatsApp — gambar belum terunduh. Coba lagi."); });
 }
 var btnWAPrev=$("#btnWAPreview"); if(btnWAPrev)btnWAPrev.addEventListener("click",shareWAPreview);
