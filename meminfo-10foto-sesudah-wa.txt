@@ -1,0 +1,50 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 1496857 Realtime: 1496857
+
+** MEMINFO in pid 12666 [id.ballerworks.app] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    21975    21880        0        0    25184    32552    24635     4027
+  Dalvik Heap     4453     4208        0        0    12164     7294     3647     3647
+ Dalvik Other     1019      948        0        0     1816                           
+        Stack      988      988        0        0      992                           
+       Ashmem     2450      156        0        0     5296                           
+    Other dev       18        0       16        0      260                           
+     .so mmap     3091      280       12        0    41220                           
+    .jar mmap     1938        0        0        0    31612                           
+    .apk mmap    29142      364     5956        0    66996                           
+    .ttf mmap       52        0        0        0      504                           
+    .dex mmap      211        8       96        0     1192                           
+    .oat mmap      743        0        0        0    14052                           
+    .art mmap     1505      604       36        0    27184                           
+   Other mmap     1441       52      376        0     4160                           
+      Unknown    13325    13316        0        0    13872                           
+        TOTAL    82351    42804     6492        0   246504    39846    28282     7674
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     4848                          39348
+         Native Heap:    21880                          25184
+                Code:     6720                         155692
+               Stack:      988                            992
+            Graphics:        0                              0
+       Private Other:    14860
+              System:    33055
+             Unknown:                                   25288
+ 
+           TOTAL PSS:    82351            TOTAL RSS:   246504      TOTAL SWAP (KB):        0
+ 
+ Objects
+               Views:       87         ViewRootImpl:        1
+         AppContexts:        8           Activities:        2
+              Assets:        8        AssetManagers:        0
+       Local Binders:       98        Proxy Binders:       55
+       Parcel memory:       13         Parcel count:       52
+    Death Recipients:        3             WebViews:        2
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+ 
