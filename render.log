@@ -1,0 +1,177 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-domain:compileKotlin UP-TO-DATE
+> Task :core-domain:compileJava NO-SOURCE
+> Task :core-domain:processResources NO-SOURCE
+> Task :core-domain:classes UP-TO-DATE
+> Task :core-domain:jar UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-data:writeDebugAarMetadata UP-TO-DATE
+> Task :core-designsystem:preBuild UP-TO-DATE
+> Task :core-designsystem:preDebugBuild UP-TO-DATE
+> Task :core-designsystem:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-gridfoto:preBuild UP-TO-DATE
+> Task :feature-gridfoto:preDebugBuild UP-TO-DATE
+> Task :feature-gridfoto:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-laporan:preBuild UP-TO-DATE
+> Task :feature-laporan:preDebugBuild UP-TO-DATE
+> Task :feature-laporan:writeDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :core-data:generateDebugResValues UP-TO-DATE
+> Task :core-data:generateDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :core-data:packageDebugResources UP-TO-DATE
+> Task :core-designsystem:generateDebugResValues UP-TO-DATE
+> Task :core-designsystem:generateDebugResources UP-TO-DATE
+> Task :core-designsystem:packageDebugResources UP-TO-DATE
+> Task :feature-gridfoto:generateDebugResValues UP-TO-DATE
+> Task :feature-gridfoto:generateDebugResources UP-TO-DATE
+> Task :feature-gridfoto:packageDebugResources UP-TO-DATE
+> Task :feature-laporan:generateDebugResValues UP-TO-DATE
+> Task :feature-laporan:generateDebugResources UP-TO-DATE
+> Task :feature-laporan:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :core-data:extractDeepLinksDebug UP-TO-DATE
+> Task :core-data:processDebugManifest UP-TO-DATE
+> Task :core-designsystem:extractDeepLinksDebug UP-TO-DATE
+> Task :core-designsystem:processDebugManifest UP-TO-DATE
+> Task :feature-gridfoto:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-gridfoto:processDebugManifest UP-TO-DATE
+> Task :feature-laporan:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-laporan:processDebugManifest UP-TO-DATE
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :core-data:compileDebugLibraryResources
+> Task :core-data:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :core-designsystem:parseDebugLocalResources UP-TO-DATE
+> Task :core-designsystem:compileDebugLibraryResources
+> Task :core-designsystem:generateDebugRFile UP-TO-DATE
+> Task :feature-gridfoto:compileDebugLibraryResources
+> Task :feature-gridfoto:parseDebugLocalResources UP-TO-DATE
+> Task :feature-gridfoto:generateDebugRFile UP-TO-DATE
+> Task :feature-laporan:compileDebugLibraryResources
+> Task :feature-laporan:parseDebugLocalResources UP-TO-DATE
+> Task :feature-laporan:generateDebugRFile UP-TO-DATE
+> Task :core-data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-data:compileDebugKotlin UP-TO-DATE
+> Task :core-data:javaPreCompileDebug UP-TO-DATE
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-designsystem:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-designsystem:compileDebugKotlin UP-TO-DATE
+> Task :core-designsystem:javaPreCompileDebug UP-TO-DATE
+> Task :core-designsystem:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-designsystem:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-gridfoto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-gridfoto:compileDebugKotlin UP-TO-DATE
+> Task :feature-gridfoto:javaPreCompileDebug UP-TO-DATE
+> Task :feature-gridfoto:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-gridfoto:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-laporan:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:compileDebugKotlin UP-TO-DATE
+> Task :feature-laporan:javaPreCompileDebug UP-TO-DATE
+> Task :feature-laporan:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-laporan:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :core-data:mergeDebugShaders UP-TO-DATE
+> Task :app:processDebugResources
+> Task :core-data:compileDebugShaders NO-SOURCE
+> Task :core-data:generateDebugAssets UP-TO-DATE
+> Task :core-data:packageDebugAssets UP-TO-DATE
+> Task :core-designsystem:mergeDebugShaders UP-TO-DATE
+> Task :core-designsystem:compileDebugShaders NO-SOURCE
+> Task :core-designsystem:generateDebugAssets UP-TO-DATE
+> Task :core-designsystem:packageDebugAssets UP-TO-DATE
+> Task :feature-gridfoto:mergeDebugShaders UP-TO-DATE
+> Task :feature-gridfoto:compileDebugShaders NO-SOURCE
+> Task :feature-gridfoto:generateDebugAssets UP-TO-DATE
+> Task :feature-gridfoto:packageDebugAssets UP-TO-DATE
+> Task :feature-laporan:mergeDebugShaders UP-TO-DATE
+> Task :feature-laporan:compileDebugShaders NO-SOURCE
+> Task :feature-laporan:generateDebugAssets UP-TO-DATE
+> Task :feature-laporan:packageDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :core-data:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-data:processDebugJavaRes UP-TO-DATE
+> Task :core-designsystem:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig
+> Task :core-designsystem:processDebugJavaRes UP-TO-DATE
+> Task :feature-gridfoto:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-gridfoto:processDebugJavaRes UP-TO-DATE
+> Task :feature-laporan:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-laporan:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/ballerworks/ballerworks/native/app/src/test/java/id/ballerworks/app/RenderV010Test.kt:39:26 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+w: file:///home/runner/work/ballerworks/ballerworks/native/app/src/test/java/id/ballerworks/app/RenderV010Test.kt:42:35 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.io.File?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+WARNING: package java.awt not in java.base
+
+id.ballerworks.app.RenderV010Test > pengaturanTerang FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > pengaturanGelap FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > gridFotoEditorDanSheet FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > dialogReset FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > dialogKirimWa FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > dialogKirimWaTerang FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > rincianGelap FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+id.ballerworks.app.RenderV010Test > rincianTerang FAILED
+    java.lang.AssertionError at RenderV010Test.kt:47
+
+36 tests completed, 8 failed
+
+> Task :app:testDebugUnitTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1796856354465.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/ballerworks/ballerworks/native/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1m 22s
+92 actionable tasks: 19 executed, 73 up-to-date
