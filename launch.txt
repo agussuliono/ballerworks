@@ -1,0 +1,7 @@
+Starting: Intent { cmp=id.ballerworks.spike/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: id.ballerworks.spike/.MainActivity
+TotalTime: 1162
+WaitTime: 1163
+Complete

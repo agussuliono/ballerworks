@@ -1,0 +1,2 @@
+total 228
+-rw-rw---- 1 u0_a141 ext_data_rw 226296 2026-12-09 12:54 spike-4096.jpg

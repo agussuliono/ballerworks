@@ -1,0 +1,30 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 29475 Realtime: 29475
+
+** MEMINFO in pid 1954 [id.ballerworks.spike] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    40490    40428        0        0    43840    47864    42002     1250
+  Dalvik Heap     3150     2976        0        0    11320     7156     3578     3578
+ Dalvik Other     3439     3428        0        0     4108                           
+        Stack      936      936        0        0      944                           
+       Ashmem       14        0        0        0      548                           
+    Other dev        7        0        4        0      312                           
+     .so mmap     2766      248      196        0    36216                           
+    .jar mmap     2218        0       12        0    33504                           
+    .apk mmap      224        4        0        0     1548                           
+    .ttf mmap      120        0        0        0      504                           
+    .dex mmap       11        0        0        0      724                           
+    .oat mmap       35        0        0        0     1612                           
+    .art mmap     6117     5648        0        0    26920                           
+   Other mmap      109        8       40        0     1312                           
+      Unknown    21690    21684        0        0    22276                           
+        TOTAL    81326    75360      252        0   185688    55020    45580     4828
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     8624                          38240
+         Native Heap:    40428                          43840
+                Code:      476                          74124

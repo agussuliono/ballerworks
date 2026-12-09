@@ -1,0 +1,30 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 51822 Realtime: 51822
+
+** MEMINFO in pid 1954 [id.ballerworks.spike] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap   104262   104200        0        0   107576   113924   108183     1612
+  Dalvik Heap     2071     1904        0        0     9952     7316     3658     3658
+ Dalvik Other     3375     3336        0        0     4084                           
+        Stack     1052     1052        0        0     1060                           
+       Ashmem       14        0        0        0      548                           
+    Other dev        7        0        4        0      312                           
+     .so mmap     3516      260      628        0    38896                           
+    .jar mmap     2210        0        8        0    33824                           
+    .apk mmap      246        4        0        0     1676                           
+    .ttf mmap      120        0        0        0      504                           
+    .dex mmap       11        0        0        0      724                           
+    .oat mmap       33        0        0        0     1612                           
+    .art mmap     6218     5704       32        0    27140                           
+   Other mmap      109        8       40        0     1312                           
+      Unknown    21690    21684        0        0    22276                           
+        TOTAL   144934   138152      712        0   251496   121240   111841     5270
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     7640                          37092
+         Native Heap:   104200                         107576
+                Code:      900                          77308
