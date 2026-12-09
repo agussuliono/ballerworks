@@ -968,6 +968,22 @@ jobs:
           kotlin-compose={id="org.jetbrains.kotlin.plugin.compose",version.ref="kotlin"}
           EOF_FILE
           ls -l native/settings.gradle.kts native/gradle.properties native/gradle/libs.versions.toml
+      - name: Tulis feature-laporan build+manifest yang hilang di repo
+        run: |
+          set -eo pipefail
+          mkdir -p native/feature-laporan/src/main
+          cat > native/feature-laporan/build.gradle.kts <<'EOF_FILE'
+          plugins{alias(libs.plugins.android.library);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
+          android{namespace="id.ballerworks.featurelaporan";compileSdk=34;defaultConfig{minSdk=26}
+           compileOptions{sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17}
+           kotlinOptions{jvmTarget="17"};buildFeatures{compose=true}}
+          dependencies{implementation(project(":core-domain"));implementation(project(":core-data"));implementation(project(":core-designsystem"));implementation(platform(libs.compose.bom));implementation(libs.compose.ui);implementation(libs.compose.material3);implementation(libs.activity.compose);implementation(libs.coroutines.android)}
+          EOF_FILE
+          cat > native/feature-laporan/src/main/AndroidManifest.xml <<'EOF_FILE'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"/>
+          EOF_FILE
+          for m in app core-domain core-data core-designsystem feature-laporan feature-gridfoto; do test -f "native/$m/build.gradle.kts" || { echo "HILANG native/$m/build.gradle.kts"; exit 1; }; done
+          echo MODULE_BUILD_FILES_OK
       - name: Decode binary assets (font + ikon) dan verifikasi SHA-256
         run: |
           set -eo pipefail
