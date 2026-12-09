@@ -45,7 +45,7 @@ jobs:
           # (MainActivity terkompilasi) — sudah diperiksa terhadap source
           # lokal: shareWhatsApp hanya menulis cache + URI FileProvider,
           # saveToGallery hanya dipanggil saveImage.
-          unzip -l app.apk | grep -q "assets/font-manrope.woff2" || { echo "STATIC_FAIL font-manrope.woff2 tidak ada di APK"; exit 1; }
+          unzip -l app.apk | grep -q "assets/font-pjs.woff2" || { echo "STATIC_FAIL font-pjs.woff2 tidak ada di APK"; exit 1; }
           mkdir -p apk-assets
           unzip -o -q app.apk "assets/*" -d apk-assets
           if grep -r "fonts.googleapis.com" apk-assets/assets/ || grep -r "fonts.gstatic.com" apk-assets/assets/; then echo "STATIC_FAIL referensi Google Fonts di aset APK"; exit 1; fi
@@ -66,7 +66,7 @@ jobs:
           # versionName sebagai UTF-16, jadi grep ASCII '4.60' tidak
           # pernah cocok. Versi sudah di-assert benar oleh step Verify
           # APK badging via aapt2 dump badging.)
-          echo "STATIC_OK font-manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA + v4.82"
+          echo "STATIC_OK font-pjs + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA + v4.82"
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
