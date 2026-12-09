@@ -53,7 +53,7 @@ jobs:
           unzip -p app.apk assets/gridfoto.html | grep -q 'buildExportBlob("image/jpeg",4096)' || { echo "STATIC_FAIL gridfoto.html tidak membangun JPEG 4096 untuk Kirim WA"; exit 1; }
           unzip -p app.apk assets/gridfoto.html | grep -q 'shareViaBridge(blob,ext).then(function(ok){' || { echo "STATIC_FAIL perbaikan M-15 tidak ada di gridfoto.html APK"; exit 1; }
           unzip -p app.apk assets/style-2.css | grep -q 'rgba(255,255,255,.92)' || { echo "STATIC_FAIL panel Putih Frost tidak ada di style-2.css APK"; exit 1; }
-          unzip -p app.apk assets/style-2.css | grep -q 'rgba(15,30,53,.78)' || { echo "STATIC_FAIL panel Gelap kaca navy tidak ada di style-2.css APK"; exit 1; }
+          unzip -p app.apk assets/style-2.css | grep -q 'rgba(13,38,58,.84)' || { echo "STATIC_FAIL panel Gelap biru teal tidak ada di style-2.css APK"; exit 1; }
           unzip -p app.apk assets/app-7.js | grep -q 'e.detail > 0' || { echo "STATIC_FAIL numpad pointerdown/detail tidak ada di app-7.js APK"; exit 1; }
           unzip -p app.apk assets/style-2.css | grep -q 'blur(8px) saturate(160%)' || { echo "STATIC_FAIL blur panel 8px tidak ada di style-2.css APK"; exit 1; }
           unzip -p app.apk assets/style-2.css | grep -q 'scale(.92)' || { echo "STATIC_FAIL efek tekan numpad scale(.92) tidak ada di style-2.css APK"; exit 1; }
