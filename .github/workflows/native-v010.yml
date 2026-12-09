@@ -371,7 +371,7 @@ jobs:
           "$AAPT2" dump badging BallerWorks-Native-v0.10-debug.apk > badging.txt
           head -5 badging.txt
           grep -q "package: name='id.ballerworks.native' versionCode='10' versionName='0.10-native'" badging.txt
-          grep -q "sdkVersion:'26'" badging.txt
+          grep -q "minSdkVersion:'26'" badging.txt
           grep -q "targetSdkVersion:'34'" badging.txt
           echo BADGING_OK
       - name: Render Roborazzi semua keadaan + frame gerak
