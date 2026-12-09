@@ -12,18 +12,18 @@ jobs:
     steps:
       - name: Download APK
         run: |
-          # APK v4.80 (2026-12-08): panel laci mengikuti tema (Terang Putih Frost / Gelap kaca navy) + blur 8px, numpad pointerdown,
+          # APK v4.81 (2026-12-08): panel laci mengikuti tema (Terang Putih Frost / Gelap kaca navy) + blur 8px, numpad pointerdown,
           # efek tekan numpad gabungan, efek tekan tombol utama,
           # indikator sibuk Kirim WA bertahap nyata (versi 85/4.60).
           # HD WA 4096 + kunci M-15 v4.18 tetap. Rumus kalkulator TIDAK
           # berubah. APK diunduh dari repo sendiri
           # (raw.githubusercontent), bukan tautan muse.ai — tidak ada
           # kedaluwarsa. curl -f supaya error HTTP langsung ketahuan.
-          APK_URL="https://raw.githubusercontent.com/agussuliono/ballerworks/main/BallerWorks-v4.80.apk"
-          APK_SHA256="52fcae9991ba294212e7ba8aaedfa910f8ef95dc3e579e517471ba3121561ed6"
+          APK_URL="https://raw.githubusercontent.com/agussuliono/ballerworks/main/BallerWorks-v4.81.apk"
+          APK_SHA256="fa16e463618f07a4c49e2ef234d9c973a306c140f542c64f8c33f61bc7646036"
           curl -fL -o app.apk "$APK_URL"
           echo "$APK_SHA256  app.apk" | sha256sum -c -
-          # Cek statis v4.80 (sebelum emulator — gagal di sini = APK salah,
+          # Cek statis v4.81 (sebelum emulator — gagal di sini = APK salah,
           # jangan buang 10 menit emulator):
           # (1) font Manrope dibundel di dalam APK (Sora tetap fallback);
           # (2) tidak ada referensi Google Fonts CDN di aset APK;
@@ -35,7 +35,7 @@ jobs:
           #     gridfoto.html. Ini cek STATIS pelengkap; bukti perilaku
           #     ada di probe HD (hd_probe) yang memeriksa byte hasil.
           # (5) M-15: kunci sibuk ditahan sampai shareViaBridge selesai;
-          # (6) kirim-wa.js memuat label Tentang v4.80;
+          # (6) kirim-wa.js memuat label Tentang v4.81;
           # (7) panel Putih Frost + blur(8px) saturate(160%) di style-2.css;
           # (8) efek tekan scale(.92) numpad + scale(.93) tombol utama;
           # (9) label tahap Kirim WA "Membangun foto…" di kedua jalur.
@@ -61,12 +61,12 @@ jobs:
           unzip -p app.apk assets/gridfoto.js | grep -q 'Membangun foto…' || { echo "STATIC_FAIL label tahap Kirim WA tidak ada di gridfoto.html APK"; exit 1; }
           unzip -p app.apk assets/gridfoto-app.js | grep -q 'Membangun foto…' || { echo "STATIC_FAIL label tahap Kirim WA tidak ada di gridfoto-app.js APK"; exit 1; }
           unzip -p app.apk assets/gridfoto.js | grep -q 'tambahan.indexOf' || { echo "STATIC_FAIL perbaikan hunt M-07 tidak ada di gridfoto.html APK"; exit 1; }
-          unzip -p app.apk assets/kirim-wa.js | grep -q 'v4.80' || { echo "STATIC_FAIL label v4.80 tidak ada di kirim-wa.js APK"; exit 1; }
+          unzip -p app.apk assets/kirim-wa.js | grep -q 'v4.81' || { echo "STATIC_FAIL label v4.81 tidak ada di kirim-wa.js APK"; exit 1; }
           # (Cek manifest dihapus: AndroidManifest.xml biner menyimpan
           # versionName sebagai UTF-16, jadi grep ASCII '4.60' tidak
           # pernah cocok. Versi sudah di-assert benar oleh step Verify
           # APK badging via aapt2 dump badging.)
-          echo "STATIC_OK font-manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA + v4.80"
+          echo "STATIC_OK font-manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA + v4.81"
           pip install -q pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
@@ -1232,12 +1232,12 @@ jobs:
           echo "build-tools: $BT"
           export PATH="$BT:$PATH"
           aapt2 dump badging app.apk | tee badging.txt
-          grep -q "versionCode='105' versionName='4.80'" badging.txt || { echo "BADGING_FAIL versionCode/versionName bukan 105/4.80"; exit 1; }
+          grep -q "versionCode='106' versionName='4.81'" badging.txt || { echo "BADGING_FAIL versionCode/versionName bukan 106/4.81"; exit 1; }
           apksigner verify -v app.apk | tee apksigner.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" apksigner.txt || { echo "APKSIGNER_FAIL v2 tidak valid"; exit 1; }
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" apksigner.txt || { echo "APKSIGNER_FAIL v3 tidak valid"; exit 1; }
           grep -q "Number of signers: 1" apksigner.txt || { echo "APKSIGNER_FAIL signer bukan 1"; exit 1; }
-          echo "BADGING_OK 105/4.80 + v2/v3 valid + 1 signer"
+          echo "BADGING_OK 106/4.81 + v2/v3 valid + 1 signer"
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Emulator test
@@ -1339,7 +1339,7 @@ jobs:
             python3 tap.py tap "Sudut"
             sleep 2; python3 tap.py shot 07c-sudut.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07c2-sudut-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Teks"; sleep 2; python3 tap.py shot 07d-teks.png; adb shell input swipe 160 395 160 300 400; sleep 2; python3 tap.py shot 07f-teks-penuh.png; adb shell input swipe 160 300 160 395 400; sleep 2; python3 tap.py tap "Bayangan"; sleep 2; python3 tap.py shot 07e-bayangan.png; python3 tap.py tap "Tepi"; sleep 1; python3 tap.py shot 07g-tepi.png
             sleep 2
-            # v4.80 perbaikan probe: tutup sheet Teks/Tepi dulu (Selesai)
+            # v4.81 perbaikan probe: tutup sheet Teks/Tepi dulu (Selesai)
             # sebelum m08/m09 — run #54 keduanya inconclusive karena sheet
             # masih terbuka menutupi tile foto di screenshot s0.
             python3 tap.py tap "Selesai"
@@ -1469,7 +1469,7 @@ jobs:
             sleep 2
             python3 tap.py has "Toleransi Flexlink"
             # v4.17 (b): Tentang menampilkan versi baru.
-            python3 tap.py has "v4.80"
+            python3 tap.py has "v4.81"
             python3 tap.py tap_exact "Terang"
             sleep 2
             # v4.18 (M-14 sebagian): saklar Getar bisa diutak-atik tanpa
@@ -1594,19 +1594,19 @@ jobs:
         run: |
           git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
           cd evidence-repo
-          git checkout -B evidence/v4.80
+          git checkout -B evidence/v4.81
           cp ../*.png ../*.xml ../*.txt ../hd-payload.jpg . 2>/dev/null || true
           # m-07 (audit ChatGPT): heredoc TIDAK dikutip (<<EOF, bukan
           # <<'EOF') supaya ${GITHUB_RUN_ID}/${GITHUB_SHA} benar-benar
           # terekspansi — versi dikutip menulis placeholder mentah.
           cat > EVIDENCE.md <<EOF
-          # Bukti emulator BallerWorks v4.80
+          # Bukti emulator BallerWorks v4.81
           - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
           - Commit: ${GITHUB_SHA}
-          - APK: BallerWorks-v4.80.apk (SHA-256 52fcae9991ba294212e7ba8aaedfa910f8ef95dc3e579e517471ba3121561ed6)
-          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.80; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT; 04a-gallery-kosong = keadaan kosong galeri v4.80; 09b = Hasil Akhir tanpa Unduh + tombol Kirim WA >=44px; Tentang v4.80 di Pengaturan Terang; STATIC_OK di log step Download APK = font Manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA; probe v4.80 (sheet ditutup sebelum m08/m09): perm-error (izin ditolak), a11y (Foto N), getar, flow10 (10 foto + meminfo), m07/m08/m09/hd/m15 (lihat probe_failures.txt bila ada + berkas m07/m08/m09/hd/meminfo).
+          - APK: BallerWorks-v4.81.apk (SHA-256 fa16e463618f07a4c49e2ef234d9c973a306c140f542c64f8c33f61bc7646036)
+          - File: screenshot *.png + dump *.xml + logcat *.txt dari run ini (13-21 = bukti tema v4.81; 20b/21c = bukti verifikasi input emas M-01; 00-launch = keadaan launch pertama; ensure-gagal-*.png = diagnostik bila ensure kehabisan waktu; focus-diag.txt = nilai mCurrentFocus/mResumedActivity tiap ENSURE_WAIT; 04a-gallery-kosong = keadaan kosong galeri v4.81; 09b = Hasil Akhir tanpa Unduh + tombol Kirim WA >=44px; Tentang v4.81 di Pengaturan Terang; STATIC_OK di log step Download APK = font Manrope + tanpa Google Fonts + blob 4096 + gridfoto 4096 + M-15 + Putih Frost blur8 + efek tekan + label tahap WA; probe v4.81 (sheet ditutup sebelum m08/m09): perm-error (izin ditolak), a11y (Foto N), getar, flow10 (10 foto + meminfo), m07/m08/m09/hd/m15 (lihat probe_failures.txt bila ada + berkas m07/m08/m09/hd/meminfo).
           - Hasil TAP/HAS ada di log run GitHub Actions.
           EOF
           git add -A
-          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.80 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
-          git push -f origin evidence/v4.80
+          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti emulator v4.81 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
+          git push -f origin evidence/v4.81
