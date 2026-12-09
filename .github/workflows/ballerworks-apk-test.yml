@@ -20,7 +20,7 @@ jobs:
           # (raw.githubusercontent), bukan tautan muse.ai — tidak ada
           # kedaluwarsa. curl -f supaya error HTTP langsung ketahuan.
           APK_URL="https://raw.githubusercontent.com/agussuliono/ballerworks/main/BallerWorks-v4.90.apk"
-          APK_SHA256=""
+          APK_SHA256="6e69d690894e91430bf2070a73c5f6e1323816a9c45d570a2efb0023f6d059f2"
           curl -fL -o app.apk "$APK_URL"
           echo "$APK_SHA256  app.apk" | sha256sum -c -
           # Cek statis v4.90 (sebelum emulator — gagal di sini = APK salah,
