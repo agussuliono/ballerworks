@@ -930,6 +930,44 @@ jobs:
           u+vhILBNU8MJ8XejRpdfEvsIYjRBje0TD/j0efo8fZ4+T5+nz9Pn6fP0efo8fZ4+T5+nz9Pn6fP0
           efo8fZ4+T5+nz9Pn6fP0efo8fZ4+T5+nz9Pn6fP0efo8ff41P/8/DyICwgCYAwA=
           B64
+      - name: Tulis berkas root native yang hilang di repo (settings/gradle.properties/libs.versions)
+        run: |
+          set -eo pipefail
+          mkdir -p native/gradle
+          cat > native/settings.gradle.kts <<'EOF_FILE'
+          pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}
+          dependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}
+          rootProject.name="BallerWorksNative"
+          include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")
+          EOF_FILE
+          cat > native/gradle.properties <<'EOF_FILE'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF_FILE
+          cat > native/gradle/libs.versions.toml <<'EOF_FILE'
+          [versions]
+          agp="8.5.2"
+          kotlin="2.0.20"
+          compose-bom="2024.09.00"
+          activity-compose="1.9.2"
+          coroutines="1.7.3"
+          junit="5.10.3"
+          [libraries]
+          compose-bom={group="androidx.compose",name="compose-bom",version.ref="compose-bom"}
+          compose-ui={group="androidx.compose.ui",name="ui"}
+          compose-material3={group="androidx.compose.material3",name="material3"}
+          activity-compose={group="androidx.activity",name="activity-compose",version.ref="activity-compose"}
+          coroutines-android={group="org.jetbrains.kotlinx",name="kotlinx-coroutines-android",version.ref="coroutines"}
+          junit-jupiter={group="org.junit.jupiter",name="junit-jupiter",version.ref="junit"}
+          [plugins]
+          android-application={id="com.android.application",version.ref="agp"}
+          android-library={id="com.android.library",version.ref="agp"}
+          kotlin-android={id="org.jetbrains.kotlin.android",version.ref="kotlin"}
+          kotlin-jvm={id="org.jetbrains.kotlin.jvm",version.ref="kotlin"}
+          kotlin-compose={id="org.jetbrains.kotlin.plugin.compose",version.ref="kotlin"}
+          EOF_FILE
+          ls -l native/settings.gradle.kts native/gradle.properties native/gradle/libs.versions.toml
       - name: Decode binary assets (font + ikon) dan verifikasi SHA-256
         run: |
           set -eo pipefail
