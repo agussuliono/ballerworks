@@ -1,0 +1,174 @@
+name: Native v0.14 Build Test Render
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-v014.yml
+      - .github/workflows/v014-delta.part00
+      - .github/workflows/v014-delta.part01
+      - native/app/**
+      - native/core-data/**
+      - native/core-designsystem/**
+      - native/core-domain/**
+      - native/feature-gridfoto/**
+      - native/feature-laporan/**
+      - native/ci/**
+      - native/gradle/**
+      - native/build.gradle.kts
+      - native/settings.gradle.kts
+      - native/gradle.properties
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Decode binary assets lama font
+        run: |
+          set -eo pipefail
+          cat native/ci/assets.part* | base64 -d | tar xz -C native
+      - name: Ekstrak delta sumber+harness v0.14 (dua berkas data)
+        run: |
+          cat .github/workflows/v014-delta.part00 .github/workflows/v014-delta.part01 | base64 -d | tar xJ
+      - name: Assert delta v0.14 lengkap (versi + modul + LapisanGeser)
+        run: |
+          set -eo pipefail
+          grep -q 'versionCode=14' native/app/build.gradle.kts
+          grep -q 'versionName="0.14-native"' native/app/build.gradle.kts
+          if grep -rn '0.13-native' native/app native/feature-laporan native/ci/RenderV014Test.kt native/ci/RenderV014bTest.kt; then echo 'SISA 0.12-native'; exit 1; fi
+          for m in app core-domain core-data core-designsystem feature-laporan feature-gridfoto; do test -f "native/$m/build.gradle.kts" || { echo "HILANG native/$m/build.gradle.kts"; exit 1; }; done
+          test -f native/settings.gradle.kts
+          test -f native/gradle.properties
+          test -f native/gradle/libs.versions.toml
+          test -f native/feature-laporan/src/main/AndroidManifest.xml
+          grep -q 'fun BoxScope.LapisanGeser' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          grep -q 'LapisanGeser' native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt
+          grep -q 'RenderV014Test' native/ci/render-patch.py
+          if grep -rn 'Toast' native/app/src/main native/feature-laporan/src/main native/feature-gridfoto/src/main; then echo 'SISA TOAST'; exit 1; fi
+          grep -q 'enableOnBackInvokedCallback' native/app/src/main/AndroidManifest.xml
+          grep -q 'Cek otomatis' native/app/src/main/java/id/ballerworks/app/UpdateApp.kt
+          grep -q 'android.app.shortcuts' native/app/src/main/AndroidManifest.xml
+          grep -q 'shortcutId="laporan"' native/app/src/main/res/xml/shortcuts.xml
+          grep -q 'shortcutId="grid_foto"' native/app/src/main/res/xml/shortcuts.xml
+          grep -q '.commit()' native/core-data/src/main/java/id/ballerworks/coredata/Pengaturan.kt
+          if grep -rnE 'MediaPlayer|SoundPool|ToneGenerator|playSoundEffect' native/app/src/main native/feature-laporan/src/main native/feature-gridfoto/src/main; then echo 'SISA SUARA'; exit 1; fi
+          if grep -rn 'tween(6000' native/app/src/main native/feature-laporan/src/main native/feature-gridfoto/src/main native/core-designsystem/src/main; then echo 'AMBIENT TANPA HEMAT GERAK'; exit 1; fi
+          grep -q 'Catatan' native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt
+          grep -q 'Galeri, ganti foto' native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt
+          grep -q 'Ubah ke Pas' native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt
+          if grep -q 'windowSplashScreenAnimatedIcon' native/app/src/main/res/values-v31/styles.xml; then echo 'SPLASH GANDA'; exit 1; fi
+          grep -q 'layarAktif' native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt
+          grep -q 'balAktual' native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt
+          if grep -rn 'weight(bobot)' native/feature-laporan/src/main; then echo 'BOBOT NOL'; exit 1; fi
+          grep -q 'BALLERWORKS_KEYSTORE_FILE' native/app/build.gradle.kts
+          echo DELTA_V014_LENGKAP_OK
+      - name: Assert aset ikon splash master
+        run: |
+          set -eo pipefail
+          test -f native/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
+          test -f native/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml
+          python3 -c "import struct; d=open('native/app/src/main/res/drawable-nodpi/splash_logo.png','rb').read(24); w,h=struct.unpack('>II',d[16:24]); assert (w,h)==(1340,1340),(w,h)"
+          echo ASET_MASTER_OK
+      - name: Unit tests semua modul
+        run: |
+          set -eo pipefail
+          cd native
+          gradle :core-domain:test testDebugUnitTest --no-daemon --console=plain 2>&1 | tee ../unit-tests.log
+      - name: Dekode keystore tanda tangan tetap
+        env:
+          BALLERWORKS_KEYSTORE_BASE64: ${{ secrets.BALLERWORKS_KEYSTORE_BASE64 }}
+        run: |
+          set -eo pipefail
+          test -n "$BALLERWORKS_KEYSTORE_BASE64"
+          printf '%s' "$BALLERWORKS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ballerworks.keystore"
+          test -s "$RUNNER_TEMP/ballerworks.keystore"
+          echo "KEYSTORE_TETAP_OK"
+      - name: Assemble debug + lint
+        env:
+          BALLERWORKS_KEYSTORE_FILE: ${{ runner.temp }}/ballerworks.keystore
+          BALLERWORKS_KEYSTORE_PASSWORD: ${{ secrets.BALLERWORKS_KEYSTORE_PASSWORD }}
+          BALLERWORKS_KEY_ALIAS: ${{ secrets.BALLERWORKS_KEY_ALIAS }}
+          BALLERWORKS_KEY_PASSWORD: ${{ secrets.BALLERWORKS_KEY_PASSWORD }}
+        run: |
+          set -eo pipefail
+          cd native
+          gradle :app:assembleDebug :app:lintDebug --no-daemon --console=plain 2>&1 | tee ../assemble-lint.log
+          cp app/build/outputs/apk/debug/app-debug.apk ../BallerWorks-Native-v0.14-debug.apk
+          ls -lh ../BallerWorks-Native-v0.14-debug.apk
+          sha256sum ../BallerWorks-Native-v0.14-debug.apk | tee ../apk-sha256.txt
+      - name: Assert badging APK
+        run: |
+          set -eo pipefail
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump badging BallerWorks-Native-v0.14-debug.apk > badging.txt
+          head -5 badging.txt
+          grep -q "package: name='id.ballerworks.native' versionCode='14' versionName='0.14-native'" badging.txt
+          grep -q "minSdkVersion:'26'" badging.txt
+          grep -q "targetSdkVersion:'34'" badging.txt
+          echo BADGING_OK
+      - name: Render Roborazzi semua keadaan + frame gerak
+        env:
+          RENDER_OUT: ${{ github.workspace }}/render-out
+        run: |
+          set -eo pipefail
+          mkdir -p render-out
+          python3 native/ci/render-patch.py
+          cd native
+          for percobaan in 1 2 3; do
+            if gradle :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV014Test" --tests "id.ballerworks.app.RenderV014bTest" --no-daemon --console=plain 2>&1 | tee ../render.log; then
+              break
+            fi
+            if [ "$percobaan" = 3 ] || ! grep -q 'MavenArtifactFetcher' ../render.log; then
+              exit 1
+            fi
+            echo "Unduhan Maven terputus. Ulang render percobaan $((percobaan + 1))"
+            sleep 20
+          done
+          ls ../render-out | tee ../render-list.txt
+          echo "RENDER_COUNT $(find ../render-out -name '*.png' | wc -l)"
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-v014-evidence
+          path: |
+            BallerWorks-Native-v0.14-debug.apk
+            apk-sha256.txt
+            badging.txt
+            unit-tests.log
+            assemble-lint.log
+            render.log
+            render-list.txt
+            render-out/**
+          if-no-files-found: ignore
+      - name: Commit evidence to branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
+          cd evidence-repo
+          git checkout -B evidence/native-v014
+          git rm -rfq . 2>/dev/null || true
+          mkdir -p render-out
+          cp ../BallerWorks-Native-v0.14-debug.apk ../apk-sha256.txt ../badging.txt ../unit-tests.log ../assemble-lint.log ../render.log ../render-list.txt . 2>/dev/null || true
+          cp -r ../render-out/. render-out/ 2>/dev/null || true
+          cat > EVIDENCE.md <<EOF
+          # Bukti CI Native v0.14
+          - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
+          - Commit: ${GITHUB_SHA}
+          - Isi: APK + sha256 + badging + log tes/build/render + render-out/*.png
+          EOF
+          git add -A
+          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti CI native v0.14 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
+          git push -f origin evidence/native-v014
