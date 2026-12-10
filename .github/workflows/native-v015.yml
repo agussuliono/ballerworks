@@ -48,6 +48,13 @@ jobs:
           asing=$(grep -rh '^package ' native --include='*.kt' | grep -v '^package id\.ballerworks' || true)
           if [ -n "$asing" ]; then echo "PAKET ASING: $asing"; exit 1; fi
           echo JALUR_NATIVE_BERSIH_OK
+          rm -rf app build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle
+          test ! -e app
+          test ! -e settings.gradle.kts
+          cat native/settings.gradle.kts
+          grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts
+          grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts
+          echo ROOT_ASING_DIHAPUS_RUNNER_OK
       - name: Assert delta v0.15 lengkap (versi + modul + LapisanGeser)
         run: |
           set -eo pipefail
@@ -102,8 +109,11 @@ jobs:
       - name: Unit tests semua modul
         run: |
           set -eo pipefail
-          cd native
-          gradle :core-domain:test testDebugUnitTest --no-daemon --console=plain 2>&1 | tee ../unit-tests.log
+          pwd
+          test -f native/settings.gradle.kts
+          gradle -p native projects --no-daemon --console=plain 2>&1 | tee projects.log
+          if grep -E ':feature:(match|players|squad)' projects.log; then echo 'MODUL ASING IKUT'; exit 1; fi
+          gradle -p native :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee unit-tests.log
       - name: Siapkan keystore tanda tangan tetap dari berkas repo
         run: |
           set -eo pipefail
@@ -119,11 +129,11 @@ jobs:
           BALLERWORKS_KEY_PASSWORD: ${{ secrets.BALLERWORKS_KEY_PASSWORD }}
         run: |
           set -eo pipefail
-          cd native
-          gradle :app:assembleDebug :app:lintDebug --no-daemon --console=plain 2>&1 | tee ../assemble-lint.log
-          cp app/build/outputs/apk/debug/app-debug.apk ../BallerWorks-Native-v0.15-debug.apk
-          ls -lh ../BallerWorks-Native-v0.15-debug.apk
-          sha256sum ../BallerWorks-Native-v0.15-debug.apk | tee ../apk-sha256.txt
+          pwd
+          gradle -p native :app:assembleDebug :app:lintDebug --no-daemon --console=plain 2>&1 | tee assemble-lint.log
+          cp native/app/build/outputs/apk/debug/app-debug.apk BallerWorks-Native-v0.15-debug.apk
+          ls -lh BallerWorks-Native-v0.15-debug.apk
+          sha256sum BallerWorks-Native-v0.15-debug.apk | tee apk-sha256.txt
       - name: Assert badging APK
         run: |
           set -eo pipefail
@@ -141,19 +151,18 @@ jobs:
           set -eo pipefail
           mkdir -p render-out
           python3 native/ci/render-patch.py
-          cd native
           for percobaan in 1 2 3; do
-            if gradle :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV015Test" --no-daemon --console=plain 2>&1 | tee ../render.log; then
+            if gradle -p native :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV015Test" --no-daemon --console=plain 2>&1 | tee render.log; then
               break
             fi
-            if [ "$percobaan" = 3 ] || ! grep -q 'MavenArtifactFetcher' ../render.log; then
+            if [ "$percobaan" = 3 ] || ! grep -q 'MavenArtifactFetcher' render.log; then
               exit 1
             fi
             echo "Unduhan Maven terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
-          ls ../render-out | tee ../render-list.txt
-          echo "RENDER_COUNT $(find ../render-out -name '*.png' | wc -l)"
+          ls render-out | tee render-list.txt
+          echo "RENDER_COUNT $(find render-out -name '*.png' | wc -l)"
       - name: Upload artifact
         if: always()
         uses: actions/upload-artifact@v4
