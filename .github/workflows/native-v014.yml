@@ -6,6 +6,7 @@ on:
       - .github/workflows/native-v014.yml
       - .github/workflows/v014-delta.part00
       - .github/workflows/v014-delta.part01
+      - .github/signing/ballerworks.keystore
       - native/app/**
       - native/core-data/**
       - native/core-designsystem/**
@@ -84,13 +85,11 @@ jobs:
           set -eo pipefail
           cd native
           gradle :core-domain:test testDebugUnitTest --no-daemon --console=plain 2>&1 | tee ../unit-tests.log
-      - name: Dekode keystore tanda tangan tetap
-        env:
-          BALLERWORKS_KEYSTORE_BASE64: ${{ secrets.BALLERWORKS_KEYSTORE_BASE64 }}
+      - name: Siapkan keystore tanda tangan tetap dari berkas repo
         run: |
           set -eo pipefail
-          test -n "$BALLERWORKS_KEYSTORE_BASE64"
-          printf '%s' "$BALLERWORKS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ballerworks.keystore"
+          test -s .github/signing/ballerworks.keystore
+          cp .github/signing/ballerworks.keystore "$RUNNER_TEMP/ballerworks.keystore"
           test -s "$RUNNER_TEMP/ballerworks.keystore"
           echo "KEYSTORE_TETAP_OK"
       - name: Assemble debug + lint
