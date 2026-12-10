@@ -34,20 +34,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Bersihkan native dari berkas proyek lain lalu ekstrak delta v0.15
+      - name: Bersihkan root lalu ekstrak delta v0.15 ke native saja
         run: |
           set -eo pipefail
-          mkdir -p "$RUNNER_TEMP/ci-assets"
+          mkdir -p "$RUNNER_TEMP/ci-assets" "$RUNNER_TEMP/delta-stage"
           cp native/ci/assets.part* "$RUNNER_TEMP/ci-assets/"
-          rm -rf native
-          mkdir -p native/ci
-          cp "$RUNNER_TEMP/ci-assets"/assets.part* native/ci/
-          cat native/ci/assets.part* | base64 -d | tar xz -C native
-          cat .github/workflows/v015-delta.part00 .github/workflows/v015-delta.part01 | base64 -d | tar xJ
-          if grep -rn 'SceneRenderer\|renderFpsOverlay' native; then echo 'SISA PROYEK LAIN'; exit 1; fi
-          asing=$(grep -rh '^package ' native --include='*.kt' | grep -v '^package id\.ballerworks' || true)
-          if [ -n "$asing" ]; then echo "PAKET ASING: $asing"; exit 1; fi
-          echo JALUR_NATIVE_BERSIH_OK
           rm -rf app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan
           rm -rf build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle local.properties
           for d in */; do
@@ -59,6 +50,23 @@ jobs:
               rm -rf "$d"
             fi
           done
+          cat .github/workflows/v015-delta.part00 .github/workflows/v015-delta.part01 | base64 -d > "$RUNNER_TEMP/v015-delta.tar.xz"
+          if tar tJf "$RUNNER_TEMP/v015-delta.tar.xz" | grep -v '^native/' | grep -q .; then
+            echo 'DELTA DI LUAR native'
+            tar tJf "$RUNNER_TEMP/v015-delta.tar.xz" | grep -v '^native/'
+            exit 1
+          fi
+          tar xJf "$RUNNER_TEMP/v015-delta.tar.xz" -C "$RUNNER_TEMP/delta-stage"
+          test -f "$RUNNER_TEMP/delta-stage/native/settings.gradle.kts"
+          rm -rf native
+          mv "$RUNNER_TEMP/delta-stage/native" native
+          mkdir -p native/ci
+          cp "$RUNNER_TEMP/ci-assets"/assets.part* native/ci/
+          cat native/ci/assets.part* | base64 -d | tar xz -C native
+          if grep -rn 'SceneRenderer\|renderFpsOverlay' native; then echo 'SISA PROYEK LAIN'; exit 1; fi
+          asing=$(grep -rh '^package ' native --include='*.kt' | grep -v '^package id\.ballerworks' || true)
+          if [ -n "$asing" ]; then echo "PAKET ASING: $asing"; exit 1; fi
+          echo JALUR_NATIVE_BERSIH_OK
           for d in app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan; do
             test ! -e "$d" || { echo "MODUL ROOT ASING TERSISA $d"; exit 1; }
           done
@@ -66,14 +74,17 @@ jobs:
           test ! -e settings.gradle.kts
           test ! -e build.gradle
           test ! -e build.gradle.kts
-          if find . -maxdepth 4 -path ./native -prune -o -path ./.github -prune -o -name GoldenTest.kt -print | grep -q .; then
-            echo 'GOLDENTEST ROOT ASING TERSISA'
+          asing_golden=$(find . -path ./native -prune -o -path ./.github -prune -o -name GoldenTest.kt -print)
+          if [ -n "$asing_golden" ]; then
+            echo "GOLDENTEST ROOT ASING TERSISA $asing_golden"
             exit 1
           fi
+          test -f native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt
           cat native/settings.gradle.kts
           grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts
           grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts
           echo ROOT_ASING_DIHAPUS_RUNNER_OK
+          echo DELTA_NATIVE_SAJA_OK
       - name: Assert delta v0.15 lengkap (versi + modul + LapisanGeser)
         run: |
           set -eo pipefail
