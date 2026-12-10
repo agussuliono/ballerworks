@@ -48,9 +48,28 @@ jobs:
           asing=$(grep -rh '^package ' native --include='*.kt' | grep -v '^package id\.ballerworks' || true)
           if [ -n "$asing" ]; then echo "PAKET ASING: $asing"; exit 1; fi
           echo JALUR_NATIVE_BERSIH_OK
-          rm -rf app build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle
-          test ! -e app
+          rm -rf app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan
+          rm -rf build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle local.properties
+          for d in */; do
+            case "$d" in
+              native/|.github/) continue ;;
+            esac
+            if [ -e "$d/build.gradle" ] || [ -e "$d/build.gradle.kts" ] || [ -e "$d/settings.gradle" ] || [ -e "$d/settings.gradle.kts" ] || [ -d "$d/src" ]; then
+              echo "HAPUS MODUL ROOT ASING $d"
+              rm -rf "$d"
+            fi
+          done
+          for d in app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan; do
+            test ! -e "$d" || { echo "MODUL ROOT ASING TERSISA $d"; exit 1; }
+          done
+          test ! -e settings.gradle
           test ! -e settings.gradle.kts
+          test ! -e build.gradle
+          test ! -e build.gradle.kts
+          if find . -maxdepth 4 -path ./native -prune -o -path ./.github -prune -o -name GoldenTest.kt -print | grep -q .; then
+            echo 'GOLDENTEST ROOT ASING TERSISA'
+            exit 1
+          fi
           cat native/settings.gradle.kts
           grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts
           grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts
@@ -111,9 +130,11 @@ jobs:
           set -eo pipefail
           pwd
           test -f native/settings.gradle.kts
-          gradle -p native projects --no-daemon --console=plain 2>&1 | tee projects.log
-          if grep -E ':feature:(match|players|squad)' projects.log; then echo 'MODUL ASING IKUT'; exit 1; fi
-          gradle -p native :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee unit-tests.log
+          gradle --project-dir "$GITHUB_WORKSPACE/native" projects --no-daemon --console=plain 2>&1 | tee projects.log
+          if grep -E ':feature:' projects.log; then echo 'MODUL ASING IKUT'; exit 1; fi
+          for m in ':app' ':core-domain' ':core-data' ':core-designsystem' ':feature-laporan' ':feature-gridfoto'; do grep -q "Project '$m'" projects.log || { echo "MODUL NATIVE HILANG $m"; exit 1; }; done
+          echo GRADLE_NATIVE_SAJA_OK
+          gradle --project-dir "$GITHUB_WORKSPACE/native" :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee unit-tests.log
       - name: Siapkan keystore tanda tangan tetap dari berkas repo
         run: |
           set -eo pipefail
@@ -130,7 +151,7 @@ jobs:
         run: |
           set -eo pipefail
           pwd
-          gradle -p native :app:assembleDebug :app:lintDebug --no-daemon --console=plain 2>&1 | tee assemble-lint.log
+          gradle --project-dir "$GITHUB_WORKSPACE/native" :app:assembleDebug :app:lintDebug --no-daemon --console=plain 2>&1 | tee assemble-lint.log
           cp native/app/build/outputs/apk/debug/app-debug.apk BallerWorks-Native-v0.15-debug.apk
           ls -lh BallerWorks-Native-v0.15-debug.apk
           sha256sum BallerWorks-Native-v0.15-debug.apk | tee apk-sha256.txt
@@ -152,7 +173,7 @@ jobs:
           mkdir -p render-out
           python3 native/ci/render-patch.py
           for percobaan in 1 2 3; do
-            if gradle -p native :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV015Test" --no-daemon --console=plain 2>&1 | tee render.log; then
+            if gradle --project-dir "$GITHUB_WORKSPACE/native" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV015Test" --no-daemon --console=plain 2>&1 | tee render.log; then
               break
             fi
             if [ "$percobaan" = 3 ] || ! grep -q 'MavenArtifactFetcher' render.log; then
