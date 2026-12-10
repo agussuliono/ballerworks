@@ -1,0 +1,163 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: BuildType 'debug' is both debuggable and has 'isMinifyEnabled' set to true.
+Debuggable builds are no longer name minified and all code optimizations and obfuscation will be disabled.
+
+> Task :core-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-domain:processResources NO-SOURCE
+> Task :core-domain:processTestResources NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-designsystem:preBuild UP-TO-DATE
+> Task :core-designsystem:preDebugBuild UP-TO-DATE
+> Task :feature-gridfoto:preBuild UP-TO-DATE
+> Task :feature-gridfoto:preDebugBuild UP-TO-DATE
+> Task :core-data:writeDebugAarMetadata
+> Task :core-designsystem:writeDebugAarMetadata
+> Task :feature-laporan:preBuild UP-TO-DATE
+> Task :feature-laporan:preDebugBuild UP-TO-DATE
+> Task :feature-gridfoto:writeDebugAarMetadata
+> Task :feature-laporan:writeDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :core-data:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :core-data:generateDebugResources
+> Task :core-data:packageDebugResources
+> Task :core-designsystem:generateDebugResValues
+> Task :core-designsystem:generateDebugResources
+> Task :core-designsystem:packageDebugResources
+> Task :feature-gridfoto:generateDebugResValues
+> Task :feature-gridfoto:generateDebugResources
+> Task :feature-gridfoto:packageDebugResources
+> Task :feature-laporan:generateDebugResValues
+> Task :feature-laporan:generateDebugResources
+> Task :feature-laporan:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :core-data:extractDeepLinksDebug
+> Task :app:mergeDebugResources
+> Task :app:parseDebugLocalResources
+> Task :core-designsystem:extractDeepLinksDebug
+> Task :feature-gridfoto:extractDeepLinksDebug
+> Task :core-designsystem:processDebugManifest
+> Task :feature-gridfoto:processDebugManifest
+> Task :core-data:processDebugManifest
+> Task :feature-laporan:extractDeepLinksDebug
+> Task :feature-laporan:processDebugManifest
+> Task :core-data:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :core-designsystem:parseDebugLocalResources
+> Task :feature-gridfoto:parseDebugLocalResources
+> Task :core-designsystem:generateDebugRFile
+> Task :core-data:generateDebugRFile
+> Task :feature-gridfoto:generateDebugRFile
+> Task :core-data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:parseDebugLocalResources
+> Task :core-data:javaPreCompileDebug
+> Task :core-designsystem:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:generateDebugRFile
+> Task :core-designsystem:javaPreCompileDebug
+> Task :feature-gridfoto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-gridfoto:javaPreCompileDebug
+> Task :feature-laporan:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:javaPreCompileDebug
+> Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :core-data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-data:generateDebugUnitTestStubRFile
+> Task :core-data:javaPreCompileDebugUnitTest
+> Task :core-designsystem:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-designsystem:generateDebugUnitTestStubRFile
+> Task :core-designsystem:javaPreCompileDebugUnitTest
+> Task :feature-laporan:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-laporan:generateDebugUnitTestStubRFile
+> Task :feature-laporan:javaPreCompileDebugUnitTest
+> Task :feature-gridfoto:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-gridfoto:generateDebugUnitTestStubRFile
+> Task :app:processDebugResources
+> Task :feature-gridfoto:javaPreCompileDebugUnitTest
+> Task :core-domain:compileKotlin
+> Task :core-domain:compileJava NO-SOURCE
+> Task :core-domain:classes UP-TO-DATE
+> Task :core-domain:jar
+> Task :core-domain:compileTestKotlin
+> Task :core-domain:compileTestJava NO-SOURCE
+> Task :core-domain:testClasses UP-TO-DATE
+
+> Task :core-designsystem:compileDebugKotlin
+w: file:///home/runner/work/ballerworks/ballerworks/native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt:243:59 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+
+> Task :core-data:compileDebugKotlin
+> Task :core-domain:test
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-designsystem:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:processDebugJavaRes
+> Task :core-data:bundleLibRuntimeToJarDebug
+> Task :core-data:bundleLibCompileToJarDebug
+> Task :core-designsystem:bundleLibCompileToJarDebug
+> Task :core-designsystem:bundleLibRuntimeToJarDebug
+> Task :core-designsystem:processDebugJavaRes
+> Task :core-designsystem:compileDebugUnitTestKotlin NO-SOURCE
+> Task :core-designsystem:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-designsystem:processDebugUnitTestJavaRes NO-SOURCE
+> Task :core-designsystem:testDebugUnitTest NO-SOURCE
+> Task :core-data:compileDebugUnitTestKotlin
+> Task :core-data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-data:processDebugUnitTestJavaRes
+> Task :core-data:testDebugUnitTest
+> Task :feature-laporan:compileDebugKotlin
+> Task :feature-laporan:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-laporan:bundleLibRuntimeToJarDebug
+> Task :feature-laporan:bundleLibCompileToJarDebug
+> Task :feature-laporan:processDebugJavaRes
+> Task :feature-laporan:compileDebugUnitTestKotlin
+> Task :feature-laporan:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-laporan:processDebugUnitTestJavaRes
+> Task :feature-laporan:testDebugUnitTest
+
+> Task :feature-gridfoto:compileDebugKotlin
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:1654:12 'var consumed: ConsumedData' is deprecated. use isConsumed and consume() pair of methods instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:1654:21 'var positionChange: Boolean' is deprecated. Partial consumption was deprecated. Use PointerEvent.isConsumed and PointerEvent.consume() instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:1657:12 'var consumed: ConsumedData' is deprecated. use isConsumed and consume() pair of methods instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:1657:21 'var downChange: Boolean' is deprecated. Partial consumption was deprecated. Use PointerEvent.isConsumed and PointerEvent.consume() instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:1657:36 'var consumed: ConsumedData' is deprecated. use isConsumed and consume() pair of methods instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:1657:45 'var positionChange: Boolean' is deprecated. Partial consumption was deprecated. Use PointerEvent.isConsumed and PointerEvent.consume() instead.
+
+> Task :feature-gridfoto:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-gridfoto:bundleLibCompileToJarDebug
+> Task :feature-gridfoto:bundleLibRuntimeToJarDebug
+> Task :feature-gridfoto:processDebugJavaRes
+> Task :feature-gridfoto:compileDebugUnitTestKotlin
+> Task :feature-gridfoto:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-gridfoto:processDebugUnitTestJavaRes
+> Task :feature-gridfoto:testDebugUnitTest
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugUnitTestKotlin NO-SOURCE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:testDebugUnitTest NO-SOURCE
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1796916626863.json
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 45s
+92 actionable tasks: 92 executed
