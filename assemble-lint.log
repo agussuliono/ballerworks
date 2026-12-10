@@ -1,0 +1,273 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: BuildType 'debug' is both debuggable and has 'isMinifyEnabled' set to true.
+Debuggable builds are no longer name minified and all code optimizations and obfuscation will be disabled.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :core-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-domain:compileKotlin UP-TO-DATE
+> Task :core-domain:compileJava NO-SOURCE
+> Task :core-domain:processResources NO-SOURCE
+> Task :core-domain:classes UP-TO-DATE
+> Task :core-domain:jar UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-data:writeDebugAarMetadata UP-TO-DATE
+> Task :core-designsystem:preBuild UP-TO-DATE
+> Task :core-designsystem:preDebugBuild UP-TO-DATE
+> Task :core-designsystem:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-gridfoto:preBuild UP-TO-DATE
+> Task :feature-gridfoto:preDebugBuild UP-TO-DATE
+> Task :feature-gridfoto:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-laporan:preBuild UP-TO-DATE
+> Task :feature-laporan:preDebugBuild UP-TO-DATE
+> Task :feature-laporan:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :core-data:generateDebugResValues UP-TO-DATE
+> Task :core-data:generateDebugResources UP-TO-DATE
+> Task :core-data:packageDebugResources UP-TO-DATE
+> Task :core-designsystem:generateDebugResValues UP-TO-DATE
+> Task :core-designsystem:generateDebugResources UP-TO-DATE
+> Task :core-designsystem:packageDebugResources UP-TO-DATE
+> Task :feature-gridfoto:generateDebugResValues UP-TO-DATE
+> Task :feature-gridfoto:generateDebugResources UP-TO-DATE
+> Task :feature-gridfoto:packageDebugResources UP-TO-DATE
+> Task :feature-laporan:generateDebugResValues UP-TO-DATE
+> Task :feature-laporan:generateDebugResources UP-TO-DATE
+> Task :feature-laporan:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :core-data:extractDeepLinksDebug UP-TO-DATE
+> Task :core-data:processDebugManifest UP-TO-DATE
+> Task :core-designsystem:extractDeepLinksDebug UP-TO-DATE
+> Task :core-designsystem:processDebugManifest UP-TO-DATE
+> Task :feature-gridfoto:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-gridfoto:processDebugManifest UP-TO-DATE
+> Task :feature-laporan:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-laporan:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :core-data:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:generateDebugRFile UP-TO-DATE
+> Task :core-designsystem:parseDebugLocalResources UP-TO-DATE
+> Task :core-designsystem:generateDebugRFile UP-TO-DATE
+> Task :feature-gridfoto:parseDebugLocalResources UP-TO-DATE
+> Task :feature-gridfoto:generateDebugRFile UP-TO-DATE
+> Task :feature-laporan:parseDebugLocalResources UP-TO-DATE
+> Task :feature-laporan:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :core-data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-data:compileDebugKotlin UP-TO-DATE
+> Task :core-data:javaPreCompileDebug UP-TO-DATE
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-designsystem:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-designsystem:compileDebugKotlin UP-TO-DATE
+> Task :core-designsystem:javaPreCompileDebug UP-TO-DATE
+> Task :core-designsystem:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-designsystem:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-gridfoto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-gridfoto:compileDebugKotlin UP-TO-DATE
+> Task :feature-gridfoto:javaPreCompileDebug UP-TO-DATE
+> Task :feature-gridfoto:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-gridfoto:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-laporan:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:compileDebugKotlin UP-TO-DATE
+> Task :feature-laporan:javaPreCompileDebug UP-TO-DATE
+> Task :feature-laporan:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-laporan:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :core-data:mergeDebugShaders
+> Task :core-data:compileDebugShaders NO-SOURCE
+> Task :core-data:generateDebugAssets UP-TO-DATE
+> Task :core-data:packageDebugAssets
+> Task :core-designsystem:mergeDebugShaders
+> Task :core-designsystem:compileDebugShaders NO-SOURCE
+> Task :core-designsystem:generateDebugAssets UP-TO-DATE
+> Task :core-designsystem:packageDebugAssets
+> Task :feature-gridfoto:mergeDebugShaders
+> Task :feature-gridfoto:compileDebugShaders NO-SOURCE
+> Task :feature-gridfoto:generateDebugAssets UP-TO-DATE
+> Task :feature-gridfoto:packageDebugAssets
+> Task :feature-laporan:mergeDebugShaders
+> Task :feature-laporan:compileDebugShaders NO-SOURCE
+> Task :feature-laporan:generateDebugAssets UP-TO-DATE
+> Task :feature-laporan:packageDebugAssets
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :feature-laporan:mergeDebugGeneratedProguardFiles
+> Task :feature-gridfoto:mergeDebugGeneratedProguardFiles
+> Task :feature-laporan:exportDebugConsumerProguardFiles
+> Task :feature-gridfoto:exportDebugConsumerProguardFiles
+> Task :core-data:mergeDebugGeneratedProguardFiles
+> Task :core-data:exportDebugConsumerProguardFiles
+> Task :core-designsystem:mergeDebugGeneratedProguardFiles
+> Task :core-designsystem:exportDebugConsumerProguardFiles
+> Task :core-data:prepareDebugArtProfile
+> Task :core-designsystem:prepareDebugArtProfile
+> Task :feature-gridfoto:prepareDebugArtProfile
+> Task :feature-laporan:prepareDebugArtProfile
+> Task :app:checkDebugDuplicateClasses
+> Task :core-data:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:mergeDebugArtProfile
+> Task :core-designsystem:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-gridfoto:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-laporan:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:extractProguardFiles
+> Task :app:mergeDebugGeneratedProguardFiles
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :core-data:processDebugJavaRes UP-TO-DATE
+> Task :core-designsystem:processDebugJavaRes UP-TO-DATE
+> Task :feature-gridfoto:processDebugJavaRes UP-TO-DATE
+> Task :feature-laporan:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugStartupProfile
+> Task :app:processApplicationManifestDebugForBundle
+> Task :app:mergeDebugJniLibFolders
+> Task :core-data:mergeDebugJniLibFolders
+> Task :core-data:mergeDebugNativeLibs NO-SOURCE
+> Task :core-data:copyDebugJniLibsProjectOnly
+> Task :core-designsystem:mergeDebugJniLibFolders
+> Task :core-designsystem:mergeDebugNativeLibs NO-SOURCE
+> Task :core-designsystem:copyDebugJniLibsProjectOnly
+> Task :feature-gridfoto:mergeDebugJniLibFolders
+> Task :feature-gridfoto:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-gridfoto:copyDebugJniLibsProjectOnly
+> Task :feature-laporan:mergeDebugJniLibFolders
+> Task :feature-laporan:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-laporan:copyDebugJniLibsProjectOnly
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :core-data:stripDebugDebugSymbols NO-SOURCE
+> Task :app:expandDebugArtProfileWildcards
+> Task :core-data:copyDebugJniLibsProjectAndLocalJars
+> Task :app:bundleDebugResources
+> Task :app:mergeDebugJavaResource
+> Task :core-data:extractDebugAnnotations
+> Task :core-data:extractDeepLinksForAarDebug
+> Task :core-data:mergeDebugConsumerProguardFiles
+> Task :core-data:prepareLintJarForPublish
+> Task :core-designsystem:stripDebugDebugSymbols NO-SOURCE
+> Task :core-designsystem:copyDebugJniLibsProjectAndLocalJars
+> Task :core-data:mergeDebugJavaResource
+> Task :core-designsystem:extractDebugAnnotations
+> Task :core-data:syncDebugLibJars
+> Task :core-data:bundleDebugLocalLintAar
+> Task :core-designsystem:extractDeepLinksForAarDebug
+> Task :core-designsystem:mergeDebugConsumerProguardFiles
+> Task :core-designsystem:prepareLintJarForPublish
+> Task :core-designsystem:mergeDebugJavaResource
+> Task :feature-laporan:stripDebugDebugSymbols NO-SOURCE
+> Task :core-designsystem:syncDebugLibJars
+> Task :core-designsystem:bundleDebugLocalLintAar
+> Task :feature-laporan:copyDebugJniLibsProjectAndLocalJars
+> Task :feature-laporan:extractDebugAnnotations
+> Task :feature-laporan:extractDeepLinksForAarDebug
+> Task :feature-laporan:mergeDebugConsumerProguardFiles
+> Task :feature-laporan:prepareLintJarForPublish
+> Task :feature-gridfoto:stripDebugDebugSymbols NO-SOURCE
+> Task :feature-laporan:mergeDebugJavaResource
+> Task :feature-gridfoto:copyDebugJniLibsProjectAndLocalJars
+> Task :feature-laporan:syncDebugLibJars
+> Task :feature-laporan:bundleDebugLocalLintAar
+> Task :feature-gridfoto:extractDebugAnnotations
+> Task :feature-gridfoto:extractDeepLinksForAarDebug
+> Task :feature-gridfoto:mergeDebugConsumerProguardFiles
+> Task :feature-gridfoto:prepareLintJarForPublish
+> Task :feature-gridfoto:mergeDebugJavaResource
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :feature-gridfoto:syncDebugLibJars
+> Task :feature-gridfoto:bundleDebugLocalLintAar
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:generateDebugAndroidTestResValues
+> Task :core-data:createFullJarDebug
+> Task :core-data:writeDebugLintModelMetadata
+> Task :core-designsystem:createFullJarDebug
+> Task :core-designsystem:writeDebugLintModelMetadata
+> Task :feature-gridfoto:createFullJarDebug
+> Task :feature-gridfoto:writeDebugLintModelMetadata
+> Task :feature-laporan:createFullJarDebug
+> Task :feature-laporan:writeDebugLintModelMetadata
+> Task :app:generateDebugAndroidTestLintModel
+> Task :core-data:extractProguardFiles
+> Task :core-data:generateDebugLintModel
+> Task :core-designsystem:extractProguardFiles
+> Task :core-designsystem:generateDebugLintModel
+> Task :feature-gridfoto:extractProguardFiles
+> Task :feature-gridfoto:generateDebugLintModel
+> Task :feature-laporan:extractProguardFiles
+> Task :feature-laporan:generateDebugLintModel
+> Task :app:generateDebugLintReportModel
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :core-data:lintAnalyzeDebug
+> Task :core-data:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-data:generateDebugAndroidTestResValues
+> Task :core-data:generateDebugAndroidTestLintModel
+> Task :core-data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-data:generateDebugUnitTestLintModel
+> Task :core-data:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :core-designsystem:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-designsystem:generateDebugAndroidTestResValues
+> Task :core-designsystem:generateDebugAndroidTestLintModel
+> Task :core-designsystem:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-designsystem:generateDebugUnitTestLintModel
+> Task :core-designsystem:lintAnalyzeDebugAndroidTest
+> Task :core-designsystem:lintAnalyzeDebugUnitTest
+> Task :feature-gridfoto:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-gridfoto:generateDebugAndroidTestResValues
+> Task :feature-gridfoto:generateDebugAndroidTestLintModel
+> Task :feature-gridfoto:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-data:lintAnalyzeDebugUnitTest
+> Task :feature-gridfoto:generateDebugUnitTestLintModel
+> Task :feature-gridfoto:lintAnalyzeDebugAndroidTest
+> Task :feature-laporan:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-laporan:generateDebugAndroidTestResValues
+> Task :feature-laporan:generateDebugAndroidTestLintModel
+> Task :feature-laporan:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-laporan:generateDebugUnitTestLintModel
+> Task :feature-laporan:lintAnalyzeDebugAndroidTest
+> Task :feature-laporan:lintAnalyzeDebugUnitTest
+> Task :feature-gridfoto:lintAnalyzeDebugUnitTest
+> Task :core-designsystem:lintAnalyzeDebug
+> Task :app:minifyDebugWithR8
+> Task :feature-gridfoto:lintAnalyzeDebug
+> Task :feature-laporan:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///home/runner/work/ballerworks/ballerworks/native/app/build/reports/lint-results-debug.html
+
+> Task :app:lintDebug
+> Task :app:shrinkDebugRes
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1796889583746.json
+
+BUILD SUCCESSFUL in 1m 8s
+202 actionable tasks: 131 executed, 71 up-to-date
