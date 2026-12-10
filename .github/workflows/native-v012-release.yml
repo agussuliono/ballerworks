@@ -15,6 +15,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: native-v0.12
+      COMMIT_BUKTI: 3e750d56fc170986dc477722e66e8c2f2b4a880e
       APK_SUMBER: BallerWorks-Native-v0.12-debug.apk
       APK_RILIS: BallerWorks-native-v0.12.apk
       UKURAN_HARAP: '3741719'
@@ -30,7 +31,7 @@ jobs:
           set -eo pipefail
           commit="$(git rev-parse HEAD)"
           echo "COMMIT_BUKTI $commit"
-          case "$commit" in 3e750d5*) ;; *) echo "COMMIT_BUKTI_TIDAK_COCOK"; exit 1;; esac
+          test "$commit" = "$COMMIT_BUKTI" || { echo "COMMIT_BUKTI_TIDAK_COCOK aktual=$commit harap=$COMMIT_BUKTI"; exit 1; }
           test -f "$APK_SUMBER"
           ukuran="$(stat -c%s "$APK_SUMBER")"
           echo "UKURAN_AKTUAL $ukuran"
@@ -61,7 +62,7 @@ jobs:
             gh release upload "$TAG" "release-assets/$APK_RILIS" "release-assets/$APK_RILIS.sha256" --clobber
             gh release edit "$TAG" --title "BallerWorks Native v0.12" --notes-file release-notes.md --draft=false --prerelease=false
           else
-            gh release create "$TAG" "release-assets/$APK_RILIS" "release-assets/$APK_RILIS.sha256" --target 3e750d5 --title "BallerWorks Native v0.12" --notes-file release-notes.md
+            gh release create "$TAG" "release-assets/$APK_RILIS" "release-assets/$APK_RILIS.sha256" --target "$COMMIT_BUKTI" --title "BallerWorks Native v0.12" --notes-file release-notes.md
           fi
       - name: Verifikasi rilis auto update
         run: |
