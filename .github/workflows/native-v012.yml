@@ -102,7 +102,16 @@ jobs:
           mkdir -p render-out
           python3 native/ci/render-patch.py
           cd native
-          gradle :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV012Test" --tests "id.ballerworks.app.RenderV012bTest" --no-daemon --console=plain 2>&1 | tee ../render.log
+          for percobaan in 1 2 3; do
+            if gradle :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV012Test" --tests "id.ballerworks.app.RenderV012bTest" --no-daemon --console=plain 2>&1 | tee ../render.log; then
+              break
+            fi
+            if [ "$percobaan" = 3 ] || ! grep -q 'MavenArtifactFetcher' ../render.log; then
+              exit 1
+            fi
+            echo "Unduhan Maven terputus. Ulang render percobaan $((percobaan + 1))"
+            sleep 20
+          done
           ls ../render-out | tee ../render-list.txt
           echo "RENDER_COUNT $(find ../render-out -name '*.png' | wc -l)"
       - name: Upload artifact
