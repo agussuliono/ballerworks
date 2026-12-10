@@ -63,8 +63,34 @@ jobs:
           mkdir -p native/ci
           cp "$RUNNER_TEMP/ci-assets"/assets.part* native/ci/
           cp native/app/src/main/res/drawable-nodpi/splash_logo.png "$RUNNER_TEMP/splash_logo_delta.png"
+          mkdir -p "$RUNNER_TEMP/delta-native"
+          cp -a native/. "$RUNNER_TEMP/delta-native/"
           cat native/ci/assets.part* | base64 -d | tar xz -C native
+          for p in native/* native/.[!.]*; do
+            [ -e "$p" ] || continue
+            case "$(basename "$p")" in
+              app|core-domain|core-data|core-designsystem|feature-laporan|feature-gridfoto|ci|gradle|build.gradle.kts|settings.gradle.kts|gradle.properties|.gitignore) ;;
+              *) echo "HAPUS MODUL NATIVE ASING $p"; rm -rf "$p" ;;
+            esac
+          done
+          cp -a "$RUNNER_TEMP/delta-native/." native/
           cp "$RUNNER_TEMP/splash_logo_delta.png" native/app/src/main/res/drawable-nodpi/splash_logo.png
+          find native -mindepth 2 \( -name build.gradle -o -name build.gradle.kts -o -name settings.gradle -o -name settings.gradle.kts \) | while read -r bf; do
+            case "$bf" in
+              native/app/build.gradle.kts|native/core-domain/build.gradle.kts|native/core-data/build.gradle.kts|native/core-designsystem/build.gradle.kts|native/feature-laporan/build.gradle.kts|native/feature-gridfoto/build.gradle.kts) ;;
+              *) echo "HAPUS MODUL BERSARANG ASING $(dirname "$bf")"; rm -rf "$(dirname "$bf")" ;;
+            esac
+          done
+          find native -name '*.kt' | while read -r kf; do
+            pkg=$(grep -m1 '^package ' "$kf" || true)
+            case "$pkg" in
+              'package id.ballerworks.app'|'package id.ballerworks.coredata'|'package id.ballerworks.coredesignsystem'|'package id.ballerworks.coredomain'|'package id.ballerworks.featurelaporan'|'package id.ballerworks.featuregridfoto') ;;
+              *) echo "HAPUS KOTLIN PAKET ASING $kf $pkg"; rm -f "$kf" ;;
+            esac
+          done
+          test ! -e native/feature
+          if grep -rn 'jadwal\|RitmePeriode\|:feature:' native/settings.gradle.kts native/build.gradle.kts native/app/build.gradle.kts native/core-domain/build.gradle.kts native/core-data/build.gradle.kts native/core-designsystem/build.gradle.kts native/feature-laporan/build.gradle.kts native/feature-gridfoto/build.gradle.kts; then echo 'SISA MODUL ASING DI BUILD'; exit 1; fi
+          echo MODUL_NATIVE_ALLOWLIST_OK
           find native -name GoldenTest.kt ! -path 'native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt' -print -delete
           rm -rf native/feature-gridfoto/src/test/java/id/ballerworks/feature native/feature-laporan/src/test/java/id/ballerworks/feature
           test "$(find native -name GoldenTest.kt | wc -l)" = 1
@@ -148,7 +174,8 @@ jobs:
           pwd
           test -f native/settings.gradle.kts
           gradle --project-dir "$GITHUB_WORKSPACE/native" projects --no-daemon --console=plain 2>&1 | tee projects.log
-          if grep -E ':feature:' projects.log; then echo 'MODUL ASING IKUT'; exit 1; fi
+          if grep -E "Project ':[^']*:" projects.log; then echo 'MODUL ASING IKUT'; exit 1; fi
+          test "$(grep -c "Project ':" projects.log)" = 6 || { echo 'JUMLAH MODUL GRADLE BUKAN 6'; grep "Project '" projects.log; exit 1; }
           for m in ':app' ':core-domain' ':core-data' ':core-designsystem' ':feature-laporan' ':feature-gridfoto'; do grep -q "Project '$m'" projects.log || { echo "MODUL NATIVE HILANG $m"; exit 1; }; done
           echo GRADLE_NATIVE_SAJA_OK
           gradle --project-dir "$GITHUB_WORKSPACE/native" :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee unit-tests.log
