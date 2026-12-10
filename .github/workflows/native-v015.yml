@@ -62,7 +62,9 @@ jobs:
           mv "$RUNNER_TEMP/delta-stage/native" native
           mkdir -p native/ci
           cp "$RUNNER_TEMP/ci-assets"/assets.part* native/ci/
+          cp native/app/src/main/res/drawable-nodpi/splash_logo.png "$RUNNER_TEMP/splash_logo_delta.png"
           cat native/ci/assets.part* | base64 -d | tar xz -C native
+          cp "$RUNNER_TEMP/splash_logo_delta.png" native/app/src/main/res/drawable-nodpi/splash_logo.png
           if grep -rn 'SceneRenderer\|renderFpsOverlay' native; then echo 'SISA PROYEK LAIN'; exit 1; fi
           asing=$(grep -rh '^package ' native --include='*.kt' | grep -v '^package id\.ballerworks' || true)
           if [ -n "$asing" ]; then echo "PAKET ASING: $asing"; exit 1; fi
