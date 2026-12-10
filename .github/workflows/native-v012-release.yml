@@ -1,0 +1,85 @@
+name: Native v0.12 Release Auto Update
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-v012-release.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: native-v0.12
+      APK_SUMBER: BallerWorks-Native-v0.12-debug.apk
+      APK_RILIS: BallerWorks-native-v0.12.apk
+      UKURAN_HARAP: '3741719'
+      SHA_HARAP: 3d6179878a539702044f77727b7f46c57eda2049635af9c60671feaaedc396b4
+    steps:
+      - name: Checkout bukti v0.12
+        uses: actions/checkout@v4
+        with:
+          ref: evidence/native-v012
+          fetch-depth: 1
+      - name: Verifikasi dan siapkan aset rilis
+        run: |
+          set -eo pipefail
+          commit="$(git rev-parse HEAD)"
+          echo "COMMIT_BUKTI $commit"
+          case "$commit" in 3e750d5*) ;; *) echo "COMMIT_BUKTI_TIDAK_COCOK"; exit 1;; esac
+          test -f "$APK_SUMBER"
+          ukuran="$(stat -c%s "$APK_SUMBER")"
+          echo "UKURAN_AKTUAL $ukuran"
+          test "$ukuran" = "$UKURAN_HARAP"
+          sha="$(sha256sum "$APK_SUMBER" | awk '{print $1}')"
+          echo "SHA_AKTUAL $sha"
+          test "$sha" = "$SHA_HARAP"
+          mkdir -p release-assets
+          cp "$APK_SUMBER" "release-assets/$APK_RILIS"
+          cd release-assets
+          sha256sum "$APK_RILIS" > "$APK_RILIS.sha256"
+          cat "$APK_RILIS.sha256"
+          sha256sum -c "$APK_RILIS.sha256"
+          test "$(stat -c%s "$APK_RILIS")" = "$UKURAN_HARAP"
+          cd ..
+          cat > release-notes.md <<'EOF'
+          BallerWorks Native v0.12 untuk auto update dari aplikasi native sebelumnya.
+          Audit independen GO BERSYARAT dengan kerapian 8.7 dan premium 8.5 dan P0 tidak ada.
+          APK versionCode 12 dan versionName 0.12-native.
+          SHA-256 3d6179878a539702044f77727b7f46c57eda2049635af9c60671feaaedc396b4.
+          EOF
+          ls -lh release-assets
+          echo ASET_RILIS_OK
+      - name: Buat atau perbarui GitHub Release
+        run: |
+          set -eo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "release-assets/$APK_RILIS" "release-assets/$APK_RILIS.sha256" --clobber
+            gh release edit "$TAG" --title "BallerWorks Native v0.12" --notes-file release-notes.md --draft=false --prerelease=false
+          else
+            gh release create "$TAG" "release-assets/$APK_RILIS" "release-assets/$APK_RILIS.sha256" --target 3e750d5 --title "BallerWorks Native v0.12" --notes-file release-notes.md
+          fi
+      - name: Verifikasi rilis auto update
+        run: |
+          set -eo pipefail
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,assets,url > release.json
+          cat release.json
+          python3 - <<'PY'
+          import json
+          import os
+          data = json.load(open("release.json"))
+          assert data["tagName"] == os.environ["TAG"], data
+          assert data["isDraft"] is False, data
+          assert data["isPrerelease"] is False, data
+          assets = {asset["name"]: asset for asset in data["assets"]}
+          apk = os.environ["APK_RILIS"]
+          assert apk in assets, assets
+          assert apk + ".sha256" in assets, assets
+          assert assets[apk]["size"] == int(os.environ["UKURAN_HARAP"]), assets[apk]
+          print("RILIS_AUTO_UPDATE_OK")
+          print(data["url"])
+          PY
