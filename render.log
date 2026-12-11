@@ -1,0 +1,301 @@
+Picked up JAVA_TOOL_OPTIONS: -Drobolectric.offline=true -Drobolectric.dependency.dir=/home/runner/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-domain:processResources NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-designsystem:preBuild UP-TO-DATE
+> Task :core-designsystem:preDebugBuild UP-TO-DATE
+> Task :feature-gridfoto:preBuild UP-TO-DATE
+> Task :feature-gridfoto:preDebugBuild UP-TO-DATE
+> Task :feature-gridfoto:writeDebugAarMetadata
+> Task :feature-laporan:preBuild UP-TO-DATE
+> Task :feature-laporan:preDebugBuild UP-TO-DATE
+> Task :core-designsystem:writeDebugAarMetadata
+> Task :core-data:writeDebugAarMetadata
+> Task :feature-laporan:writeDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :core-data:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :core-data:generateDebugResources
+> Task :core-data:packageDebugResources
+> Task :core-designsystem:generateDebugResValues
+> Task :core-designsystem:generateDebugResources
+> Task :core-designsystem:packageDebugResources
+> Task :feature-gridfoto:generateDebugResValues
+> Task :feature-gridfoto:generateDebugResources
+> Task :feature-gridfoto:packageDebugResources
+> Task :feature-laporan:generateDebugResValues
+> Task :feature-laporan:generateDebugResources
+> Task :feature-laporan:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :core-data:extractDeepLinksDebug
+> Task :core-designsystem:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :feature-gridfoto:extractDeepLinksDebug
+> Task :core-data:processDebugManifest
+> Task :core-designsystem:processDebugManifest
+> Task :feature-laporan:extractDeepLinksDebug
+> Task :feature-gridfoto:processDebugManifest
+> Task :feature-laporan:processDebugManifest
+> Task :core-data:compileDebugLibraryResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :core-data:parseDebugLocalResources
+> Task :core-designsystem:compileDebugLibraryResources
+> Task :core-designsystem:parseDebugLocalResources
+> Task :feature-gridfoto:compileDebugLibraryResources
+> Task :feature-gridfoto:parseDebugLocalResources
+> Task :core-designsystem:generateDebugRFile
+> Task :core-data:generateDebugRFile
+> Task :feature-gridfoto:generateDebugRFile
+> Task :core-data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:compileDebugLibraryResources
+> Task :feature-laporan:parseDebugLocalResources
+> Task :core-data:javaPreCompileDebug
+> Task :core-designsystem:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:generateDebugRFile
+> Task :core-designsystem:javaPreCompileDebug
+> Task :feature-gridfoto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-gridfoto:javaPreCompileDebug
+> Task :feature-laporan:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature-laporan:javaPreCompileDebug
+> Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :core-data:mergeDebugShaders
+> Task :core-data:compileDebugShaders NO-SOURCE
+> Task :core-data:generateDebugAssets UP-TO-DATE
+> Task :core-data:packageDebugAssets
+> Task :core-designsystem:mergeDebugShaders
+> Task :core-designsystem:compileDebugShaders NO-SOURCE
+> Task :core-designsystem:generateDebugAssets UP-TO-DATE
+> Task :core-designsystem:packageDebugAssets
+> Task :feature-gridfoto:mergeDebugShaders
+> Task :feature-gridfoto:compileDebugShaders NO-SOURCE
+> Task :feature-gridfoto:generateDebugAssets UP-TO-DATE
+> Task :feature-gridfoto:packageDebugAssets
+> Task :feature-laporan:mergeDebugShaders
+> Task :feature-laporan:compileDebugShaders NO-SOURCE
+> Task :feature-laporan:generateDebugAssets UP-TO-DATE
+> Task :feature-laporan:packageDebugAssets
+> Task :app:mergeDebugAssets
+> Task :app:processDebugResources
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :core-domain:compileKotlin
+> Task :core-domain:compileJava NO-SOURCE
+> Task :core-domain:classes UP-TO-DATE
+> Task :core-domain:jar
+> Task :core-data:compileDebugKotlin
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:processDebugJavaRes
+> Task :core-data:bundleLibRuntimeToJarDebug
+> Task :core-data:bundleLibCompileToJarDebug
+
+> Task :core-designsystem:compileDebugKotlin
+w: file:///home/runner/work/ballerworks/ballerworks/native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt:238:59 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+
+> Task :core-designsystem:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-designsystem:bundleLibCompileToJarDebug
+> Task :core-designsystem:bundleLibRuntimeToJarDebug
+> Task :core-designsystem:processDebugJavaRes
+> Task :feature-laporan:compileDebugKotlin
+> Task :feature-laporan:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-laporan:bundleLibCompileToJarDebug
+> Task :feature-laporan:bundleLibRuntimeToJarDebug
+> Task :feature-laporan:processDebugJavaRes
+
+> Task :feature-gridfoto:compileDebugKotlin
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:2491:12 'var consumed: ConsumedData' is deprecated. use isConsumed and consume() pair of methods instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:2491:21 'var positionChange: Boolean' is deprecated. Partial consumption was deprecated. Use PointerEvent.isConsumed and PointerEvent.consume() instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:2497:12 'var consumed: ConsumedData' is deprecated. use isConsumed and consume() pair of methods instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:2497:21 'var downChange: Boolean' is deprecated. Partial consumption was deprecated. Use PointerEvent.isConsumed and PointerEvent.consume() instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:2497:36 'var consumed: ConsumedData' is deprecated. use isConsumed and consume() pair of methods instead.
+w: file:///home/runner/work/ballerworks/ballerworks/native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt:2497:45 'var positionChange: Boolean' is deprecated. Partial consumption was deprecated. Use PointerEvent.isConsumed and PointerEvent.consume() instead.
+
+> Task :feature-gridfoto:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-gridfoto:bundleLibCompileToJarDebug
+> Task :feature-gridfoto:processDebugJavaRes
+> Task :feature-gridfoto:bundleLibRuntimeToJarDebug
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+Picked up JAVA_TOOL_OPTIONS: -Drobolectric.offline=true -Drobolectric.dependency.dir=/home/runner/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6
+WARNING: package java.awt not in java.base
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_9-1796976480465.json
+
+BUILD SUCCESSFUL in 1m 52s
+92 actionable tasks: 92 executed
+=== LAPORAN XML TES RENDER ===
+--- native/app/build/test-results/testDebugUnitTest/TEST-id.ballerworks.app.RenderV020Test.xml ---
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="id.ballerworks.app.RenderV020Test" tests="20" skipped="0" failures="0" errors="0" timestamp="2026-12-11T08:09:05" hostname="runnervm5g69j" time="44.619">
+  <properties/>
+  <testcase name="alurKembaliDanTrayTerakhir" classname="id.ballerworks.app.RenderV020Test" time="9.222"/>
+  <testcase name="laporanKartuTerangRincian" classname="id.ballerworks.app.RenderV020Test" time="1.477"/>
+  <testcase name="laporanLayarPendekTerang" classname="id.ballerworks.app.RenderV020Test" time="1.104"/>
+  <testcase name="xKeluarLangsungDanKonfirmasi" classname="id.ballerworks.app.RenderV020Test" time="2.272"/>
+  <testcase name="appPanelPengaturanFontBesarPendekGelap" classname="id.ballerworks.app.RenderV020Test" time="1.426"/>
+  <testcase name="gridEditorSheetTrayTerang" classname="id.ballerworks.app.RenderV020Test" time="3.69"/>
+  <testcase name="laporanAkhirPekanFrameGerak" classname="id.ballerworks.app.RenderV020Test" time="1.835"/>
+  <testcase name="keadaanVideoCaseBedaDanGalatCounter" classname="id.ballerworks.app.RenderV020Test" time="1.87"/>
+  <testcase name="laporanKartuGelapRincian" classname="id.ballerworks.app.RenderV020Test" time="1.233"/>
+  <testcase name="laporanAkhirPekanFrameTerang" classname="id.ballerworks.app.RenderV020Test" time="1.404"/>
+  <testcase name="panelSentuhKoordinatBerulangNumpadGridFoto" classname="id.ballerworks.app.RenderV020Test" time="1.746"/>
+  <testcase name="galeriAwalBackKeluar" classname="id.ballerworks.app.RenderV020Test" time="1.763"/>
+  <testcase name="gridEditorSimpanGelap" classname="id.ballerworks.app.RenderV020Test" time="2.988"/>
+  <testcase name="sheetFotoResetPolaSudut" classname="id.ballerworks.app.RenderV020Test" time="2.604"/>
+  <testcase name="appPanelPengaturanTerang" classname="id.ballerworks.app.RenderV020Test" time="1.128"/>
+  <testcase name="fontBesarGelap" classname="id.ballerworks.app.RenderV020Test" time="2.496"/>
+  <testcase name="laporanFontBesarGelap" classname="id.ballerworks.app.RenderV020Test" time="1.147"/>
+  <testcase name="laporanLayarPendekGelap" classname="id.ballerworks.app.RenderV020Test" time="1.246"/>
+  <testcase name="laporanNumpadTerbuka" classname="id.ballerworks.app.RenderV020Test" time="1.046"/>
+  <testcase name="dockCiutSliderScrollDanPosisi" classname="id.ballerworks.app.RenderV020Test" time="2.922"/>
+  <system-out><![CDATA[RENDER_ROOTS 64-tray-terakhir-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 64-tray-terakhir-gelap 384802
+RENDER_ROOTS 65-galeri-dari-editor-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 65-galeri-dari-editor-gelap 391921
+RENDER_ROOTS 72-laporan-kartu-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 72-laporan-kartu-terang 405760
+RENDER_ROOTS 73-rincian-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 73-rincian-terang 202533
+RENDER_ROOTS 95-laporan-layar-pendek-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 720.0, 1280.0)
+RENDER_OK 95-laporan-layar-pendek-terang 297193
+RENDER_ROOTS 101-app-splash-selesai jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1280.0)
+RENDER_OK 101-app-splash-selesai 312474
+KETUK_NODE tag=header-ballerworks bounds=Rect.fromLTRB(36.0, 42.0, 718.0, 144.0) boundsInRoot=Rect.fromLTRB(36.0, 42.0, 718.0, 144.0) actions=true config=SemanticsConfiguration@17349e0e{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+RENDER_ROOTS 101-panel jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1280.0)
+RENDER_OK 101-panel 286005
+RENDER_ROOTS 101-pengaturan jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1280.0)
+RENDER_OK 101-pengaturan 341534
+RENDER_ROOTS 74-tray-terakhir-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 74-tray-terakhir-terang 360843
+RENDER_ROOTS 75-grid-editor-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 75-grid-editor-terang 449242
+RENDER_ROOTS 76-sheet-tata-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 76-sheet-tata-terang 362347
+RENDER_ROOTS 77-subtab-pola-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 77-subtab-pola-terang 365729
+RENDER_ROOTS 78-subtab-jarak-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 78-subtab-jarak-terang 358924
+RENDER_ROOTS 79-subtab-sudut-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 79-subtab-sudut-terang 360362
+RENDER_ROOTS 80-sheet-teks-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 80-sheet-teks-terang 339779
+RENDER_ROOTS 85-laporan-aurora-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 85-laporan-aurora-gelap 408533
+RENDER_ROOTS 86-akhir-pekan-frame-awal jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 86-akhir-pekan-frame-awal 404898
+RENDER_ROOTS 87-akhir-pekan-frame-tengah jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 87-akhir-pekan-frame-tengah 400760
+RENDER_ROOTS 88-akhir-pekan-nyala-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 88-akhir-pekan-nyala-gelap 396246
+RENDER_ROOTS 89-akhir-pekan-mati-frame jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 89-akhir-pekan-mati-frame 406864
+RENDER_ROOTS 90-akhir-pekan-mati-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 90-akhir-pekan-mati-gelap 408533
+RENDER_ROOTS 107-video-case-beda-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 107-video-case-beda-gelap 450958
+DETAIL_TAP_SEBELUM bounds=Rect.fromLTRB(60.0, 490.0, 452.0, 554.0) numpad=true
+KLIK_SEMANTIK tag=peringatan-case-beda bounds=Rect.fromLTRB(60.0, 490.0, 452.0, 554.0) actions=true config=SemanticsConfiguration@2a16ba35{ mergeDescendants=true, ContentDescription : [Peringatan: Case beda dari Counter Printing. Ketuk untuk detail.], LiveRegion : Polite, OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : peringatan-case-beda }
+KLIK_SEMANTIK_SESUDAH tag=peringatan-case-beda numpad=false panel=false detail=true
+DETAIL_TAP_SESUDAH numpad=false detail=true
+RENDER_ROOTS 108-video-case-beda-detail jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 108-video-case-beda-detail 289747
+RENDER_ROOTS 109-video-galat-counter-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 109-video-galat-counter-gelap 447227
+RENDER_ROOTS 70-laporan-kartu-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 70-laporan-kartu-gelap 408533
+RENDER_ROOTS 71-rincian-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 71-rincian-gelap 273447
+RENDER_ROOTS 97-laporan-aurora-soft-terang jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 97-laporan-aurora-soft-terang 405760
+RENDER_ROOTS 98-akhir-pekan-terang-frame-awal jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 98-akhir-pekan-terang-frame-awal 404553
+RENDER_ROOTS 99-akhir-pekan-terang-frame-tengah jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 99-akhir-pekan-terang-frame-tengah 399716
+RENDER_ROOTS 100-akhir-pekan-terang-nyala jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 100-akhir-pekan-terang-nyala 395545
+KETUK_NODE tag=header-ballerworks bounds=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) boundsInRoot=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) actions=true config=SemanticsConfiguration@44a8cc6{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+RENDER_ROOTS 110-panel-sentuh-pertama jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 110-panel-sentuh-pertama 344141
+KETUK_NODE tag=header-ballerworks bounds=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) boundsInRoot=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) actions=true config=SemanticsConfiguration@44a8cc6{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+KLIK_SEMANTIK tag=header-ballerworks bounds=Rect.fromLTRB(0.0, 0.0, 0.0, 0.0) actions=true config=SemanticsConfiguration@44a8cc6{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+KLIK_SEMANTIK_SESUDAH tag=header-ballerworks numpad=true panel=false detail=false
+RENDER_ROOTS 111-panel-sesudah-numpad jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 111-panel-sesudah-numpad 350484
+KETUK_NODE tag=header-ballerworks bounds=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) boundsInRoot=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) actions=true config=SemanticsConfiguration@44a8cc6{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+RENDER_ROOTS 112-panel-sesudah-gridfoto jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 112-panel-sesudah-gridfoto 350484
+KETUK_NODE tag=header-ballerworks bounds=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) boundsInRoot=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) actions=true config=SemanticsConfiguration@44a8cc6{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+RENDER_ROOTS 113-panel-pintasan-kedua jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 113-panel-pintasan-kedua 350484
+RENDER_ROOTS 81-grid-editor-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 81-grid-editor-gelap 479178
+RENDER_ROOTS 82-sesudah-simpan-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 82-sesudah-simpan-gelap 492552
+RENDER_ROOTS 66-subtab-pola-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 66-subtab-pola-gelap 408553
+RENDER_ROOTS 67-subtab-sudut-bulat-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 67-subtab-sudut-bulat-gelap 398015
+RENDER_ROOTS 104-app-splash-selesai jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 104-app-splash-selesai 405760
+KETUK_NODE tag=header-ballerworks bounds=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) boundsInRoot=Rect.fromLTRB(36.0, 42.0, 349.0, 130.0) actions=true config=SemanticsConfiguration@1141b914{ mergeDescendants=true, ContentDescription : [BallerWorks — sentuh untuk membuka menu], OnClick : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), Focused : false, RequestFocus : AccessibilityAction(label=null, action=Function0<java.lang.Boolean>), TestTag : header-ballerworks }
+RENDER_ROOTS 104-panel jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 104-panel 338944
+RENDER_ROOTS 104-pengaturan jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 104-pengaturan 434137
+RENDER_ROOTS 83-pilih-foto-font-besar-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 83-pilih-foto-font-besar-gelap 391497
+RENDER_ROOTS 84-sheet-font-besar-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 84-sheet-font-besar-gelap 393670
+RENDER_ROOTS 91-laporan-font-besar-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 91-laporan-font-besar-gelap 423892
+RENDER_ROOTS 92-laporan-font-besar-akhir-pekan jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 92-laporan-font-besar-akhir-pekan 394312
+RENDER_ROOTS 93-laporan-layar-pendek-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 720.0, 1280.0)
+RENDER_OK 93-laporan-layar-pendek-gelap 300892
+RENDER_ROOTS 94-laporan-pendek-akhir-pekan jumlah=1 Rect.fromLTRB(0.0, 0.0, 720.0, 1280.0)
+RENDER_OK 94-laporan-pendek-akhir-pekan 269022
+RENDER_ROOTS 96-laporan-numpad-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 96-laporan-numpad-gelap 367402
+RENDER_ROOTS 60-sheet-tata-ciut-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 60-sheet-tata-ciut-gelap 393697
+RENDER_ROOTS 61-sheet-teks-ciut-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 61-sheet-teks-ciut-gelap 376994
+RENDER_ROOTS 62-sheet-teks-scroll-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 62-sheet-teks-scroll-gelap 376994
+RENDER_ROOTS 63-sheet-teks-posisi-gelap jumlah=1 Rect.fromLTRB(0.0, 0.0, 786.0, 1746.0)
+RENDER_OK 63-sheet-teks-posisi-gelap 372664
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
+
+=== DAFTAR LAPORAN HTML TES RENDER ===
+native/app/build/reports/tests/testDebugUnitTest/classes/id.ballerworks.app.RenderV020Test.html
+native/app/build/reports/tests/testDebugUnitTest/css/base-style.css
+native/app/build/reports/tests/testDebugUnitTest/css/style.css
+native/app/build/reports/tests/testDebugUnitTest/index.html
+native/app/build/reports/tests/testDebugUnitTest/js/report.js
+native/app/build/reports/tests/testDebugUnitTest/packages/id.ballerworks.app.html
