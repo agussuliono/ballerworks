@@ -61,6 +61,8 @@ jobs:
             fi
           done
           cat .github/workflows/v020-delta.part00 .github/workflows/v020-delta.part01 | base64 -d > "$RUNNER_TEMP/v020-delta.tar.xz"
+          echo '41a7a4c84a647f32c945fb5d9297a8a3fca5ea1e872b5608e5d7677ad0fbd951  '"$RUNNER_TEMP"'/v020-delta.tar.xz' | sha256sum -c -
+          echo DELTA_SHA256_PERSIS_OK
           if tar tJf "$RUNNER_TEMP/v020-delta.tar.xz" | grep -v '^native/' | grep -q .; then
             echo 'DELTA DI LUAR native'
             tar tJf "$RUNNER_TEMP/v020-delta.tar.xz" | grep -v '^native/'
@@ -341,6 +343,10 @@ jobs:
           diff -u "$RUNNER_TEMP/render-test-diharapkan.txt" "$RUNNER_TEMP/render-test-files.txt" || { echo 'BERKAS TES RENDER BUKAN PERSIS RenderV020Test'; exit 1; }
           grep -hoE '^class [A-Za-z0-9_]+Test' native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt > "$RUNNER_TEMP/render-kelas.txt" || true
           test "$(cat "$RUNNER_TEMP/render-kelas.txt")" = 'class RenderV020Test' || { echo "KELAS TES RENDER TIDAK PERSIS: $(cat "$RUNNER_TEMP/render-kelas.txt")"; exit 1; }
+          test "$(grep -c '@Test' native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt)" = 20 || { echo 'JUMLAH @Test RENDER BUKAN 20'; exit 1; }
+          rm -rf native/app/src/androidTest
+          if grep -rn 'Video Case Beda\|Kembali ke Video\|Catat waktu mulai video\|RenderDetailTest\|panelSentuhKeadaanVideo' native --include='*.kt' --include='*.java' --include='*.xml'; then echo 'LAYAR ATAU TES VIDEO ASING DI NATIVE'; exit 1; fi
+          echo RENDER_20_TES_TANPA_VIDEO_ASING_OK
           if grep -rn 'RenderSkorTest\|RenderTahapTest\|RenderAllScreensTest\|liveFrameStrip\|panelKiri\|panelKanan' native --include='*.kt' --include='*.java'; then echo 'TES ASING TERSISA SEBELUM RENDER'; exit 1; fi
           # Run 48699175553: penjaga lama memindai seluruh
           # native sehingga menangkap berkas sah hasil Gradle
@@ -436,13 +442,15 @@ jobs:
               echo 'Direktori reports/tests tidak ada'
             fi
           } 2>&1 | tee -a render.log
-          if [ "$status_render" != 0 ]; then
-            echo 'RENDER_GAGAL_LIHAT_STACK_TRACE_DAN_LAPORAN_XML_DI_ATAS'
-            exit "$status_render"
-          fi
-          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest\|render_beranda\|RenderBeranda' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
-          # Assert dari hasil eksekusi persis: XML test-results
-          # hanya boleh memuat satu classname RenderV020Test.
+          # Assert eksekusi wajib jalan juga saat render gagal.
+          # Run 48711631553 dilaporkan memuat layar Video asing
+          # dan 50 tes padahal RenderV020Test berisi 20 tes dan
+          # delta bersih dari teks itu. XML hasil eksekusi harus
+          # membuktikan kelas dan jumlah persis sebelum status
+          # render diteruskan. Ketidakcocokan adalah kontaminasi
+          # atau workflow lain dan tidak boleh disamarkan sebagai
+          # kegagalan dua tes RenderV020Test.
+          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest\|render_beranda\|RenderBeranda\|RenderDetailTest\|Video Case Beda\|Kembali ke Video\|Catat waktu mulai video' render.log; then echo 'TES ATAU LAYAR ASING JALAN DI RENDER'; exit 2; fi
           python3 - <<'PYEOF'
           import glob, xml.etree.ElementTree as ET
           kelas=set(); total=0
@@ -452,9 +460,13 @@ jobs:
                   kelas.add(tc.get('classname')); total+=1
           print('KELAS_TES_JALAN', sorted(kelas), 'total', total)
           assert kelas=={'id.ballerworks.app.RenderV020Test'}, kelas
-          assert total>0
-          print('KELAS_TES_JALAN_PERSIS_RENDER_V020_OK')
+          assert total==20, total
+          print('KELAS_TES_JALAN_PERSIS_RENDER_V020_20_OK')
           PYEOF
+          if [ "$status_render" != 0 ]; then
+            echo 'RENDER_GAGAL_LIHAT_STACK_TRACE_DAN_LAPORAN_XML_DI_ATAS'
+            exit "$status_render"
+          fi
           ls render-out | tee render-list.txt
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
