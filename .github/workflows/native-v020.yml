@@ -328,8 +328,21 @@ jobs:
           grep -hoE '^class [A-Za-z0-9_]+Test' native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt > "$RUNNER_TEMP/render-kelas.txt" || true
           test "$(cat "$RUNNER_TEMP/render-kelas.txt")" = 'class RenderV020Test' || { echo "KELAS TES RENDER TIDAK PERSIS: $(cat "$RUNNER_TEMP/render-kelas.txt")"; exit 1; }
           if grep -rn 'RenderSkorTest\|RenderTahapTest\|RenderAllScreensTest\|liveFrameStrip\|panelKiri\|panelKanan' native --include='*.kt' --include='*.java'; then echo 'TES ASING TERSISA SEBELUM RENDER'; exit 1; fi
-          asing_class=$(find native -name '*.class' -o -name '*.jar' | grep -v '/build/' || true)
-          if [ -n "$asing_class" ]; then echo "CLASS/JAR ASING DI LUAR build: $asing_class"; exit 1; fi
+          # Run 48699175553: penjaga lama memindai seluruh
+          # native sehingga menangkap berkas sah hasil Gradle
+          # (.gradle accessor .class/.jar) dan
+          # gradle/wrapper/gradle-wrapper.jar. Persempit ke
+          # pohon sumber saja: semua */src/* (termasuk
+          # app/src/test dan src/test tiap modul) plus ci/
+          # harness render. Di sanalah .class/.jar asing bisa
+          # ikut terkompilasi atau tereksekusi sebagai tes.
+          # .gradle/, gradle/wrapper/, dan build/ adalah
+          # keluaran atau perkakas Gradle yang sah dan tidak
+          # dipindai; anti kontaminasi sumber lain (allowlist
+          # Kotlin persis, .java asing, nama tes asing, daftar
+          # berkas app/src/test persis) tetap utuh di atas.
+          asing_class=$(find native \( -path '*/src/*' -o -path 'native/ci/*' \) ! -path '*/build/*' ! -path '*/.gradle/*' \( -name '*.class' -o -name '*.jar' \) -print)
+          if [ -n "$asing_class" ]; then echo "CLASS/JAR ASING DI POHON SUMBER: $asing_class"; exit 1; fi
           # Kelas tes basi dari langkah unit tidak boleh ikut
           # eksekusi render; build cache dimatikan di bawah.
           rm -rf native/app/build/test-results native/app/build/classes/kotlin/test native/app/build/intermediates/javac/debugUnitTest
