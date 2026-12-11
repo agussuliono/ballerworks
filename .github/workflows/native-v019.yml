@@ -115,6 +115,48 @@ jobs:
           cat native/settings.gradle.kts
           grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts
           grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts
+          # Gerbang anti kontaminasi run 48675862395: GerakEngineTest
+          # asing ikut core-domain walau tidak ada di delta. Daftar
+          # Kotlin aktif wajib persis delta v0.19 dan build lama dibuang.
+          rm -rf BallerWorksNative
+          find native -type d -name build -prune -exec rm -rf {} +
+          find native -name '*.kt' | sort > "$RUNNER_TEMP/kt-aktif.txt"
+          printf '%s\n' \
+            'native/app/src/main/java/id/ballerworks/app/MainActivity.kt' \
+            'native/app/src/main/java/id/ballerworks/app/UpdateApp.kt' \
+            'native/ci/RenderV017Test.kt' \
+            'native/ci/RenderV018Test.kt' \
+            'native/ci/RenderV019Test.kt' \
+            'native/core-data/src/main/java/id/ballerworks/coredata/Migrasi.kt' \
+            'native/core-data/src/main/java/id/ballerworks/coredata/Pengaturan.kt' \
+            'native/core-data/src/test/java/id/ballerworks/coredata/MigrasiTest.kt' \
+            'native/core-data/src/test/java/id/ballerworks/coredata/PengaturanTest.kt' \
+            'native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt' \
+            'native/core-domain/src/main/java/id/ballerworks/coredomain/HitungProduksi.kt' \
+            'native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/BitmapLifecycle.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/DecodeFoto.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GaleriNative.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/IkonGridFoto.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/PolaGridFoto.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/DecodeFotoTest.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoGeometriTest.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV017Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV018Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV019Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/PolaGridFotoTest.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/TransformasiGesturTest.kt' \
+            'native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/GerakAkhirPekan.kt' \
+            'native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/AuroraGlassV019Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/GerakAkhirPekanV019Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/KartuSkyGlassV018Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/LaporanV018Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/ShiftBandTest.kt' > "$RUNNER_TEMP/kt-diharapkan.txt"
+          diff -u "$RUNNER_TEMP/kt-diharapkan.txt" "$RUNNER_TEMP/kt-aktif.txt" || { echo 'KOTLIN ASING IKUT CI'; exit 1; }
+          if grep -rn 'GerakEngine' native --include='*.kt'; then echo 'GERAKENGINE ASING IKUT CI'; exit 1; fi
+          echo KOTLIN_ALLOWLIST_PERSIS_OK
           echo ROOT_ASING_DIHAPUS_RUNNER_OK
           echo DELTA_NATIVE_SAJA_OK
       - name: Assert delta v0.19 lengkap
@@ -148,7 +190,7 @@ jobs:
           test "$(grep -c "Project ':" projects.log)" = 6 || { echo 'JUMLAH MODUL GRADLE BUKAN 6'; grep "Project '" projects.log; exit 1; }
           for m in ':app' ':core-domain' ':core-data' ':core-designsystem' ':feature-laporan' ':feature-gridfoto'; do grep -q "Project '$m'" projects.log || { echo "MODUL NATIVE HILANG $m"; exit 1; }; done
           echo GRADLE_NATIVE_SAJA_OK
-          gradle --project-dir "$GITHUB_WORKSPACE/native" :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee unit-tests.log
+          gradle --project-dir "$GITHUB_WORKSPACE/native" clean :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --no-build-cache --no-daemon --console=plain 2>&1 | tee unit-tests.log
       - name: Siapkan keystore tanda tangan tetap dari berkas repo
         run: |
           set -eo pipefail
