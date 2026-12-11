@@ -31,9 +31,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Run 48701603035: sepuluh tes asing render_beranda/
+      # riwayat/jadwal/pin jalan di render padahal delta dan
+      # aset allowlist bersih dari nama itu (grep delta kosong,
+      # tar aset hanya menyalin png/ttf). Satu-satunya jalur
+      # tersisa adalah cache Gradle antar-run dari
+      # setup-gradle (build-cache/transforms ~/.gradle) yang
+      # bisa mengembalikan kelas tes basi proyek lain dengan
+      # kunci masukan mirip. Cache Gradle dimatikan total;
+      # hanya cache Robolectric terverifikasi SHA-1 yang tetap.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+          cache-disabled: true
       - name: Bersihkan root lalu ekstrak delta v0.20 ke native saja
         run: |
           set -eo pipefail
@@ -200,6 +210,10 @@ jobs:
           asing_java=$(find native -name '*.java' -print)
           if [ -n "$asing_java" ]; then echo "JAVA ASING IKUT CI: $asing_java"; exit 1; fi
           if grep -rn 'GerakEngine\|RenderAllScreensTest\|liveFrameStrip' native --include='*.kt' --include='*.java'; then echo 'TES ASING IKUT CI'; exit 1; fi
+          asing_biner=$(find native \( -name '*.class' -o -name '*.jar' -o -name '*.java' \) ! -path 'native/gradle/wrapper/*' -print)
+          if [ -n "$asing_biner" ]; then echo "BINER/JAVA ASING DARI DELTA/ASET: $asing_biner"; exit 1; fi
+          if grep -rn 'render_beranda\|RenderBeranda' native; then echo 'TES ASING DARI DELTA/ASET'; exit 1; fi
+          echo DELTA_ASET_TANPA_KELAS_ASING_OK
           echo KOTLIN_ALLOWLIST_PERSIS_OK
           echo ROOT_ASING_DIHAPUS_RUNNER_OK
           echo DELTA_NATIVE_SAJA_OK
@@ -343,9 +357,20 @@ jobs:
           # berkas app/src/test persis) tetap utuh di atas.
           asing_class=$(find native \( -path '*/src/*' -o -path 'native/ci/*' \) ! -path '*/build/*' ! -path '*/.gradle/*' \( -name '*.class' -o -name '*.jar' \) -print)
           if [ -n "$asing_class" ]; then echo "CLASS/JAR ASING DI POHON SUMBER: $asing_class"; exit 1; fi
-          # Kelas tes basi dari langkah unit tidak boleh ikut
-          # eksekusi render; build cache dimatikan di bawah.
-          rm -rf native/app/build/test-results native/app/build/classes/kotlin/test native/app/build/intermediates/javac/debugUnitTest
+          # Kelas tes basi tidak boleh ikut eksekusi render.
+          # APK dan badging sudah selesai, jadi seluruh build
+          # semua modul dan .gradle proyek dibuang dan render
+          # mengompilasi ulang dari sumber allowlist saja.
+          # Cache Gradle antar-run sudah dimatikan di
+          # setup-gradle; sisa cache lokal yang relevan
+          # (build-cache dan transforms) ikut dibuang supaya
+          # tidak ada kelas tes basi yang bisa kembali.
+          find native -type d -name build -prune -exec rm -rf {} +
+          rm -rf native/.gradle
+          rm -rf "$HOME"/.gradle/caches/build-cache-* "$HOME"/.gradle/caches/transforms-* "$HOME"/.gradle/caches/*/transforms 2>/dev/null || true
+          sisa_class=$(find native -name '*.class' -print)
+          if [ -n "$sisa_class" ]; then echo "KELAS BASI TERSISA SEBELUM RENDER: $sisa_class"; exit 1; fi
+          echo BUILD_DAN_CACHE_BERSIH_SEBELUM_RENDER_OK
           echo KELAS_TES_RENDER_PERSIS_OK
           # Offline: Robolectric hanya boleh memakai artefak prefetch
           # di repo lokal. Kegagalan jaringan lain (mis. dependensi
@@ -366,7 +391,21 @@ jobs:
             echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
-          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
+          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest\|render_beranda\|RenderBeranda' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
+          # Assert dari hasil eksekusi persis: XML test-results
+          # hanya boleh memuat satu classname RenderV020Test.
+          python3 - <<'PYEOF'
+          import glob, xml.etree.ElementTree as ET
+          kelas=set(); total=0
+          for f in glob.glob('native/app/build/test-results/testDebugUnitTest/*.xml'):
+              root=ET.parse(f).getroot()
+              for tc in root.iter('testcase'):
+                  kelas.add(tc.get('classname')); total+=1
+          print('KELAS_TES_JALAN', sorted(kelas), 'total', total)
+          assert kelas=={'id.ballerworks.app.RenderV020Test'}, kelas
+          assert total>0
+          print('KELAS_TES_JALAN_PERSIS_RENDER_V020_OK')
+          PYEOF
           ls render-out | tee render-list.txt
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
