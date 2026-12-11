@@ -221,6 +221,52 @@ jobs:
           grep -q "minSdkVersion:'26'" badging.txt
           grep -q "targetSdkVersion:'34'" badging.txt
           echo BADGING_OK
+      # Run 48681212878 gagal hanya di render: Robolectric mengunduh
+      # android-all-instrumented SDK 34 saat tes berjalan dan koneksi
+      # Maven terputus (IOException MavenArtifactFetcher). Artefak
+      # itu kini di-cache antar-run dan di-prefetch terverifikasi
+      # SHA-1 sebelum render, lalu Robolectric dipaksa offline dari
+      # repo lokal supaya tidak ada unduhan di tengah tes. Bukti
+      # render tidak dilemahkan: tes yang sama tetap wajib lulus
+      # dan PNG wajib ada.
+      - name: Cache artefak Robolectric SDK 34
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.13-android-all-instrumented-14-robolectric-10818077-i6
+      - name: Prefetch artefak Robolectric terverifikasi
+        run: |
+          set -eo pipefail
+          versi=14-robolectric-10818077-i6
+          dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$versi"
+          mkdir -p "$dir"
+          jar="$dir/android-all-instrumented-$versi.jar"
+          pom="$dir/android-all-instrumented-$versi.pom"
+          unduh() {
+            # $1 = path relatif di Maven Central, $2 = tujuan
+            for cermin in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+              if curl --fail --location --connect-timeout 20 --max-time 600 \
+                   --retry 5 --retry-all-errors --retry-delay 10 \
+                   --output "$2.tmp" "$cermin/$1"; then
+                mv "$2.tmp" "$2"
+                return 0
+              fi
+              echo "Gagal dari $cermin, coba cermin berikutnya"
+            done
+            return 1
+          }
+          rel="org/robolectric/android-all-instrumented/$versi/android-all-instrumented-$versi"
+          # Cache hit yang SHA-1-nya cocok tidak menyentuh jaringan
+          # sama sekali. Unduh hanya bila berkas hilang atau rusak.
+          if [ ! -s "$jar" ] || [ ! -s "$jar.sha1" ] || ! (cd "$dir" && echo "$(cat "$jar.sha1")  $(basename "$jar")" | sha1sum -c - >/dev/null 2>&1); then
+            unduh "$rel.jar.sha1" "$jar.sha1"
+            unduh "$rel.jar" "$jar"
+          fi
+          (cd "$dir" && echo "$(cat "$jar.sha1")  $(basename "$jar")" | sha1sum -c -)
+          [ -s "$pom" ] || unduh "$rel.pom" "$pom"
+          python3 -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None" "$jar"
+          ls -lh "$jar"
+          echo ROBOLECTRIC_PREFETCH_OK
       - name: Render Roborazzi semua keadaan + frame gerak
         env:
           RENDER_OUT: ${{ github.workspace }}/render-out
@@ -228,18 +274,29 @@ jobs:
           set -eo pipefail
           mkdir -p render-out
           python3 native/ci/render-patch.py
+          # Offline: Robolectric hanya boleh memakai artefak prefetch
+          # di repo lokal. Kegagalan jaringan lain (mis. dependensi
+          # Gradle) tetap di-retry terbatas, kegagalan tes asli tidak.
+          # dependency.dir adalah direktori datar berisi jar langsung
+          # (bukan akar layout Maven), jadi arahkan ke folder versi.
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6"
+          : > render.log
           for percobaan in 1 2 3; do
-            if gradle --project-dir "$GITHUB_WORKSPACE/native" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV019Test" --no-daemon --console=plain 2>&1 | tee render.log; then
+            if gradle --project-dir "$GITHUB_WORKSPACE/native" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV019Test" --no-daemon --console=plain 2>&1 | tee "render-percobaan-$percobaan.log"; then
+              cat "render-percobaan-$percobaan.log" >> render.log
               break
             fi
-            if [ "$percobaan" = 3 ] || ! grep -q 'MavenArtifactFetcher' render.log; then
+            cat "render-percobaan-$percobaan.log" >> render.log
+            if [ "$percobaan" = 3 ] || ! grep -qE 'MavenArtifactFetcher|HttpURLConnection|SSLHandshakeException|SocketTimeoutException|ConnectException|UnknownHostException|Connection reset|502 Bad Gateway|503 Service|504 Gateway' "render-percobaan-$percobaan.log"; then
               exit 1
             fi
-            echo "Unduhan Maven terputus. Ulang render percobaan $((percobaan + 1))"
+            echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
           ls render-out | tee render-list.txt
-          echo "RENDER_COUNT $(find render-out -name '*.png' | wc -l)"
+          jumlah=$(find render-out -name '*.png' | wc -l)
+          echo "RENDER_COUNT $jumlah"
+          test "$jumlah" -ge 1 || { echo 'RENDER TANPA PNG'; exit 1; }
       - name: Upload artifact
         if: always()
         uses: actions/upload-artifact@v4
