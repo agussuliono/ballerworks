@@ -150,13 +150,20 @@ jobs:
           assert "BUILD SUCCESSFUL" in baca(os.path.join(bukti, "assemble-lint.log"))
           log_render = baca(os.path.join(bukti, "render.log"))
           assert "BUILD SUCCESSFUL" in log_render
-          assert "KELAS_TES_JALAN" in log_render and "total 22" in log_render, "render bukan 22 tes"
+          # Penanda KELAS_TES_JALAN dicetak langkah CI ke stdout
+          # saja dan tidak pernah masuk render.log. Bukti 22 tes
+          # di render.log adalah baris testsuite XML yang di-tee
+          # CI ke log itu, jadi periksa baris persis tersebut.
+          assert re.search(
+              r'<testsuite name="id\.ballerworks\.app\.RenderV020Test" '
+              r'tests="22" skipped="0" failures="0" errors="0"',
+              log_render), "render bukan 22 tes"
           print("LOG_TES_BUILD_COCOK_OK")
 
           # XML tes render wajib persis 22 tes RenderV020Test tanpa gagal.
           xml_files = glob.glob(os.path.join(
               bukti, "native/app/build/test-results/testDebugUnitTest/*.xml"))
-          assert xml_files, "XML tes render hilang dari artefak"
+          assert len(xml_files) == 1, f"XML tes render artefak bukan tepat satu: {xml_files}"
           kelas = set()
           total = gagal = galat = 0
           for path in xml_files:
