@@ -65,43 +65,33 @@ jobs:
           cp native/app/src/main/res/drawable-nodpi/splash_logo.png "$RUNNER_TEMP/splash_logo_delta.png"
           mkdir -p "$RUNNER_TEMP/delta-native"
           cp -a native/. "$RUNNER_TEMP/delta-native/"
-          cat native/ci/assets.part* | base64 -d | tar xz -C native
-          # Run 48696630289: tes asing RenderAllScreensTest
-          # (liveFrameStrip key 14 duplikat) ikut dari tar aset
-          # CI. Delta v0.20 bersih dari nama itu, jadi sumbernya
-          # hanya bisa ekstraksi aset di atas: berkas aset di
-          # luar delta bertahan sesudah delta dipulihkan.
-          # Pembersihan lama hanya menghapus app/src/test,
-          # sehingga direktori tes asing di modul/paket lain
-          # lolos. Sekarang SEMUA direktori tes hasil ekstraksi
-          # aset dibuang di sini, SEBELUM delta dipulihkan:
-          # tes v0.20 tidak hilang karena salinan delta di
-          # $RUNNER_TEMP/delta-native dipulihkan sesudahnya dan
-          # allowlist Kotlin persis di bawah membuktikannya.
-          find native -type d \( -name test -o -name 'test*' -o -name androidTest -o -name 'androidTest*' -o -name sharedTest -o -name 'sharedTest*' \) -path '*/src/*' -print0 |
-            while IFS= read -r -d '' dtes; do
-              echo "HAPUS DIREKTORI TES ASET $dtes"
-              rm -rf "$dtes"
+          # Run 48697765432: tes asing RenderSkorTest dan
+          # RenderTahapTest masih lolos. Delta dan ci/ bersih
+          # dari nama itu (terbukti grep delta kosong), jadi
+          # jalur masuknya tar aset CI dari checkout: workflow
+          # lama mengekstraknya UTUH ke native/ lalu menimpa
+          # delta di atasnya. Overlay cp -a tidak menghapus
+          # berkas ekstra, dan pembersihan lama hanya membuang
+          # direktori tes + *.kt/*.java, sehingga berkas asing
+          # lain (.class, .jar, resource tes, paket lain)
+          # tetap hidup sampai render. Perbaikan di sumbernya:
+          # tar aset TIDAK pernah diekstrak ke native/ lagi.
+          # Ia dibuka di staging terpisah dan hanya biner res
+          # allowlist yang disalin masuk, tanpa menimpa delta.
+          mkdir -p "$RUNNER_TEMP/assets-stage"
+          cat native/ci/assets.part* | base64 -d | tar xz -C "$RUNNER_TEMP/assets-stage"
+          find "$RUNNER_TEMP/assets-stage" -type f \( \
+              -path '*/src/main/res/mipmap-*/ic_launcher*.png' -o \
+              -path '*/src/main/res/font/*.ttf' \) -print |
+            while read -r aset; do
+              rel="${aset#$RUNNER_TEMP/assets-stage/}"
+              rel="${rel#native/}"
+              mkdir -p "native/$(dirname "$rel")"
+              cp -n "$aset" "native/$rel" || true
+              echo "ASET BINER ALLOWLIST $rel"
             done
-          # Direktori tes asing di luar pola src/* (mis. test/
-          # di akar modul) juga dibuang; delta tidak punya
-          # direktori bernama itu di luar src/test.
-          find native -mindepth 2 -type d \( -name test -o -name androidTest -o -name testFixtures -o -name sharedTest \) ! -path '*/src/*' -print0 |
-            while IFS= read -r -d '' dtes; do
-              echo "HAPUS DIREKTORI TES ASET NON-SRC $dtes"
-              rm -rf "$dtes"
-            done
-          # Aset CI hanya memasok berkas biner (ikon/font);
-          # seluruh kode wajib berasal dari delta. Allowlist
-          # persis 34 Kotlin di bawah sudah melarang Kotlin
-          # ekstra apa pun, jadi semua berkas kode hasil
-          # ekstraksi aset dibuang di sini dan delta
-          # memulihkan kode v0.20 persis sesudahnya. Ini
-          # menutup juga tes asing di luar direktori tes
-          # (mis. ci/ atau paket main).
-          find native \( -name '*.kt' -o -name '*.java' \) -print -delete
-          if grep -rn 'RenderAllScreensTest\|liveFrameStrip' native --include='*.kt' --include='*.java'; then echo 'TES ASING RENDERALLSCREENS TERSISA SESUDAH BERSIH ASET'; exit 1; fi
-          echo DIREKTORI_TES_ASET_DIBERSIHKAN_OK
+          rm -rf "$RUNNER_TEMP/assets-stage"
+          echo ASET_STAGING_ALLOWLIST_OK
           for p in native/* native/.[!.]*; do
             [ -e "$p" ] || continue
             case "$(basename "$p")" in
@@ -328,6 +318,22 @@ jobs:
           set -eo pipefail
           mkdir -p render-out
           python3 native/ci/render-patch.py
+          # Assert daftar kelas tes render persis HANYA
+          # RenderV020Test sebelum Gradle jalan: satu berkas
+          # di app/src/test, satu deklarasi kelas, dan tidak
+          # ada sisa nama tes asing di seluruh native.
+          find native/app/src/test -type f | sort > "$RUNNER_TEMP/render-test-files.txt"
+          printf '%s\n' 'native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt' > "$RUNNER_TEMP/render-test-diharapkan.txt"
+          diff -u "$RUNNER_TEMP/render-test-diharapkan.txt" "$RUNNER_TEMP/render-test-files.txt" || { echo 'BERKAS TES RENDER BUKAN PERSIS RenderV020Test'; exit 1; }
+          grep -hoE '^class [A-Za-z0-9_]+Test' native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt > "$RUNNER_TEMP/render-kelas.txt" || true
+          test "$(cat "$RUNNER_TEMP/render-kelas.txt")" = 'class RenderV020Test' || { echo "KELAS TES RENDER TIDAK PERSIS: $(cat "$RUNNER_TEMP/render-kelas.txt")"; exit 1; }
+          if grep -rn 'RenderSkorTest\|RenderTahapTest\|RenderAllScreensTest\|liveFrameStrip\|panelKiri\|panelKanan' native --include='*.kt' --include='*.java'; then echo 'TES ASING TERSISA SEBELUM RENDER'; exit 1; fi
+          asing_class=$(find native -name '*.class' -o -name '*.jar' | grep -v '/build/' || true)
+          if [ -n "$asing_class" ]; then echo "CLASS/JAR ASING DI LUAR build: $asing_class"; exit 1; fi
+          # Kelas tes basi dari langkah unit tidak boleh ikut
+          # eksekusi render; build cache dimatikan di bawah.
+          rm -rf native/app/build/test-results native/app/build/classes/kotlin/test native/app/build/intermediates/javac/debugUnitTest
+          echo KELAS_TES_RENDER_PERSIS_OK
           # Offline: Robolectric hanya boleh memakai artefak prefetch
           # di repo lokal. Kegagalan jaringan lain (mis. dependensi
           # Gradle) tetap di-retry terbatas, kegagalan tes asli tidak.
@@ -336,7 +342,7 @@ jobs:
           export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6"
           : > render.log
           for percobaan in 1 2 3; do
-            if gradle --project-dir "$GITHUB_WORKSPACE/native" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --no-daemon --console=plain 2>&1 | tee "render-percobaan-$percobaan.log"; then
+            if gradle --project-dir "$GITHUB_WORKSPACE/native" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --no-build-cache --no-daemon --console=plain 2>&1 | tee "render-percobaan-$percobaan.log"; then
               cat "render-percobaan-$percobaan.log" >> render.log
               break
             fi
@@ -347,7 +353,7 @@ jobs:
             echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
-          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
+          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
           ls render-out | tee render-list.txt
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
