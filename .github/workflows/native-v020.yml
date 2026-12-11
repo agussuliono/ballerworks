@@ -119,6 +119,14 @@ jobs:
           # asing ikut core-domain walau tidak ada di delta. Daftar
           # Kotlin aktif wajib persis delta v0.20 dan build lama dibuang.
           rm -rf BallerWorksNative
+          # Delta tidak punya app/src/test: tes apa pun di sana
+          # berasal dari tar aset CI (kontaminasi, mis. tes
+          # panelKiri/panelKanan run 48693781231) dan wajib
+          # dibuang sebelum unit/render. Harness render v0.20
+          # disalin ulang oleh render-patch.py dari ci/.
+          rm -rf native/app/src/test
+          if grep -rn 'panelKiri\|panelKanan' native --include='*.kt'; then echo 'TES PANEL ASING IKUT CI'; exit 1; fi
+          echo TES_APP_ASET_DIBERSIHKAN_OK
           find native -type d -name build -prune -exec rm -rf {} +
           find native -name '*.kt' | sort > "$RUNNER_TEMP/kt-aktif.txt"
           printf '%s\n' \
@@ -295,6 +303,7 @@ jobs:
             echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
+          if grep -q 'panelKiri\|panelKanan' render.log; then echo 'TES PANEL ASING JALAN DI RENDER'; exit 1; fi
           ls render-out | tee render-list.txt
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
