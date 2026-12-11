@@ -1,0 +1,531 @@
+name: Native v0.21 Build Test Render
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-v021.yml
+      - .github/workflows/v021-delta.part00
+      - .github/workflows/v021-delta.part01
+      - .github/signing/ballerworks.keystore
+      - native/app/**
+      - native/core-data/**
+      - native/core-designsystem/**
+      - native/core-domain/**
+      - native/feature-gridfoto/**
+      - native/feature-laporan/**
+      - native/ci/**
+      - native/gradle/**
+      - native/build.gradle.kts
+      - native/settings.gradle.kts
+      - native/gradle.properties
+  workflow_dispatch:
+permissions:
+  contents: write
+# Optimasi aman 2026-12-11: unggahan baru membatalkan run lama.
+# Koreksi batas Mas: cache Gradle antar-run CI mati total dan
+# tidak dinyalakan lagi dalam bentuk apa pun (termasuk modules-2
+# dan wrapper dari paket optimasi). Hanya cache Robolectric
+# terverifikasi SHA-1 yang dipertahankan. Cache lokal laptop
+# boleh hangat dan tidak diatur workflow ini.
+concurrency:
+  group: native-v021
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Run 48701603035: sepuluh tes asing render_beranda/
+      # riwayat/jadwal/pin jalan di render padahal delta dan
+      # aset allowlist bersih dari nama itu (grep delta kosong,
+      # tar aset hanya menyalin png/ttf). Satu-satunya jalur
+      # tersisa adalah cache Gradle antar-run dari
+      # setup-gradle (build-cache/transforms ~/.gradle) yang
+      # bisa mengembalikan kelas tes basi proyek lain dengan
+      # kunci masukan mirip. Cache Gradle dimatikan total;
+      # hanya cache Robolectric terverifikasi SHA-1 yang tetap.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+      - name: Bersihkan root lalu ekstrak delta v0.21 ke native saja
+        run: |
+          set -eo pipefail
+          mkdir -p "$RUNNER_TEMP/ci-assets" "$RUNNER_TEMP/delta-stage"
+          cp native/ci/assets.part* "$RUNNER_TEMP/ci-assets/"
+          rm -rf app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan
+          rm -rf build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle local.properties
+          for d in */; do
+            case "$d" in
+              native/|.github/) continue ;;
+            esac
+            if [ -e "$d/build.gradle" ] || [ -e "$d/build.gradle.kts" ] || [ -e "$d/settings.gradle" ] || [ -e "$d/settings.gradle.kts" ] || [ -d "$d/src" ]; then
+              echo "HAPUS MODUL ROOT ASING $d"
+              rm -rf "$d"
+            fi
+          done
+          cat .github/workflows/v021-delta.part00 .github/workflows/v021-delta.part01 | base64 -d > "$RUNNER_TEMP/v021-delta.tar.xz"
+          echo 'b5ed810b18c57025fd50a3c02e3a06709d0f6b1c37d42de53f3fa8d75981da83  '"$RUNNER_TEMP"'/v021-delta.tar.xz' | sha256sum -c -
+          echo DELTA_SHA256_PERSIS_OK
+          if tar tJf "$RUNNER_TEMP/v021-delta.tar.xz" | grep -v '^native/' | grep -q .; then
+            echo 'DELTA DI LUAR native'
+            tar tJf "$RUNNER_TEMP/v021-delta.tar.xz" | grep -v '^native/'
+            exit 1
+          fi
+          tar xJf "$RUNNER_TEMP/v021-delta.tar.xz" -C "$RUNNER_TEMP/delta-stage"
+          test -f "$RUNNER_TEMP/delta-stage/native/settings.gradle.kts"
+          rm -rf native
+          mv "$RUNNER_TEMP/delta-stage/native" native
+          mkdir -p native/ci
+          cp "$RUNNER_TEMP/ci-assets"/assets.part* native/ci/
+          cp native/app/src/main/res/drawable-nodpi/splash_logo.png "$RUNNER_TEMP/splash_logo_delta.png"
+          mkdir -p "$RUNNER_TEMP/delta-native"
+          cp -a native/. "$RUNNER_TEMP/delta-native/"
+          # Run 48697765432: tes asing RenderSkorTest dan
+          # RenderTahapTest masih lolos. Delta dan ci/ bersih
+          # dari nama itu (terbukti grep delta kosong), jadi
+          # jalur masuknya tar aset CI dari checkout: workflow
+          # lama mengekstraknya UTUH ke native/ lalu menimpa
+          # delta di atasnya. Overlay cp -a tidak menghapus
+          # berkas ekstra, dan pembersihan lama hanya membuang
+          # direktori tes + *.kt/*.java, sehingga berkas asing
+          # lain (.class, .jar, resource tes, paket lain)
+          # tetap hidup sampai render. Perbaikan di sumbernya:
+          # tar aset TIDAK pernah diekstrak ke native/ lagi.
+          # Ia dibuka di staging terpisah dan hanya biner res
+          # allowlist yang disalin masuk, tanpa menimpa delta.
+          mkdir -p "$RUNNER_TEMP/assets-stage"
+          cat native/ci/assets.part* | base64 -d | tar xz -C "$RUNNER_TEMP/assets-stage"
+          find "$RUNNER_TEMP/assets-stage" -type f \( \
+              -path '*/src/main/res/mipmap-*/ic_launcher*.png' -o \
+              -path '*/src/main/res/font/*.ttf' \) -print |
+            while read -r aset; do
+              rel="${aset#$RUNNER_TEMP/assets-stage/}"
+              rel="${rel#native/}"
+              mkdir -p "native/$(dirname "$rel")"
+              cp -n "$aset" "native/$rel" || true
+              echo "ASET BINER ALLOWLIST $rel"
+            done
+          rm -rf "$RUNNER_TEMP/assets-stage"
+          echo ASET_STAGING_ALLOWLIST_OK
+          for p in native/* native/.[!.]*; do
+            [ -e "$p" ] || continue
+            case "$(basename "$p")" in
+              app|core-domain|core-data|core-designsystem|feature-laporan|feature-gridfoto|ci|gradle|build.gradle.kts|settings.gradle.kts|gradle.properties|.gitignore) ;;
+              *) echo "HAPUS MODUL NATIVE ASING $p"; rm -rf "$p" ;;
+            esac
+          done
+          cp -a "$RUNNER_TEMP/delta-native/." native/
+          cp "$RUNNER_TEMP/splash_logo_delta.png" native/app/src/main/res/drawable-nodpi/splash_logo.png
+          find native -mindepth 2 \( -name build.gradle -o -name build.gradle.kts -o -name settings.gradle -o -name settings.gradle.kts \) | while read -r bf; do
+            case "$bf" in
+              native/app/build.gradle.kts|native/core-domain/build.gradle.kts|native/core-data/build.gradle.kts|native/core-designsystem/build.gradle.kts|native/feature-laporan/build.gradle.kts|native/feature-gridfoto/build.gradle.kts) ;;
+              *) echo "HAPUS MODUL BERSARANG ASING $(dirname "$bf")"; rm -rf "$(dirname "$bf")" ;;
+            esac
+          done
+          find native -name '*.kt' | while read -r kf; do
+            pkg=$(grep -m1 '^package ' "$kf" || true)
+            case "$pkg" in
+              'package id.ballerworks.app'|'package id.ballerworks.coredata'|'package id.ballerworks.coredesignsystem'|'package id.ballerworks.coredomain'|'package id.ballerworks.featurelaporan'|'package id.ballerworks.featuregridfoto') ;;
+              *) echo "HAPUS KOTLIN PAKET ASING $kf $pkg"; rm -f "$kf" ;;
+            esac
+          done
+          test ! -e native/feature
+          if grep -rn 'jadwal\|RitmePeriode\|:feature:' native/settings.gradle.kts native/build.gradle.kts native/app/build.gradle.kts native/core-domain/build.gradle.kts native/core-data/build.gradle.kts native/core-designsystem/build.gradle.kts native/feature-laporan/build.gradle.kts native/feature-gridfoto/build.gradle.kts; then echo 'SISA MODUL ASING DI BUILD'; exit 1; fi
+          echo MODUL_NATIVE_ALLOWLIST_OK
+          find native -name GoldenTest.kt ! -path 'native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt' -print -delete
+          rm -rf native/feature-gridfoto/src/test/java/id/ballerworks/feature native/feature-laporan/src/test/java/id/ballerworks/feature
+          test "$(find native -name GoldenTest.kt | wc -l)" = 1
+          echo GOLDENTEST_SALAH_MODUL_DIBERSIHKAN_OK
+          if grep -rn 'SceneRenderer\|renderFpsOverlay' native; then echo 'SISA PROYEK LAIN'; exit 1; fi
+          asing=$(grep -rh '^package ' native --include='*.kt' | grep -v '^package id\.ballerworks' || true)
+          if [ -n "$asing" ]; then echo "PAKET ASING: $asing"; exit 1; fi
+          echo JALUR_NATIVE_BERSIH_OK
+          for d in app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan; do
+            test ! -e "$d" || { echo "MODUL ROOT ASING TERSISA $d"; exit 1; }
+          done
+          test ! -e settings.gradle
+          test ! -e settings.gradle.kts
+          test ! -e build.gradle
+          test ! -e build.gradle.kts
+          asing_golden=$(find . -path ./native -prune -o -path ./.github -prune -o -name GoldenTest.kt -print)
+          if [ -n "$asing_golden" ]; then
+            echo "GOLDENTEST ROOT ASING TERSISA $asing_golden"
+            exit 1
+          fi
+          test -f native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt
+          cat native/settings.gradle.kts
+          grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts
+          grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts
+          # Gerbang anti kontaminasi run 48675862395: GerakEngineTest
+          # asing ikut core-domain walau tidak ada di delta. Daftar
+          # Kotlin aktif wajib persis delta v0.20 dan build lama dibuang.
+          rm -rf BallerWorksNative
+          # Delta v0.21 sah punya app/src/test berisi persis
+          # V021AppCoreTest dan allowlist Kotlin persis di bawah
+          # yang menjaganya dari kontaminasi tar aset CI (mis. tes
+          # panelKiri/panelKanan run 48693781231). render-patch.py
+          # membuang pohon itu hanya pada tahap render dan menyalin
+          # harness RenderV020Test dari ci/.
+          if grep -rn 'panelKiri\|panelKanan' native --include='*.kt'; then echo 'TES PANEL ASING IKUT CI'; exit 1; fi
+          echo TES_APP_ASET_DIBERSIHKAN_OK
+          find native -type d -name build -prune -exec rm -rf {} +
+          find native -name '*.kt' | sort > "$RUNNER_TEMP/kt-aktif.txt"
+          printf '%s\n' \
+            'native/app/src/main/java/id/ballerworks/app/MainActivity.kt' \
+            'native/app/src/main/java/id/ballerworks/app/UpdateApp.kt' \
+            'native/app/src/test/java/id/ballerworks/app/V021AppCoreTest.kt' \
+            'native/ci/RenderV017Test.kt' \
+            'native/ci/RenderV018Test.kt' \
+            'native/ci/RenderV019Test.kt' \
+            'native/ci/RenderV020Test.kt' \
+            'native/core-data/src/main/java/id/ballerworks/coredata/Migrasi.kt' \
+            'native/core-data/src/main/java/id/ballerworks/coredata/Pengaturan.kt' \
+            'native/core-data/src/test/java/id/ballerworks/coredata/MigrasiTest.kt' \
+            'native/core-data/src/test/java/id/ballerworks/coredata/PengaturanTest.kt' \
+            'native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt' \
+            'native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/AngkaHasilChampagneV021Test.kt' \
+            'native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/EntryBlendV021Test.kt' \
+            'native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/GarisKartuV021Test.kt' \
+            'native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/PengaturanTemaCV021Test.kt' \
+            'native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/RincianV021Test.kt' \
+            'native/core-domain/src/main/java/id/ballerworks/coredomain/HitungProduksi.kt' \
+            'native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/BitmapLifecycle.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/DecodeFoto.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GaleriNative.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/IkonGridFoto.kt' \
+            'native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/PolaGridFoto.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/DecodeFotoTest.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoGeometriTest.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV017Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV018Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV019Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/GridFotoV021Test.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/PolaGridFotoTest.kt' \
+            'native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/TransformasiGesturTest.kt' \
+            'native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/GerakAkhirPekan.kt' \
+            'native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/AuroraGlassV019Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/AuroraSoftV020Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/GerakAkhirPekanV019Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/KartuSkyGlassV018Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/LaporanV018Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/LaporanV021Test.kt' \
+            'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/ShiftBandTest.kt' > "$RUNNER_TEMP/kt-diharapkan.txt"
+          diff -u "$RUNNER_TEMP/kt-diharapkan.txt" "$RUNNER_TEMP/kt-aktif.txt" || { echo 'KOTLIN ASING IKUT CI'; exit 1; }
+          # Audit allowlist: 42 Kotlin = 14 main + 24 tes
+          # src/test + 4 harness render ci. Delta tidak punya
+          # berkas .java sama sekali, jadi .java apa pun di
+          # native adalah kontaminasi aset yang tidak tertangkap
+          # allowlist Kotlin.
+          test "$(wc -l < "$RUNNER_TEMP/kt-aktif.txt")" = 42 || { echo 'JUMLAH KOTLIN BUKAN 42'; exit 1; }
+          asing_java=$(find native -name '*.java' -print)
+          if [ -n "$asing_java" ]; then echo "JAVA ASING IKUT CI: $asing_java"; exit 1; fi
+          if grep -rn 'GerakEngine\|RenderAllScreensTest\|liveFrameStrip' native --include='*.kt' --include='*.java'; then echo 'TES ASING IKUT CI'; exit 1; fi
+          asing_biner=$(find native \( -name '*.class' -o -name '*.jar' -o -name '*.java' \) ! -path 'native/gradle/wrapper/*' -print)
+          if [ -n "$asing_biner" ]; then echo "BINER/JAVA ASING DARI DELTA/ASET: $asing_biner"; exit 1; fi
+          if grep -rn 'render_beranda\|RenderBeranda' native; then echo 'TES ASING DARI DELTA/ASET'; exit 1; fi
+          echo DELTA_ASET_TANPA_KELAS_ASING_OK
+          echo KOTLIN_ALLOWLIST_PERSIS_OK
+          echo ROOT_ASING_DIHAPUS_RUNNER_OK
+          echo DELTA_NATIVE_SAJA_OK
+      - name: Assert delta v0.21 lengkap
+        run: |
+          set -eo pipefail
+          grep -q 'versionCode=21' native/app/build.gradle.kts
+          grep -q 'versionName="0.21-native"' native/app/build.gradle.kts
+          if grep -rn '0.20-native' native/app native/feature-laporan native/ci/RenderV020Test.kt; then echo 'SISA 0.20-native'; exit 1; fi
+          grep -q '114-panel-tengah-menutup' native/ci/RenderV020Test.kt
+          grep -q '115-panel-sudah-tutup' native/ci/RenderV020Test.kt
+          for m in app core-domain core-data core-designsystem feature-laporan feature-gridfoto; do test -f "native/$m/build.gradle.kts" || { echo "HILANG native/$m/build.gradle.kts"; exit 1; }; done
+          test -f native/settings.gradle.kts
+          test -f native/gradle/libs.versions.toml
+          if grep -rn 'Toast' native/app/src/main native/feature-laporan/src/main native/feature-gridfoto/src/main; then echo 'SISA TOAST'; exit 1; fi
+          grep -q 'BALLERWORKS_KEYSTORE_FILE' native/app/build.gradle.kts
+          grep -q 'RenderV020Test' native/ci/render-patch.py
+          grep -q 'TransformasiGesturTest' native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/TransformasiGesturTest.kt
+          echo DELTA_V021_LENGKAP_OK
+      - name: Assert aset ikon splash master
+        run: |
+          set -eo pipefail
+          test -f native/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png
+          test -f native/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml
+          python3 -c "import struct; d=open('native/app/src/main/res/drawable-nodpi/splash_logo.png','rb').read(24); w,h=struct.unpack('>II',d[16:24]); assert (w,h)==(1024,1024),(w,h)"
+          echo ASET_MASTER_OK
+      - name: Unit tests semua modul
+        run: |
+          set -eo pipefail
+          pwd
+          test -f native/settings.gradle.kts
+          gradle --project-dir "$GITHUB_WORKSPACE/native" projects --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false --no-daemon --console=plain 2>&1 | tee projects.log
+          if grep -E "Project ':[^']*:" projects.log; then echo 'MODUL ASING IKUT'; exit 1; fi
+          test "$(grep -c "Project ':" projects.log)" = 6 || { echo 'JUMLAH MODUL GRADLE BUKAN 6'; grep "Project '" projects.log; exit 1; }
+          for m in ':app' ':core-domain' ':core-data' ':core-designsystem' ':feature-laporan' ':feature-gridfoto'; do grep -q "Project '$m'" projects.log || { echo "MODUL NATIVE HILANG $m"; exit 1; }; done
+          echo GRADLE_NATIVE_SAJA_OK
+          gradle --project-dir "$GITHUB_WORKSPACE/native" clean :core-domain:test :app:testDebugUnitTest :core-data:testDebugUnitTest :core-designsystem:testDebugUnitTest :feature-laporan:testDebugUnitTest :feature-gridfoto:testDebugUnitTest --parallel --max-workers=4 --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false --no-daemon --console=plain 2>&1 | tee unit-tests.log
+      - name: Siapkan keystore tanda tangan tetap dari berkas repo
+        run: |
+          set -eo pipefail
+          test -s .github/signing/ballerworks.keystore
+          cp .github/signing/ballerworks.keystore "$RUNNER_TEMP/ballerworks.keystore"
+          test -s "$RUNNER_TEMP/ballerworks.keystore"
+          echo "KEYSTORE_TETAP_OK"
+      - name: Assemble debug + lint
+        env:
+          BALLERWORKS_KEYSTORE_FILE: ${{ runner.temp }}/ballerworks.keystore
+          BALLERWORKS_KEYSTORE_PASSWORD: ${{ secrets.BALLERWORKS_KEYSTORE_PASSWORD }}
+          BALLERWORKS_KEY_ALIAS: ${{ secrets.BALLERWORKS_KEY_ALIAS }}
+          BALLERWORKS_KEY_PASSWORD: ${{ secrets.BALLERWORKS_KEY_PASSWORD }}
+        run: |
+          set -eo pipefail
+          pwd
+          gradle --project-dir "$GITHUB_WORKSPACE/native" :app:assembleDebug :app:lintDebug --parallel --max-workers=4 --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false --no-daemon --console=plain 2>&1 | tee assemble-lint.log
+          cp native/app/build/outputs/apk/debug/app-debug.apk BallerWorks-Native-v0.21-debug.apk
+          ls -lh BallerWorks-Native-v0.21-debug.apk
+          sha256sum BallerWorks-Native-v0.21-debug.apk | tee apk-sha256.txt
+      - name: Assert badging APK
+        run: |
+          set -eo pipefail
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump badging BallerWorks-Native-v0.21-debug.apk > badging.txt
+          head -5 badging.txt
+          grep -q "package: name='id.ballerworks.native' versionCode='21' versionName='0.21-native'" badging.txt
+          grep -q "minSdkVersion:'26'" badging.txt
+          grep -q "targetSdkVersion:'34'" badging.txt
+          echo BADGING_OK
+      # Run 48681212878 gagal hanya di render: Robolectric mengunduh
+      # android-all-instrumented SDK 34 saat tes berjalan dan koneksi
+      # Maven terputus (IOException MavenArtifactFetcher). Artefak
+      # itu kini di-cache antar-run dan di-prefetch terverifikasi
+      # SHA-1 sebelum render, lalu Robolectric dipaksa offline dari
+      # repo lokal supaya tidak ada unduhan di tengah tes. Bukti
+      # render tidak dilemahkan: tes yang sama tetap wajib lulus
+      # dan PNG wajib ada.
+      - name: Cache artefak Robolectric SDK 34
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.13-android-all-instrumented-14-robolectric-10818077-i6
+      - name: Prefetch artefak Robolectric terverifikasi
+        run: |
+          set -eo pipefail
+          versi=14-robolectric-10818077-i6
+          dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$versi"
+          mkdir -p "$dir"
+          jar="$dir/android-all-instrumented-$versi.jar"
+          pom="$dir/android-all-instrumented-$versi.pom"
+          unduh() {
+            # $1 = path relatif di Maven Central, $2 = tujuan
+            for cermin in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+              if curl --fail --location --connect-timeout 20 --max-time 600 \
+                   --retry 5 --retry-all-errors --retry-delay 10 \
+                   --output "$2.tmp" "$cermin/$1"; then
+                mv "$2.tmp" "$2"
+                return 0
+              fi
+              echo "Gagal dari $cermin, coba cermin berikutnya"
+            done
+            return 1
+          }
+          rel="org/robolectric/android-all-instrumented/$versi/android-all-instrumented-$versi"
+          # Cache hit yang SHA-1-nya cocok tidak menyentuh jaringan
+          # sama sekali. Unduh hanya bila berkas hilang atau rusak.
+          if [ ! -s "$jar" ] || [ ! -s "$jar.sha1" ] || ! (cd "$dir" && echo "$(cat "$jar.sha1")  $(basename "$jar")" | sha1sum -c - >/dev/null 2>&1); then
+            unduh "$rel.jar.sha1" "$jar.sha1"
+            unduh "$rel.jar" "$jar"
+          fi
+          (cd "$dir" && echo "$(cat "$jar.sha1")  $(basename "$jar")" | sha1sum -c -)
+          [ -s "$pom" ] || unduh "$rel.pom" "$pom"
+          python3 -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None" "$jar"
+          ls -lh "$jar"
+          echo ROBOLECTRIC_PREFETCH_OK
+      - name: Render Roborazzi semua keadaan + frame gerak
+        env:
+          RENDER_OUT: ${{ github.workspace }}/render-out
+        run: |
+          set -eo pipefail
+          mkdir -p render-out
+          python3 native/ci/render-patch.py
+          # Assert daftar kelas tes render persis HANYA
+          # RenderV020Test sebelum Gradle jalan: satu berkas
+          # di app/src/test, satu deklarasi kelas, dan tidak
+          # ada sisa nama tes asing di seluruh native.
+          find native/app/src/test -type f | sort > "$RUNNER_TEMP/render-test-files.txt"
+          printf '%s\n' 'native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt' > "$RUNNER_TEMP/render-test-diharapkan.txt"
+          diff -u "$RUNNER_TEMP/render-test-diharapkan.txt" "$RUNNER_TEMP/render-test-files.txt" || { echo 'BERKAS TES RENDER BUKAN PERSIS RenderV020Test'; exit 1; }
+          grep -hoE '^class [A-Za-z0-9_]+Test' native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt > "$RUNNER_TEMP/render-kelas.txt" || true
+          test "$(cat "$RUNNER_TEMP/render-kelas.txt")" = 'class RenderV020Test' || { echo "KELAS TES RENDER TIDAK PERSIS: $(cat "$RUNNER_TEMP/render-kelas.txt")"; exit 1; }
+          test "$(grep -c '@Test' native/app/src/test/java/id/ballerworks/app/RenderV020Test.kt)" = 22 || { echo 'JUMLAH @Test RENDER BUKAN 22'; exit 1; }
+          rm -rf native/app/src/androidTest
+          if grep -rn 'Video Case Beda\|Kembali ke Video\|Catat waktu mulai video\|RenderDetailTest\|panelSentuhKeadaanVideo' native --include='*.kt' --include='*.java' --include='*.xml'; then echo 'LAYAR ATAU TES VIDEO ASING DI NATIVE'; exit 1; fi
+          echo RENDER_22_TES_TANPA_VIDEO_ASING_OK
+          if grep -rn 'RenderSkorTest\|RenderTahapTest\|RenderAllScreensTest\|liveFrameStrip\|panelKiri\|panelKanan' native --include='*.kt' --include='*.java'; then echo 'TES ASING TERSISA SEBELUM RENDER'; exit 1; fi
+          # Run 48699175553: penjaga lama memindai seluruh
+          # native sehingga menangkap berkas sah hasil Gradle
+          # (.gradle accessor .class/.jar) dan
+          # gradle/wrapper/gradle-wrapper.jar. Persempit ke
+          # pohon sumber saja: semua */src/* (termasuk
+          # app/src/test dan src/test tiap modul) plus ci/
+          # harness render. Di sanalah .class/.jar asing bisa
+          # ikut terkompilasi atau tereksekusi sebagai tes.
+          # .gradle/, gradle/wrapper/, dan build/ adalah
+          # keluaran atau perkakas Gradle yang sah dan tidak
+          # dipindai; anti kontaminasi sumber lain (allowlist
+          # Kotlin persis, .java asing, nama tes asing, daftar
+          # berkas app/src/test persis) tetap utuh di atas.
+          asing_class=$(find native \( -path '*/src/*' -o -path 'native/ci/*' \) ! -path '*/build/*' ! -path '*/.gradle/*' \( -name '*.class' -o -name '*.jar' \) -print)
+          if [ -n "$asing_class" ]; then echo "CLASS/JAR ASING DI POHON SUMBER: $asing_class"; exit 1; fi
+          # Kelas tes basi tidak boleh ikut eksekusi render.
+          # APK dan badging sudah selesai, jadi seluruh build
+          # semua modul dan .gradle proyek dibuang dan render
+          # mengompilasi ulang dari sumber allowlist saja.
+          # Cache Gradle antar-run sudah dimatikan di
+          # setup-gradle; sisa cache lokal yang relevan
+          # (build-cache dan transforms) ikut dibuang supaya
+          # tidak ada kelas tes basi yang bisa kembali.
+          find native -type d -name build -prune -exec rm -rf {} +
+          rm -rf native/.gradle
+          rm -rf "$HOME"/.gradle/caches/build-cache-* "$HOME"/.gradle/caches/transforms-* "$HOME"/.gradle/caches/*/transforms 2>/dev/null || true
+          sisa_class=$(find native -name '*.class' -print)
+          if [ -n "$sisa_class" ]; then echo "KELAS BASI TERSISA SEBELUM RENDER: $sisa_class"; exit 1; fi
+          echo BUILD_DAN_CACHE_BERSIH_SEBELUM_RENDER_OK
+          echo KELAS_TES_RENDER_PERSIS_OK
+          # Offline: Robolectric hanya boleh memakai artefak prefetch
+          # di repo lokal. Kegagalan jaringan lain (mis. dependensi
+          # Gradle) tetap di-retry terbatas, kegagalan tes asli tidak.
+          # dependency.dir adalah direktori datar berisi jar langsung
+          # (bukan akar layout Maven), jadi arahkan ke folder versi.
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6"
+          # Diagnostik run 48704835722: log hanya memuat
+          # IllegalStateException baris 514/665/158 tanpa pesan
+          # dan artefak tidak memuat laporan tes, jadi penyebab
+          # tidak bisa dibuktikan dari bukti itu. Init script ini
+          # memaksa Gradle mencetak pesan, penyebab, dan stack
+          # trace lengkap tes gagal ke render.log. Ini hanya
+          # diagnostik dan tidak mengubah kode aplikasi atau tes.
+          cat > "$RUNNER_TEMP/diagnostik-tes.init.gradle" <<'INIT_EOF'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  testLogging {
+                      events 'failed'
+                      exceptionFormat 'full'
+                      showExceptions = true
+                      showCauses = true
+                      showStackTraces = true
+                  }
+              }
+          }
+          INIT_EOF
+          : > render.log
+          status_render=0
+          for percobaan in 1 2 3; do
+            if gradle --project-dir "$GITHUB_WORKSPACE/native" -I "$RUNNER_TEMP/diagnostik-tes.init.gradle" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --parallel --max-workers=4 --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false --no-daemon --console=plain --stacktrace 2>&1 | tee "render-percobaan-$percobaan.log"; then
+              cat "render-percobaan-$percobaan.log" >> render.log
+              status_render=0
+              break
+            fi
+            cat "render-percobaan-$percobaan.log" >> render.log
+            status_render=1
+            if [ "$percobaan" = 3 ] || ! grep -qE 'MavenArtifactFetcher|HttpURLConnection|SSLHandshakeException|SocketTimeoutException|ConnectException|UnknownHostException|Connection reset|502 Bad Gateway|503 Service|504 Gateway' "render-percobaan-$percobaan.log"; then
+              break
+            fi
+            echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
+            sleep 20
+          done
+          # Cetak laporan XML mentah (memuat pesan dan stack
+          # trace lengkap tiap tes gagal) ke log CI dan
+          # render.log sebelum langkah gagal, dan daftar
+          # laporan HTML yang ikut artefak di bawah.
+          {
+            echo '=== LAPORAN XML TES RENDER ==='
+            if [ -d native/app/build/test-results/testDebugUnitTest ]; then
+              find native/app/build/test-results/testDebugUnitTest -type f -name '*.xml' | sort | while read -r xml; do
+                echo "--- $xml ---"
+                cat "$xml"
+                echo
+              done
+            else
+              echo 'Direktori test-results tidak ada'
+            fi
+            echo '=== DAFTAR LAPORAN HTML TES RENDER ==='
+            if [ -d native/app/build/reports/tests/testDebugUnitTest ]; then
+              find native/app/build/reports/tests/testDebugUnitTest -type f | sort
+            else
+              echo 'Direktori reports/tests tidak ada'
+            fi
+          } 2>&1 | tee -a render.log
+          # Assert eksekusi wajib jalan juga saat render gagal.
+          # Run 48711631553 dilaporkan memuat layar Video asing
+          # dan 50 tes padahal RenderV020Test berisi 22 tes dan
+          # delta bersih dari teks itu. XML hasil eksekusi harus
+          # membuktikan kelas dan jumlah persis sebelum status
+          # render diteruskan. Ketidakcocokan adalah kontaminasi
+          # atau workflow lain dan tidak boleh disamarkan sebagai
+          # kegagalan dua tes RenderV020Test.
+          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest\|render_beranda\|RenderBeranda\|RenderDetailTest\|Video Case Beda\|Kembali ke Video\|Catat waktu mulai video' render.log; then echo 'TES ATAU LAYAR ASING JALAN DI RENDER'; exit 2; fi
+          python3 - <<'PYEOF'
+          import glob, xml.etree.ElementTree as ET
+          kelas=set(); total=0
+          for f in glob.glob('native/app/build/test-results/testDebugUnitTest/*.xml'):
+              root=ET.parse(f).getroot()
+              for tc in root.iter('testcase'):
+                  kelas.add(tc.get('classname')); total+=1
+          print('KELAS_TES_JALAN', sorted(kelas), 'total', total)
+          assert kelas=={'id.ballerworks.app.RenderV020Test'}, kelas
+          assert total==22, total
+          print('KELAS_TES_JALAN_PERSIS_RENDER_V020_20_OK')
+          PYEOF
+          if [ "$status_render" != 0 ]; then
+            echo 'RENDER_GAGAL_LIHAT_STACK_TRACE_DAN_LAPORAN_XML_DI_ATAS'
+            exit "$status_render"
+          fi
+          ls render-out | tee render-list.txt
+          jumlah=$(find render-out -name '*.png' | wc -l)
+          echo "RENDER_COUNT $jumlah"
+          test "$jumlah" -eq 56 || { echo "RENDER_COUNT BUKAN 56: $jumlah"; exit 1; }
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-v021-evidence
+          path: |
+            BallerWorks-Native-v0.21-debug.apk
+            apk-sha256.txt
+            badging.txt
+            unit-tests.log
+            assemble-lint.log
+            render.log
+            render-percobaan-*.log
+            render-list.txt
+            render-out/**
+            native/app/build/test-results/testDebugUnitTest/**
+            native/app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
+      - name: Commit evidence to branch
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 https://x-access-token:${GH_TOKEN}@github.com/agussuliono/ballerworks.git evidence-repo
+          cd evidence-repo
+          git checkout -B evidence/native-v021
+          git rm -rfq . 2>/dev/null || true
+          mkdir -p render-out
+          cp ../BallerWorks-Native-v0.21-debug.apk ../apk-sha256.txt ../badging.txt ../unit-tests.log ../assemble-lint.log ../render.log ../render-list.txt . 2>/dev/null || true
+          cp -r ../render-out/. render-out/ 2>/dev/null || true
+          cat > EVIDENCE.md <<EOF
+          # Bukti CI Native v0.21
+          - Run: ${GITHUB_RUN_ID} (https://github.com/agussuliono/ballerworks/actions/runs/${GITHUB_RUN_ID})
+          - Commit: ${GITHUB_SHA}
+          - Isi: APK + sha256 + badging + log tes/build/render + render-out/*.png
+          EOF
+          git add -A
+          git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti CI native v0.21 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
+          git push -f origin evidence/native-v021
