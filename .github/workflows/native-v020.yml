@@ -378,19 +378,68 @@ jobs:
           # dependency.dir adalah direktori datar berisi jar langsung
           # (bukan akar layout Maven), jadi arahkan ke folder versi.
           export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6"
+          # Diagnostik run 48704835722: log hanya memuat
+          # IllegalStateException baris 514/665/158 tanpa pesan
+          # dan artefak tidak memuat laporan tes, jadi penyebab
+          # tidak bisa dibuktikan dari bukti itu. Init script ini
+          # memaksa Gradle mencetak pesan, penyebab, dan stack
+          # trace lengkap tes gagal ke render.log. Ini hanya
+          # diagnostik dan tidak mengubah kode aplikasi atau tes.
+          cat > "$RUNNER_TEMP/diagnostik-tes.init.gradle" <<'INIT_EOF'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  testLogging {
+                      events 'failed'
+                      exceptionFormat 'full'
+                      showExceptions = true
+                      showCauses = true
+                      showStackTraces = true
+                  }
+              }
+          }
+          INIT_EOF
           : > render.log
+          status_render=0
           for percobaan in 1 2 3; do
-            if gradle --project-dir "$GITHUB_WORKSPACE/native" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --no-build-cache --no-daemon --console=plain 2>&1 | tee "render-percobaan-$percobaan.log"; then
+            if gradle --project-dir "$GITHUB_WORKSPACE/native" -I "$RUNNER_TEMP/diagnostik-tes.init.gradle" :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --no-build-cache --no-daemon --console=plain --stacktrace 2>&1 | tee "render-percobaan-$percobaan.log"; then
               cat "render-percobaan-$percobaan.log" >> render.log
+              status_render=0
               break
             fi
             cat "render-percobaan-$percobaan.log" >> render.log
+            status_render=1
             if [ "$percobaan" = 3 ] || ! grep -qE 'MavenArtifactFetcher|HttpURLConnection|SSLHandshakeException|SocketTimeoutException|ConnectException|UnknownHostException|Connection reset|502 Bad Gateway|503 Service|504 Gateway' "render-percobaan-$percobaan.log"; then
-              exit 1
+              break
             fi
             echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
+          # Cetak laporan XML mentah (memuat pesan dan stack
+          # trace lengkap tiap tes gagal) ke log CI dan
+          # render.log sebelum langkah gagal, dan daftar
+          # laporan HTML yang ikut artefak di bawah.
+          {
+            echo '=== LAPORAN XML TES RENDER ==='
+            if [ -d native/app/build/test-results/testDebugUnitTest ]; then
+              find native/app/build/test-results/testDebugUnitTest -type f -name '*.xml' | sort | while read -r xml; do
+                echo "--- $xml ---"
+                cat "$xml"
+                echo
+              done
+            else
+              echo 'Direktori test-results tidak ada'
+            fi
+            echo '=== DAFTAR LAPORAN HTML TES RENDER ==='
+            if [ -d native/app/build/reports/tests/testDebugUnitTest ]; then
+              find native/app/build/reports/tests/testDebugUnitTest -type f | sort
+            else
+              echo 'Direktori reports/tests tidak ada'
+            fi
+          } 2>&1 | tee -a render.log
+          if [ "$status_render" != 0 ]; then
+            echo 'RENDER_GAGAL_LIHAT_STACK_TRACE_DAN_LAPORAN_XML_DI_ATAS'
+            exit "$status_render"
+          fi
           if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip\|RenderSkorTest\|RenderTahapTest\|render_beranda\|RenderBeranda' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
           # Assert dari hasil eksekusi persis: XML test-results
           # hanya boleh memuat satu classname RenderV020Test.
@@ -422,8 +471,11 @@ jobs:
             unit-tests.log
             assemble-lint.log
             render.log
+            render-percobaan-*.log
             render-list.txt
             render-out/**
+            native/app/build/test-results/testDebugUnitTest/**
+            native/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
       - name: Commit evidence to branch
         if: success()
