@@ -298,7 +298,7 @@ jobs:
           ls render-out | tee render-list.txt
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
-          test "$jumlah" -eq 45 || { echo "RENDER_COUNT BUKAN 45: $jumlah"; exit 1; }
+          test "$jumlah" -eq 52 || { echo "RENDER_COUNT BUKAN 52: $jumlah"; exit 1; }
       - name: Upload artifact
         if: always()
         uses: actions/upload-artifact@v4
