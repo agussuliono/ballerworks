@@ -66,6 +66,42 @@ jobs:
           mkdir -p "$RUNNER_TEMP/delta-native"
           cp -a native/. "$RUNNER_TEMP/delta-native/"
           cat native/ci/assets.part* | base64 -d | tar xz -C native
+          # Run 48696630289: tes asing RenderAllScreensTest
+          # (liveFrameStrip key 14 duplikat) ikut dari tar aset
+          # CI. Delta v0.20 bersih dari nama itu, jadi sumbernya
+          # hanya bisa ekstraksi aset di atas: berkas aset di
+          # luar delta bertahan sesudah delta dipulihkan.
+          # Pembersihan lama hanya menghapus app/src/test,
+          # sehingga direktori tes asing di modul/paket lain
+          # lolos. Sekarang SEMUA direktori tes hasil ekstraksi
+          # aset dibuang di sini, SEBELUM delta dipulihkan:
+          # tes v0.20 tidak hilang karena salinan delta di
+          # $RUNNER_TEMP/delta-native dipulihkan sesudahnya dan
+          # allowlist Kotlin persis di bawah membuktikannya.
+          find native -type d \( -name test -o -name 'test*' -o -name androidTest -o -name 'androidTest*' -o -name sharedTest -o -name 'sharedTest*' \) -path '*/src/*' -print0 |
+            while IFS= read -r -d '' dtes; do
+              echo "HAPUS DIREKTORI TES ASET $dtes"
+              rm -rf "$dtes"
+            done
+          # Direktori tes asing di luar pola src/* (mis. test/
+          # di akar modul) juga dibuang; delta tidak punya
+          # direktori bernama itu di luar src/test.
+          find native -mindepth 2 -type d \( -name test -o -name androidTest -o -name testFixtures -o -name sharedTest \) ! -path '*/src/*' -print0 |
+            while IFS= read -r -d '' dtes; do
+              echo "HAPUS DIREKTORI TES ASET NON-SRC $dtes"
+              rm -rf "$dtes"
+            done
+          # Aset CI hanya memasok berkas biner (ikon/font);
+          # seluruh kode wajib berasal dari delta. Allowlist
+          # persis 34 Kotlin di bawah sudah melarang Kotlin
+          # ekstra apa pun, jadi semua berkas kode hasil
+          # ekstraksi aset dibuang di sini dan delta
+          # memulihkan kode v0.20 persis sesudahnya. Ini
+          # menutup juga tes asing di luar direktori tes
+          # (mis. ci/ atau paket main).
+          find native \( -name '*.kt' -o -name '*.java' \) -print -delete
+          if grep -rn 'RenderAllScreensTest\|liveFrameStrip' native --include='*.kt' --include='*.java'; then echo 'TES ASING RENDERALLSCREENS TERSISA SESUDAH BERSIH ASET'; exit 1; fi
+          echo DIREKTORI_TES_ASET_DIBERSIHKAN_OK
           for p in native/* native/.[!.]*; do
             [ -e "$p" ] || continue
             case "$(basename "$p")" in
@@ -165,7 +201,15 @@ jobs:
             'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/LaporanV018Test.kt' \
             'native/feature-laporan/src/test/java/id/ballerworks/featurelaporan/ShiftBandTest.kt' > "$RUNNER_TEMP/kt-diharapkan.txt"
           diff -u "$RUNNER_TEMP/kt-diharapkan.txt" "$RUNNER_TEMP/kt-aktif.txt" || { echo 'KOTLIN ASING IKUT CI'; exit 1; }
-          if grep -rn 'GerakEngine' native --include='*.kt'; then echo 'GERAKENGINE ASING IKUT CI'; exit 1; fi
+          # Audit allowlist: 34 Kotlin = 14 main + 16 tes
+          # src/test + 4 harness render ci. Delta tidak punya
+          # berkas .java sama sekali, jadi .java apa pun di
+          # native adalah kontaminasi aset yang tidak tertangkap
+          # allowlist Kotlin.
+          test "$(wc -l < "$RUNNER_TEMP/kt-aktif.txt")" = 34 || { echo 'JUMLAH KOTLIN BUKAN 34'; exit 1; }
+          asing_java=$(find native -name '*.java' -print)
+          if [ -n "$asing_java" ]; then echo "JAVA ASING IKUT CI: $asing_java"; exit 1; fi
+          if grep -rn 'GerakEngine\|RenderAllScreensTest\|liveFrameStrip' native --include='*.kt' --include='*.java'; then echo 'TES ASING IKUT CI'; exit 1; fi
           echo KOTLIN_ALLOWLIST_PERSIS_OK
           echo ROOT_ASING_DIHAPUS_RUNNER_OK
           echo DELTA_NATIVE_SAJA_OK
@@ -303,7 +347,7 @@ jobs:
             echo "Unduhan jaringan terputus. Ulang render percobaan $((percobaan + 1))"
             sleep 20
           done
-          if grep -q 'panelKiri\|panelKanan' render.log; then echo 'TES PANEL ASING JALAN DI RENDER'; exit 1; fi
+          if grep -q 'panelKiri\|panelKanan\|RenderAllScreensTest\|liveFrameStrip' render.log; then echo 'TES ASING JALAN DI RENDER'; exit 1; fi
           ls render-out | tee render-list.txt
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
