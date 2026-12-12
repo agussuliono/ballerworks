@@ -1,0 +1,577 @@
+name: Native v0.23 Release Auto Update
+# P1-03: rilis hanya boleh menerbitkan APK dari run CI v0.23
+# sukses yang ditunjuk eksplisit lewat run_id. Tanpa run_id
+# yang cocok dengan commit evidence dan seluruh bukti artefak,
+# publikasi ditolak sebelum langkah rilis mana pun jalan.
+# Rilis selalu dibuat/diturunkan ke draft dulu dan target commit
+# serta SHA aset draft diverifikasi sebelum publik. Rerun tidak
+# pernah clobber aset yang masih publik. Rollback memverifikasi
+# target dan aset pulihan selagi masih draft sebelum promosi
+# publik, lalu memeriksa ulang keduanya sesudah promosi.
+# Rollback yang gagal adalah insiden belum selesai dan
+# workflow gagal keras.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run ID CI Native v0.23 yang sukses
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: native-v0.23
+      APK_SUMBER: BallerWorks-Native-v0.23-debug.apk
+      APK_RILIS: BallerWorks-native-v0.23.apk
+    steps:
+      - name: Verifikasi run CI sukses yang ditunjuk
+        run: |
+          set -eo pipefail
+          case "$RUN_ID" in
+            ''|*[!0-9]*)
+              echo "RUN_ID TIDAK VALID: $RUN_ID"
+              exit 1
+              ;;
+          esac
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > run-ci.json
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" > artefak-ci.json
+          python3 - <<'PY'
+          import json
+          import os
+
+          run = json.load(open("run-ci.json"))
+          assert str(run["id"]) == os.environ["RUN_ID"], run.get("id")
+          assert run["status"] == "completed", run["status"]
+          assert run["conclusion"] == "success", run["conclusion"]
+          assert run["path"] == ".github/workflows/native-v023.yml", run["path"]
+          assert run["head_branch"] == "main", run["head_branch"]
+          head_sha = run["head_sha"]
+          assert len(head_sha) == 40, head_sha
+
+          artefak = json.load(open("artefak-ci.json"))["artifacts"]
+          cocok = [a for a in artefak if a["name"] == "native-v023-evidence"]
+          assert len(cocok) == 1, [a["name"] for a in artefak]
+          bukti = cocok[0]
+          assert bukti["expired"] is False, bukti
+          assert str(bukti["workflow_run"]["id"]) == os.environ["RUN_ID"], bukti
+          assert bukti["workflow_run"]["head_sha"] == head_sha, bukti
+
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"COMMIT_CI={head_sha}\n")
+          print("RUN_CI_SUKSES_OK", os.environ["RUN_ID"], head_sha)
+          PY
+      - name: Unduh artefak bukti dari run CI tersebut
+        run: |
+          set -eo pipefail
+          mkdir -p bukti-ci
+          gh run download "$RUN_ID" --repo "$GH_REPO" --name native-v023-evidence --dir bukti-ci
+          find bukti-ci -type f | sort
+      - name: Checkout evidence untuk pencocokan commit
+        uses: actions/checkout@v4
+        with:
+          ref: evidence/native-v023
+          path: evidence-repo
+          fetch-depth: 1
+      - name: Verifikasi commit evidence dan seluruh bukti artefak
+        run: |
+          set -eo pipefail
+          python3 - <<'PY'
+          import glob
+          import hashlib
+          import os
+          import re
+          import xml.etree.ElementTree as ET
+
+          run_id = os.environ["RUN_ID"]
+          commit_ci = os.environ["COMMIT_CI"]
+          apk_nama = os.environ["APK_SUMBER"]
+          bukti = "bukti-ci"
+          evidence = "evidence-repo"
+
+          def wajib(path):
+              assert os.path.isfile(path) and os.path.getsize(path) > 0, f"berkas bukti hilang/kosong: {path}"
+              return path
+
+          def baca(path):
+              return open(wajib(path), encoding="utf-8", errors="replace").read()
+
+          def sha256(path):
+              h = hashlib.sha256()
+              with open(wajib(path), "rb") as f:
+                  for blok in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(blok)
+              return h.hexdigest()
+
+          # Commit evidence wajib menunjuk run dan commit CI yang sama.
+          teks_evidence = baca(os.path.join(evidence, "EVIDENCE.md"))
+          m_run = re.search(r"Run:\s*(\d+)", teks_evidence)
+          m_commit = re.search(r"Commit:\s*([0-9a-f]{40})", teks_evidence)
+          assert m_run and m_run.group(1) == run_id, teks_evidence
+          assert m_commit and m_commit.group(1) == commit_ci, teks_evidence
+          print("COMMIT_EVIDENCE_COCOK_OK", commit_ci)
+
+          # APK artefak wajib identik dengan APK evidence dan sha256-nya.
+          apk_bukti = os.path.join(bukti, apk_nama)
+          apk_evidence = os.path.join(evidence, apk_nama)
+          sha_bukti = sha256(apk_bukti)
+          assert sha_bukti == sha256(apk_evidence), "APK artefak beda dari APK evidence"
+          for akar in (bukti, evidence):
+              baris = baca(os.path.join(akar, "apk-sha256.txt")).split()
+              assert baris and baris[0] == sha_bukti, (akar, baris[:1], sha_bukti)
+          ukuran = os.path.getsize(apk_bukti)
+          assert ukuran == os.path.getsize(apk_evidence), "ukuran APK artefak beda dari evidence"
+          print("APK_SHA256_COCOK_OK", sha_bukti, ukuran)
+
+          # Badging artefak wajib identik evidence dan persis v0.23.
+          badging_bukti = baca(os.path.join(bukti, "badging.txt"))
+          assert badging_bukti == baca(os.path.join(evidence, "badging.txt")), "badging artefak beda dari evidence"
+          for harap in (
+              "package: name='id.ballerworks.native' versionCode='23' versionName='0.23-native'",
+              "minSdkVersion:'26'",
+              "targetSdkVersion:'34'",
+          ):
+              assert harap in badging_bukti, harap
+          print("BADGING_COCOK_OK")
+
+          # Log tes dan log build wajib sukses dan identik evidence.
+          for nama in ("unit-tests.log", "assemble-lint.log", "render.log"):
+              isi = baca(os.path.join(bukti, nama))
+              assert isi == baca(os.path.join(evidence, nama)), f"{nama} artefak beda dari evidence"
+              assert "BUILD FAILED" not in isi, nama
+          assert "BUILD SUCCESSFUL" in baca(os.path.join(bukti, "unit-tests.log"))
+          assert "BUILD SUCCESSFUL" in baca(os.path.join(bukti, "assemble-lint.log"))
+          log_render = baca(os.path.join(bukti, "render.log"))
+          assert "BUILD SUCCESSFUL" in log_render
+          # Penanda KELAS_TES_JALAN dicetak langkah CI ke stdout
+          # saja dan tidak pernah masuk render.log. Bukti 22 tes
+          # di render.log adalah baris testsuite XML yang di-tee
+          # CI ke log itu, jadi periksa baris persis tersebut.
+          assert re.search(
+              r'<testsuite name="id\.ballerworks\.app\.RenderV020Test" '
+              r'tests="22" skipped="0" failures="0" errors="0"',
+              log_render), "render bukan 22 tes"
+          print("LOG_TES_BUILD_COCOK_OK")
+
+          # XML tes render wajib persis 22 tes RenderV020Test tanpa gagal.
+          xml_files = glob.glob(os.path.join(
+              bukti, "native/app/build/test-results/testDebugUnitTest/*.xml"))
+          assert len(xml_files) == 1, f"XML tes render artefak bukan tepat satu: {xml_files}"
+          kelas = set()
+          total = gagal = galat = 0
+          for path in xml_files:
+              root = ET.parse(path).getroot()
+              gagal += int(root.get("failures", 0))
+              galat += int(root.get("errors", 0))
+              for tc in root.iter("testcase"):
+                  kelas.add(tc.get("classname"))
+                  total += 1
+          assert kelas == {"id.ballerworks.app.RenderV020Test"}, kelas
+          assert total == 22, total
+          assert gagal == 0 and galat == 0, (gagal, galat)
+          print("XML_TES_RENDER_22_OK")
+
+          # Render wajib tepat 56 PNG dan daftarnya cocok dua arah.
+          png_bukti = sorted(
+              os.path.relpath(p, os.path.join(bukti, "render-out"))
+              for p in glob.glob(os.path.join(bukti, "render-out/**/*.png"), recursive=True))
+          png_evidence = sorted(
+              os.path.relpath(p, os.path.join(evidence, "render-out"))
+              for p in glob.glob(os.path.join(evidence, "render-out/**/*.png"), recursive=True))
+          assert len(png_bukti) == 56, f"PNG artefak bukan 56: {len(png_bukti)}"
+          assert png_bukti == png_evidence, "daftar PNG artefak beda dari evidence"
+          for rel in png_bukti:
+              assert sha256(os.path.join(bukti, "render-out", rel)) == \
+                  sha256(os.path.join(evidence, "render-out", rel)), rel
+          daftar = [b.strip() for b in baca(os.path.join(bukti, "render-list.txt")).splitlines() if b.strip()]
+          assert sorted(daftar) == sorted(os.path.basename(p) for p in png_bukti), "render-list beda dari PNG artefak"
+          print("RENDER_56_PNG_COCOK_OK")
+
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"SHA_HARAP={sha_bukti}\n")
+              f.write(f"UKURAN_HARAP={ukuran}\n")
+          print("SELURUH_BUKTI_RILIS_COCOK_OK")
+          PY
+      - name: Siapkan aset rilis dari artefak terverifikasi
+        run: |
+          set -eo pipefail
+          mkdir -p release-assets
+          cp "bukti-ci/$APK_SUMBER" "release-assets/$APK_RILIS"
+          test "$(sha256sum "release-assets/$APK_RILIS" | awk '{print $1}')" = "$SHA_HARAP"
+          cd release-assets
+          sha256sum "$APK_RILIS" > "$APK_RILIS.sha256"
+          sha256sum -c "$APK_RILIS.sha256"
+          cd ..
+          cat > release-notes.md <<EOF
+          BallerWorks Native v0.23 untuk auto update dari aplikasi native sebelumnya.
+          Diterbitkan hanya dari run CI sukses $RUN_ID pada commit $COMMIT_CI sesudah pencocokan commit evidence dan APK SHA-256 dan badging dan log tes dan log build dan tepat 56 PNG render.
+          APK versionCode 23 dan versionName 0.23-native.
+          SHA-256 $SHA_HARAP.
+          EOF
+          ls -lh release-assets
+          echo ASET_RILIS_OK
+      - name: Draft verifikasi target dan SHA lalu publikasikan
+        run: |
+          set -eo pipefail
+          python3 - <<'PY'
+          # === RILIS_DRAFT_GATE_PY_MULAI ===
+          import hashlib
+          import json
+          import os
+          import shutil
+          import subprocess
+          import sys
+
+          TAG = os.environ["TAG"]
+          COMMIT_CI = os.environ["COMMIT_CI"]
+          SHA_HARAP = os.environ["SHA_HARAP"]
+          UKURAN_HARAP = int(os.environ["UKURAN_HARAP"])
+          APK = os.environ["APK_RILIS"]
+          ASET = [APK, APK + ".sha256"]
+          REPO = os.environ["GH_REPO"]
+
+
+          class Gagal(Exception):
+              pass
+
+
+          def gh(args, wajib=True):
+              hasil = subprocess.run(["gh"] + args, capture_output=True, text=True)
+              if wajib and hasil.returncode != 0:
+                  raise Gagal(
+                      "gh " + " ".join(args) + f" gagal rc={hasil.returncode}: "
+                      + (hasil.stderr or hasil.stdout).strip()
+                  )
+              return hasil
+
+
+          def gh_json(args):
+              return json.loads(gh(args).stdout)
+
+
+          def commit_tag():
+              hasil = gh(["api", f"repos/{REPO}/git/ref/tags/{TAG}"], wajib=False)
+              if hasil.returncode != 0:
+                  if "HTTP 404" in hasil.stderr:
+                      return None
+                  raise Gagal("cek tag gagal: " + (hasil.stderr or hasil.stdout).strip())
+              objek = json.loads(hasil.stdout)["object"]
+              if objek["type"] == "tag":
+                  target = gh_json(["api", f"repos/{REPO}/git/tags/{objek['sha']}"])["object"]
+                  if target["type"] != "commit":
+                      raise Gagal(f"tag menunjuk bukan commit: {target}")
+                  return target["sha"]
+              if objek["type"] != "commit":
+                  raise Gagal(f"ref tag bukan commit: {objek}")
+              return objek["sha"]
+
+
+          def ambil_rilis():
+              halaman = 1
+              while True:
+                  daftar = gh_json(
+                      ["api", f"repos/{REPO}/releases?per_page=100&page={halaman}"]
+                  )
+                  for rilis in daftar:
+                      if rilis.get("tag_name") == TAG:
+                          return rilis
+                  if len(daftar) < 100:
+                      return None
+                  halaman += 1
+
+
+          def sha256_berkas(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for blok in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(blok)
+              return h.hexdigest()
+
+
+          def unduh_aset(tujuan):
+              shutil.rmtree(tujuan, ignore_errors=True)
+              os.makedirs(tujuan)
+              args = ["release", "download", TAG, "--dir", tujuan]
+              for nama in ASET:
+                  args += ["--pattern", nama]
+              gh(args)
+              return tujuan
+
+
+          def baca_unduhan(tujuan):
+              """Kembalikan (sha_apk, token_sha_tercatat, ukuran) tanpa assert cocok."""
+              path_apk = os.path.join(tujuan, APK)
+              path_sha = path_apk + ".sha256"
+              for path in (path_apk, path_sha):
+                  if not os.path.isfile(path) or os.path.getsize(path) == 0:
+                      raise Gagal(f"aset unduhan hilang/kosong: {path}")
+              token = open(path_sha, encoding="utf-8").read().split()
+              return (
+                  sha256_berkas(path_apk),
+                  token[0] if token else "",
+                  os.path.getsize(path_apk),
+              )
+
+
+          def verifikasi_unduhan(tujuan, sha_harap, ukuran_harap=None):
+              sha, token, ukuran = baca_unduhan(tujuan)
+              if sha != sha_harap:
+                  raise Gagal(f"SHA aset beda: sha={sha} harap={sha_harap}")
+              if token != sha:
+                  raise Gagal(f"berkas .sha256 beda dari APK: tercatat={token} apk={sha}")
+              if ukuran_harap is not None and ukuran != ukuran_harap:
+                  raise Gagal(f"ukuran aset beda: ukuran={ukuran} harap={ukuran_harap}")
+              return sha, ukuran
+
+
+          def verifikasi_target(rilis, wajib_tag=False):
+              commit = commit_tag()
+              if commit is not None and commit != COMMIT_CI:
+                  raise Gagal(
+                      f"TAG_TARGET_BEDA tag={TAG} commit_tag={commit} commit_ci={COMMIT_CI}"
+                  )
+              if commit is None:
+                  # Draft boleh belum punya ref tag; target_commitish-nya
+                  # wajib persis commit CI. Rilis publik wajib punya tag.
+                  if wajib_tag or not rilis.get("draft"):
+                      raise Gagal(f"tag {TAG} tidak ada untuk rilis publik")
+                  if rilis.get("target_commitish") != COMMIT_CI:
+                      raise Gagal(
+                          "target draft beda: "
+                          f"target={rilis.get('target_commitish')} commit_ci={COMMIT_CI}"
+                      )
+              return commit
+
+
+          def nama_aset(rilis):
+              return {a["name"] for a in rilis.get("assets", [])}
+
+
+          # Keadaan awal untuk rollback/restore yang persis.
+          awal = "tidak-ada"
+          backup_dir = "backup-rilis-awal"
+          backup_sha = None
+          backup_token = None
+          backup_ukuran = None
+          backup_ada = set()
+          mutasi = False
+
+
+          def catat_insiden(pesan):
+              baris = f"INSIDEN_ROLLBACK_GAGAL_BELUM_SELESAI {TAG} {pesan}"
+              print(baris)
+              ringkasan = os.environ.get("GITHUB_STEP_SUMMARY")
+              if ringkasan:
+                  with open(ringkasan, "a", encoding="utf-8") as f:
+                      f.write(f"## {baris}\n\nRilis {TAG} perlu penanganan manual segera.\n")
+
+
+          def rollback(alasan):
+              """Pulihkan keadaan awal persis. False berarti insiden belum selesai."""
+              try:
+                  rilis = ambil_rilis()
+                  if awal == "tidak-ada":
+                      if rilis is not None:
+                          if not rilis.get("draft"):
+                              gh(["release", "edit", TAG, "--draft=true"])
+                          for nama in sorted(nama_aset(rilis) & set(ASET)):
+                              gh(["release", "delete-asset", TAG, nama, "--yes"])
+                          rilis = ambil_rilis()
+                          if not rilis.get("draft") or (nama_aset(rilis) & set(ASET)):
+                              raise Gagal(f"draft sisa tidak bersih: {rilis}")
+                          verifikasi_target(rilis)
+                  else:
+                      if rilis is None:
+                          raise Gagal("rilis awal hilang saat rollback")
+                      if not rilis.get("draft"):
+                          gh(["release", "edit", TAG, "--draft=true"])
+                          rilis = ambil_rilis()
+                      ada = nama_aset(rilis)
+                      for nama in ASET:
+                          if nama in backup_ada:
+                              gh(
+                                  [
+                                      "release", "upload", TAG,
+                                      os.path.join(backup_dir, nama), "--clobber",
+                                  ]
+                              )
+                          elif nama in ada:
+                              gh(["release", "delete-asset", TAG, nama, "--yes"])
+                      # Gerbang pra-promosi: selagi masih draft, target
+                      # dan aset pulihan wajib terbukti persis dulu.
+                      # Promosi publik tidak boleh mendahului bukti ini,
+                      # supaya rilis target/aset salah tidak sempat
+                      # terbit publik sebelum ketahuan.
+                      rilis = ambil_rilis()
+                      if rilis is None or not rilis.get("draft"):
+                          raise Gagal(f"rilis pulihan tidak draft sebelum gerbang: {rilis}")
+                      if nama_aset(rilis) != backup_ada:
+                          raise Gagal(
+                              "himpunan aset pulihan beda dari awal: "
+                              f"ada={sorted(nama_aset(rilis))} awal={sorted(backup_ada)}"
+                          )
+                      if awal == "publik":
+                          # Pra-promosi rollback publik: ref tag wajib
+                          # ada dan menunjuk commit CI sebelum promosi.
+                          verifikasi_target(rilis, wajib_tag=True)
+                      else:
+                          verifikasi_target(rilis)
+                      if awal == "publik" and backup_sha is None:
+                          raise Gagal("backup publik awal tidak lengkap; promosi ditolak")
+                      if backup_sha is not None:
+                          sha, token, ukuran = baca_unduhan(unduh_aset("verifikasi-rollback"))
+                          if (sha, token, ukuran) != (backup_sha, backup_token, backup_ukuran):
+                              raise Gagal(
+                                  "aset pulihan beda dari awal: "
+                                  f"sha={sha} token={token} ukuran={ukuran}"
+                              )
+                      if awal == "publik":
+                          verifikasi_target(ambil_rilis(), wajib_tag=True)
+                      else:
+                          verifikasi_target(ambil_rilis())
+                      print(
+                          f"ROLLBACK_GERBANG_PRA_PROMOSI_LULUS {TAG} "
+                          f"target={COMMIT_CI} sha={backup_sha}"
+                      )
+                      if awal == "publik":
+                          gh(
+                              [
+                                  "release", "edit", TAG,
+                                  "--draft=false", "--prerelease=false",
+                              ]
+                          )
+                          rilis = ambil_rilis()
+                          if rilis.get("draft") or rilis.get("prerelease"):
+                              raise Gagal(f"rilis awal gagal terbit ulang: {rilis}")
+                          verifikasi_target(rilis, wajib_tag=True)
+                          sha, token, ukuran = baca_unduhan(
+                              unduh_aset("verifikasi-rollback-publik")
+                          )
+                          if (sha, token, ukuran) != (backup_sha, backup_token, backup_ukuran):
+                              raise Gagal("aset publik pulihan beda dari awal")
+                          print(
+                              f"ROLLBACK_PUBLIK_TERVERIFIKASI_ULANG {TAG} "
+                              f"target={COMMIT_CI} sha={backup_sha}"
+                          )
+                      else:
+                          rilis = ambil_rilis()
+                          if not rilis.get("draft"):
+                              raise Gagal("rilis draft awal tidak kembali draft")
+                  print(f"ROLLBACK_OK keadaan_awal={awal} alasan={alasan}")
+                  return True
+              except Exception as galat:
+                  catat_insiden(f"alasan_awal={alasan} galat_rollback={galat}")
+                  return False
+
+
+          try:
+              commit_awal = commit_tag()
+              if commit_awal is not None and commit_awal != COMMIT_CI:
+                  raise Gagal(
+                      f"TAG_TARGET_BEDA tag={TAG} commit_tag={commit_awal} "
+                      f"commit_ci={COMMIT_CI}"
+                  )
+              rilis = ambil_rilis()
+              if rilis is not None:
+                  awal = "draft" if rilis.get("draft") else "publik"
+                  asing = nama_aset(rilis) - set(ASET)
+                  if asing:
+                      raise Gagal(f"aset asing di rilis {TAG} tidak disentuh: {sorted(asing)}")
+                  verifikasi_target(rilis)
+                  if nama_aset(rilis):
+                      # Backup persis sebelum mutasi apa pun. Rerun publik
+                      # tidak pernah clobber sebelum backup ini terbukti ada.
+                      unduh_aset(backup_dir)
+                      backup_ada = {
+                          nama
+                          for nama in ASET
+                          if os.path.isfile(os.path.join(backup_dir, nama))
+                      }
+                      if backup_ada == set(ASET):
+                          backup_sha, backup_token, backup_ukuran = baca_unduhan(backup_dir)
+                      elif awal == "publik":
+                          raise Gagal("aset publik awal tidak lengkap; tidak berani clobber")
+              print(f"KEADAAN_AWAL_RILIS {awal} tag={TAG} commit_ci={COMMIT_CI}")
+
+              if (
+                  awal == "publik"
+                  and backup_sha == SHA_HARAP
+                  and backup_token == SHA_HARAP
+                  and backup_ukuran == UKURAN_HARAP
+              ):
+                  # Rerun idempoten: aset publik sudah persis terverifikasi,
+                  # jadi tidak ada upload/clobber sama sekali.
+                  verifikasi_target(rilis, wajib_tag=True)
+                  print(f"RERUN_PUBLIK_IDEMPOTEN_TANPA_CLOBBER {TAG} {SHA_HARAP}")
+                  sys.exit(0)
+
+              # --- Mutasi dimulai. Semua upload hanya terjadi saat draft. ---
+              mutasi = True
+              berkas_aset = [os.path.join("release-assets", nama) for nama in ASET]
+              if awal == "tidak-ada":
+                  gh(
+                      ["release", "create", TAG] + berkas_aset + [
+                          "--draft",
+                          "--target", COMMIT_CI,
+                          "--title", "BallerWorks Native v0.23",
+                          "--notes-file", "release-notes.md",
+                      ]
+                  )
+              else:
+                  if awal == "publik":
+                      # Turunkan ke draft dulu; aset publik lama tidak
+                      # pernah di-clobber selagi masih publik.
+                      gh(["release", "edit", TAG, "--draft=true"])
+                  gh(["release", "upload", TAG] + berkas_aset + ["--clobber"])
+                  gh(
+                      [
+                          "release", "edit", TAG,
+                          "--title", "BallerWorks Native v0.23",
+                          "--notes-file", "release-notes.md",
+                          "--draft=true", "--prerelease=false",
+                      ]
+                  )
+
+              # --- Gerbang draft: target commit dan SHA aset draft. ---
+              rilis = ambil_rilis()
+              if rilis is None or not rilis.get("draft"):
+                  raise Gagal(f"rilis tidak dalam keadaan draft sebelum gerbang: {rilis}")
+              verifikasi_target(rilis)
+              for aset in rilis.get("assets", []):
+                  if aset["name"] == APK:
+                      if aset.get("size") != UKURAN_HARAP:
+                          raise Gagal(f"ukuran aset draft beda: {aset}")
+                      digest = aset.get("digest")
+                      if digest and digest != f"sha256:{SHA_HARAP}":
+                          raise Gagal(f"digest aset draft beda: {digest}")
+              verifikasi_unduhan(unduh_aset("verifikasi-draft"), SHA_HARAP, UKURAN_HARAP)
+              verifikasi_target(ambil_rilis())
+              print(f"GERBANG_DRAFT_LULUS {TAG} target={COMMIT_CI} sha={SHA_HARAP}")
+
+              # --- Baru publik sesudah gerbang draft lulus. ---
+              gh(["release", "edit", TAG, "--draft=false", "--prerelease=false"])
+              rilis = ambil_rilis()
+              if rilis is None or rilis.get("draft") or rilis.get("prerelease"):
+                  raise Gagal(f"rilis tidak publik bersih sesudah edit: {rilis}")
+              verifikasi_target(rilis, wajib_tag=True)
+              verifikasi_unduhan(unduh_aset("verifikasi-publik"), SHA_HARAP, UKURAN_HARAP)
+              print(f"RILIS_PUBLIK_TERVERIFIKASI {TAG} {COMMIT_CI} {SHA_HARAP}")
+              print(rilis.get("html_url", ""))
+          except SystemExit:
+              raise
+          except Exception as galat:
+              print(f"RILIS_GAGAL {galat}")
+              if mutasi and not rollback(galat):
+                  # Rollback gagal adalah insiden belum selesai: gagal keras
+                  # dengan kode beda, tidak ditelan dan tidak dianggap pulih.
+                  sys.exit(2)
+              sys.exit(1)
+          # === RILIS_DRAFT_GATE_PY_SELESAI ===
+          PY
