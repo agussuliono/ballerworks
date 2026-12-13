@@ -161,8 +161,8 @@ jobs:
           fi
           test -f native/core-domain/src/test/java/id/ballerworks/coredomain/GoldenTest.kt
           cat native/settings.gradle.kts
-          grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts
-          grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts
+          grep -q 'rootProject.name="BallerWorksNative"' native/settings.gradle.kts || { echo 'ASSERT GAGAL: rootProject.name BallerWorksNative tidak ditemukan di native/settings.gradle.kts'; cat native/settings.gradle.kts; exit 1; }
+          grep -q 'include(":app",":core-domain",":core-data",":core-designsystem",":feature-laporan",":feature-gridfoto")' native/settings.gradle.kts || { echo 'ASSERT GAGAL: daftar include modul native tidak persis di native/settings.gradle.kts'; cat native/settings.gradle.kts; exit 1; }
           # Gerbang anti kontaminasi run 48675862395: GerakEngineTest
           # asing ikut core-domain walau tidak ada di delta. Daftar
           # Kotlin aktif wajib persis delta v0.20 dan build lama dibuang.
@@ -241,24 +241,37 @@ jobs:
       - name: Assert delta v0.24 lengkap
         run: |
           set -eo pipefail
-          grep -q 'versionCode=24' native/app/build.gradle.kts
-          grep -q 'versionName="0.24-native"' native/app/build.gradle.kts
+          # Setiap assert grep wajib bersuara: grep -q polos di
+          # bawah set -e gagal diam-diam tanpa menyebut pola
+          # atau berkasnya. Helper ini mencetak keduanya.
+          wajib() {
+            grep -q -- "$1" "$2" || { echo "ASSERT GAGAL: pola '$1' tidak ditemukan di $2"; exit 1; }
+          }
+          wajib 'versionCode=24' native/app/build.gradle.kts
+          wajib 'versionName="0.24-native"' native/app/build.gradle.kts
           if grep -rn '0.22-native' native/app native/feature-laporan native/ci/RenderV020Test.kt; then echo 'SISA 0.22-native'; exit 1; fi
-          grep -q '114-panel-tengah-menutup' native/ci/RenderV020Test.kt
-          grep -q '115-panel-sudah-tutup' native/ci/RenderV020Test.kt
-          grep -q 'Sapphire Glass Aurora' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          grep -q 'Pearl Aurora' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          grep -q 'val RadiusKartu=10.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          grep -q 'class TemaV022Test' native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/TemaV022Test.kt
+          wajib '114-panel-tengah-menutup' native/ci/RenderV020Test.kt
+          wajib '115-panel-sudah-tutup' native/ci/RenderV020Test.kt
+          # Frasa lama 'Sapphire Glass Aurora' tidak ada lagi di
+          # sumber v0.24 (komentar kini 'midnight sapphire glass
+          # aurora' terpisah baris) dan assert frasa itu gagal
+          # diam-diam. Kunci nilai token v0.24 persis sebagai
+          # gantinya, lebih kuat daripada frasa komentar.
+          wajib 'val LatarGelap=Color(0xFF050F24)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val AngkaHasilVioletGelap=Color(0xFFDAC8FF)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val AngkaHasilVioletTerang=Color(0xFF7C3AED)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'Pearl Aurora' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val RadiusKartu=10.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'class TemaV022Test' native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/TemaV022Test.kt
           if grep -rn 'Color(0x' native/app/src/main native/feature-laporan/src/main native/feature-gridfoto/src/main --include='*.kt'; then echo 'WARNA HARDCODED DI LUAR TOKEN PUSAT'; exit 1; fi
           echo TEMA_V024_TOKEN_PUSAT_OK
           for m in app core-domain core-data core-designsystem feature-laporan feature-gridfoto; do test -f "native/$m/build.gradle.kts" || { echo "HILANG native/$m/build.gradle.kts"; exit 1; }; done
-          test -f native/settings.gradle.kts
-          test -f native/gradle/libs.versions.toml
+          test -f native/settings.gradle.kts || { echo 'ASSERT GAGAL: native/settings.gradle.kts hilang'; exit 1; }
+          test -f native/gradle/libs.versions.toml || { echo 'ASSERT GAGAL: native/gradle/libs.versions.toml hilang'; exit 1; }
           if grep -rn 'Toast' native/app/src/main native/feature-laporan/src/main native/feature-gridfoto/src/main; then echo 'SISA TOAST'; exit 1; fi
-          grep -q 'BALLERWORKS_KEYSTORE_FILE' native/app/build.gradle.kts
-          grep -q 'RenderV020Test' native/ci/render-patch.py
-          grep -q 'TransformasiGesturTest' native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/TransformasiGesturTest.kt
+          wajib 'BALLERWORKS_KEYSTORE_FILE' native/app/build.gradle.kts
+          wajib 'RenderV020Test' native/ci/render-patch.py
+          wajib 'TransformasiGesturTest' native/feature-gridfoto/src/test/java/id/ballerworks/featuregridfoto/TransformasiGesturTest.kt
           echo DELTA_V024_LENGKAP_OK
       - name: Assert aset ikon splash master
         run: |
@@ -304,9 +317,9 @@ jobs:
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT2" dump badging BallerWorks-Native-v0.24-debug.apk > badging.txt
           head -5 badging.txt
-          grep -q "package: name='id.ballerworks.native' versionCode='24' versionName='0.24-native'" badging.txt
-          grep -q "minSdkVersion:'26'" badging.txt
-          grep -q "targetSdkVersion:'34'" badging.txt
+          grep -q "package: name='id.ballerworks.native' versionCode='24' versionName='0.24-native'" badging.txt || { echo 'ASSERT GAGAL: badging paket/versionCode 24/versionName 0.24-native tidak cocok'; head -5 badging.txt; exit 1; }
+          grep -q "minSdkVersion:'26'" badging.txt || { echo 'ASSERT GAGAL: badging minSdkVersion 26 tidak cocok'; grep -i sdk badging.txt || true; exit 1; }
+          grep -q "targetSdkVersion:'34'" badging.txt || { echo 'ASSERT GAGAL: badging targetSdkVersion 34 tidak cocok'; grep -i sdk badging.txt || true; exit 1; }
           echo BADGING_OK
       # Run 48681212878 gagal hanya di render: Robolectric mengunduh
       # android-all-instrumented SDK 34 saat tes berjalan dan koneksi
