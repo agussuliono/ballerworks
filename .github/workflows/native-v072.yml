@@ -285,7 +285,7 @@ jobs:
           wajib 'Color(0xFF2C1F69)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'Color(0xCCEDEAFB)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'Color(0xC4EAE7FC)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'if(aktif)0.55f else 0.38f,2.0f,0.46f,0.40f,0.88f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'if(aktif)0.55f else 0.42f,3.0f,0.46f,0.40f,0.88f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'bayanganLembutSkyGlass' native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt
           wajib 'brushTepiKaca' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'class TemaV022Test' native/core-designsystem/src/test/java/id/ballerworks/coredesignsystem/TemaV022Test.kt
