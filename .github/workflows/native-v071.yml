@@ -343,7 +343,7 @@ jobs:
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT2" dump badging BallerWorks-Native-v0.71-debug.apk > badging.txt
           head -5 badging.txt
-          grep -q "package: name='id.ballerworks.native' versionCode='70' versionName='0.71-native'" badging.txt || { echo 'ASSERT GAGAL: badging paket/versionCode 70/versionName 0.71-native tidak cocok'; head -5 badging.txt; exit 1; }
+          grep -q "package: name='id.ballerworks.native' versionCode='71' versionName='0.71-native'" badging.txt || { echo 'ASSERT GAGAL: badging paket/versionCode 71/versionName 0.71-native tidak cocok'; head -5 badging.txt; exit 1; }
           grep -q "minSdkVersion:'26'" badging.txt || { echo 'ASSERT GAGAL: badging minSdkVersion 26 tidak cocok'; grep -i sdk badging.txt || true; exit 1; }
           grep -q "targetSdkVersion:'34'" badging.txt || { echo 'ASSERT GAGAL: badging targetSdkVersion 34 tidak cocok'; grep -i sdk badging.txt || true; exit 1; }
           echo BADGING_OK
