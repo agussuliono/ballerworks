@@ -70,7 +70,7 @@ jobs:
             fi
           done
           cat .github/workflows/v061-delta.part00 .github/workflows/v061-delta.part01 | base64 -d > "$RUNNER_TEMP/v061-delta.tar.xz"
-          echo 'bc89917c4ccb418ad650afb88e6b483b4f2163c8a0c08c3ccd03bb6fbd8299b4  '"$RUNNER_TEMP"'/v061-delta.tar.xz' | sha256sum -c -
+          echo '43efee7bf4e8e1558e42a061c2d7e3151450869427f0ecebe5f45557136b48f7  '"$RUNNER_TEMP"'/v061-delta.tar.xz' | sha256sum -c -
           echo DELTA_SHA256_PERSIS_OK
           if tar tJf "$RUNNER_TEMP/v061-delta.tar.xz" | grep -v '^native/' | grep -q .; then
             echo 'DELTA DI LUAR native'
