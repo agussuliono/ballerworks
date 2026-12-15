@@ -266,7 +266,7 @@ jobs:
           # gantinya, lebih kuat daripada frasa komentar.
           wajib 'val LatarGelap=Color(0xFF0A0630)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val AngkaHasilVioletGelap=Color(0xFFC084FC)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'val AngkaHasilVioletTerang=Color(0xFF7C3AED)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val AngkaHasilVioletTerang=Color(0xFF8B5CF6)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val KartuAuroraGelapAtas=Color(0xC40E0B3E)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusKartu=9.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusSel=10.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
