@@ -268,7 +268,7 @@ jobs:
           wajib 'val AngkaHasilVioletGelap=Color(0xFFC084FC)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val AngkaHasilVioletTerang=Color(0xFF8B5CF6)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val KartuAuroraGelapAtas=Color(0xC4161050)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'val RadiusKartu=12.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val RadiusKartu=14.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusSel=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusTombol=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val BayanganLembutTerang=Color(0xFF8B7FE0)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
