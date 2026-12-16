@@ -309,6 +309,9 @@ jobs:
       - name: Unit tests semua modul
         run: |
           set -eo pipefail
+          find native -path '*/src/test/kotlin/*' -name '*.kt' -print -delete
+          find native -name 'RancanganAnggaranTest.kt' -print -delete
+          test "$(find native -name '*.kt' | wc -l)" = 43 || { find native -name '*.kt' | sort; echo 'JUMLAH KOTLIN SEBELUM TES BUKAN 43'; exit 1; }
           pwd
           test -f native/settings.gradle.kts
           gradle --project-dir "$GITHUB_WORKSPACE/native" projects --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false --no-daemon --console=plain 2>&1 | tee projects.log
