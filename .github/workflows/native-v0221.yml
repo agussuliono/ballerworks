@@ -60,8 +60,8 @@ jobs:
           # Preserve the exact, edited source tree from this preview branch.
           cp -a native/. "$RUNNER_TEMP/native-source-overlay/"
           # The binary-only CI assets live in the original v0.221 commit.
-          git show 1572d019d5d95167230b01bb63942230c47fd7e6:native/ci/assets.part00 > "$RUNNER_TEMP/ci-assets/assets.part00"
-          git show 1572d019d5d95167230b01bb63942230c47fd7e6:native/ci/assets.part01 > "$RUNNER_TEMP/ci-assets/assets.part01"
+          git show 9a7db84f0f17c0b90a2e653aa021203b3a36b45f:native/ci/assets.part00 > "$RUNNER_TEMP/ci-assets/assets.part00"
+          git show 3e530e7f54dd3e11e7936b4fa2e564e168c59864:native/ci/assets.part01 > "$RUNNER_TEMP/ci-assets/assets.part01"
           rm -rf app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan
           rm -rf build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle local.properties
           for d in */; do
