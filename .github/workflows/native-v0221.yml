@@ -117,7 +117,11 @@ jobs:
           # Ia dibuka di staging terpisah dan hanya biner res
           # allowlist yang disalin masuk, tanpa menimpa delta.
           mkdir -p "$RUNNER_TEMP/assets-stage"
-          cat native/ci/assets.part* | base64 -d | tar xz -C "$RUNNER_TEMP/assets-stage"
+          cat native/ci/assets.part* | tr -d "\r\n" | base64 -d > "$RUNNER_TEMP/native-assets.tar.gz"
+          gzip -t "$RUNNER_TEMP/native-assets.tar.gz"
+          tar tzf "$RUNNER_TEMP/native-assets.tar.gz" > "$RUNNER_TEMP/native-assets-list.txt"
+          grep -q "ic_launcher" "$RUNNER_TEMP/native-assets-list.txt"
+          tar xzf "$RUNNER_TEMP/native-assets.tar.gz" -C "$RUNNER_TEMP/assets-stage"
           find "$RUNNER_TEMP/assets-stage" -type f \( \
               -path '*/src/main/res/mipmap-*/ic_launcher*.png' -o \
               -path '*/src/main/res/font/*.ttf' \) -print |
