@@ -420,7 +420,7 @@ object SkyGlass{
  // garis terang; aktif memakai aksen Aurora soft setipis
  // LebarGarisAktif, galat memakai warn.
  fun tepiSel(gelap:Boolean)=
-  if(gelap)Color(0xFF35434A) else Color(0xFFE3EAF3)
+  if(gelap)SelCekungGelapAtas else SelCekungTerangAtas
  // Garis satu-satunya yang boleh terlihat: aktif/fokus.
  val LebarGarisAktif=1.dp
  fun tepiAktif(gelap:Boolean)=
