@@ -264,7 +264,8 @@ private val izinThumb=Semaphore(4)
  val garis=SkyGlass.tepiKartu(gelap)
  val teks=SkyGlass.teks(gelap)
  val redup=SkyGlass.redup(gelap)
- val aksen=SkyGlass.aksen(gelap)
+ val aksen=if(gelap)SkyGlass.AuroraSoftCyanGelap
+  else SkyGlass.AuroraSoftCyanTerang
  val diAksen=SkyGlass.diAksen(gelap)
  val bahaya=SkyGlass.bahayaGaleri(gelap)
 
@@ -401,7 +402,9 @@ private val izinThumb=Semaphore(4)
    panelFolder->panelFolder=false
    else->onBatal()}}
 
- LatarSkyGlass(gelap,Modifier.fillMaxSize()){
+ Box(Modifier.fillMaxSize().background(
+  if(gelap)SkyGlass.LatarNavyGridFotoBrush
+  else SkyGlass.LatarTerangGridFotoBrush)){
  Column(Modifier.fillMaxSize()){
   // Kepala Aurora Glass melayang: chevron keluar/kembali +
   // "Pilih foto" pada kartu kaca membulat.
@@ -745,8 +748,9 @@ private val izinThumb=Semaphore(4)
     .alpha(if(aktif)1f else 0.72f)
     .shadow(if(aktif)8.dp else 0.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
     .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-    .background(if(aktif)Brush.horizontalGradient(
-      listOf(aksen,if(gelap)aksen else SkyGlass.BiruLangit))
+    .background(if(aktif)
+      if(gelap)SkyGlass.OrbAktifGridFotoBrush
+      else SkyGlass.brushTombolUtama(gelap)
      else Brush.horizontalGradient(listOf(soft,soft)))
     .then(if(aktif)Modifier else Modifier.border(1.dp,garis,
       RoundedCornerShape(SkyGlass.RadiusKartu)))
@@ -759,7 +763,7 @@ private val izinThumb=Semaphore(4)
     .padding(horizontal=22.dp,vertical=11.dp),
     contentAlignment=Alignment.Center){
      Text(if(aktif)"Selesai · ${dipilih.size}" else "Selesai",
-     color=if(aktif)diAksen else redup,
+     color=if(aktif)Color.White else redup,
      fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,
      overflow=TextOverflow.Ellipsis)}}}
  }
