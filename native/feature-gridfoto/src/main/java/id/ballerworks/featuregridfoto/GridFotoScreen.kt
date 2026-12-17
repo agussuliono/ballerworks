@@ -1148,7 +1148,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   Column(Modifier.padding(
    top=WindowInsets.statusBars.asPaddingValues()
     .calculateTopPadding()+8.dp,
-   start=12.dp,end=12.dp)){
+   start=12.dp,end=12.dp)
+    .shadow(10.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+    .background(SkyGlass.permukaanDock(gelap))
+    .border(1.dp,SkyGlass.tepiKartu(gelap),
+     RoundedCornerShape(SkyGlass.RadiusKartu))
+    .padding(horizontal=8.dp,vertical=4.dp)){
    // Font besar: SIMPAN pindah baris kedua supaya judul editor
    // tidak terpotong tombol yang ikut membesar.
    val kepalaDuaBaris=kepalaEditorDuaBaris(
@@ -1159,8 +1165,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .shadow(6.dp,RoundedCornerShape(999.dp))
      .clip(RoundedCornerShape(999.dp))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(if(gelap)SkyGlass.OrbKacaGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
-     .border(1.dp,SkyGlass.MintGridFoto,RoundedCornerShape(999.dp))
+     .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
+     .border(1.dp,SkyGlass.MintGridFoto.copy(alpha=0.55f),RoundedCornerShape(999.dp))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
@@ -1169,7 +1175,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
      Text("SIMPAN",
-      color=if(gelap)SkyGlass.MintGridFoto else Color.White,
+      color=Color.White,
       fontSize=14.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
@@ -1194,11 +1200,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       if(sibuk)disabled()},
      contentAlignment=Alignment.Center){
      IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=2.6f)}
-    Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
-     color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
-     lineHeight=25.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
-     overflow=TextOverflow.Ellipsis,
-     modifier=Modifier.weight(1f).semantics{heading()})
+    Column(Modifier.weight(1f).semantics{heading()},
+     verticalArrangement=Arrangement.spacedBy(1.dp)){
+     Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
+      color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
+      lineHeight=25.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
+      overflow=TextOverflow.Ellipsis)
+     if(langkah=="editor")Text("Pola  •  Foto  •  Teks",
+      color=SkyGlass.redup(gelap),fontSize=10.5.sp,
+      lineHeight=14.sp,fontWeight=FontWeight.SemiBold,
+      maxLines=1,overflow=TextOverflow.Ellipsis)}
     if(langkah=="editor"){
      val sumberPetunjuk=remember{MutableInteractionSource()}
      Box(Modifier.size(44.dp)
@@ -1421,7 +1432,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        if(!memuatFoto)Box(Modifier.fillMaxWidth().heightIn(min=52.dp)
         .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
         .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-        .background(if(gelap)Brush.horizontalGradient(listOf(SkyGlass.MintGridFoto,SkyGlass.CyanGridFoto)) else SkyGlass.brushTombolUtama(gelap))
+        .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
         .tekanSkala(sumberTambah,0.985f)
         .clickable(sumberTambah,indication=null,
          enabled=!sibuk){bukaGaleri(ModeGaleri.AWAL)}
@@ -1799,9 +1810,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         "teks"->tab=="teks"
         else->false}
        val sumberTab=remember(k){MutableInteractionSource()}
-       val warnaIkon=if(aktifTab)SkyGlass.NavyGridFoto
+       val warnaIkon=if(aktifTab)Color.White
         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap)
-       val warnaLabel=if(aktifTab)SkyGlass.MintGridFoto
+       val warnaLabel=if(aktifTab)SkyGlass.AuroraSoftMintGelap
         else SkyGlass.teks(gelap).copy(alpha=0.92f)
        Column(Modifier.weight(1f).fillMaxHeight()
         .alpha(if(sibuk)0.72f else 1f)
