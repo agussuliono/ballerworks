@@ -257,7 +257,7 @@ fun getarHalus(ctx:android.content.Context,aktif:Boolean){
 object SkyGlass{
  val NavyGridFoto=Color(0xFF0A1F44);val NavyGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF0D2752),Color(0xFF0A1F44),Color(0xFF071633)));val MintGridFoto=Color(0xFF2DD4BF);val CyanGridFoto=Color(0xFF22C7E8)
  val LatarNavyGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF0B2148),Color(0xFF081A3A),Color(0xFF05122B)));val LatarTerangGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFFEEF0FC),Color(0xFFD6DFF8),Color(0xFFE2F2F0)))
- val OrbNavyGridFoto=Color(0xFF102A52);val OrbKacaGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF1B3A68),Color(0xFF0D2752)));val OrbAktifGridFotoBrush=Brush.horizontalGradient(listOf(Color(0xFF2DD4BF),Color(0xFF22C7E8)))
+ val OrbNavyGridFoto=Color(0xFF102A52);val OrbKacaGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF1B3A68),Color(0xFF0D2752)));val OrbAktifGridFotoBrush=Brush.horizontalGradient(listOf(Color(0xFF0F766E),Color(0xFF0E7490)))
  val SpektrumGridFoto=listOf(Color(0xFFFF3B30),Color(0xFFFF9500),Color(0xFFFFCC00),Color(0xFF34C759),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF007AFF),Color(0xFF7C3AED),Color(0xFFF472B6),Color(0xFFFF3B30))
  // Gelap G7
  val LatarGelap=Color(0xFF0A0630);val BgDalamGelap=Color(0xFF05031A)
