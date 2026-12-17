@@ -57,17 +57,18 @@ jobs:
           cache-disabled: true
       - name: Bersihkan root lalu ekstrak delta v0.221 ke native saja
         run: |
-          set -eo pipefail
+          set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/ci-assets" "$RUNNER_TEMP/delta-stage" "$RUNNER_TEMP/native-source-overlay"
           # Preserve the exact, edited source tree from this preview branch.
           cp -a native/. "$RUNNER_TEMP/native-source-overlay/"
-          # Preserve the complete v0.221 binary asset archive from the exact base commit.
-          git ls-tree -r --name-only 1572d019d5d95167230b01bb63942230c47fd7e6 -- native/ci/assets.part\* > "$RUNNER_TEMP/ci-assets/parts.list"
-          test "$(wc -l < "$RUNNER_TEMP/ci-assets/parts.list")" -eq 8
-          while IFS= read -r asset; do
-            git show "1572d019d5d95167230b01bb63942230c47fd7e6:$asset" > "$RUNNER_TEMP/ci-assets/$(basename "$asset")"
-          done < "$RUNNER_TEMP/ci-assets/parts.list"
+          # Preserve all eight verified v0.221 asset parts from the exact base commit.
+          for part in 00 01 02 03 04 05 06 07; do
+            git show "1572d019d5d95167230b01bb63942230c47fd7e6:native/ci/assets.part${part}" > "$RUNNER_TEMP/ci-assets/assets.part${part}"
+            test -s "$RUNNER_TEMP/ci-assets/assets.part${part}"
+          done
+          test "$(find "$RUNNER_TEMP/ci-assets" -name "assets.part*" -type f | wc -l)" -eq 8
           git show 1572d019d5d95167230b01bb63942230c47fd7e6:native/ci/assets.sha256 > "$RUNNER_TEMP/ci-assets/assets.sha256"
+          test -s "$RUNNER_TEMP/ci-assets/assets.sha256"
           rm -rf app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan
           rm -rf build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle local.properties
           for d in */; do
