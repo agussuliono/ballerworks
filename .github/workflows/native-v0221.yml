@@ -61,9 +61,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ci-assets" "$RUNNER_TEMP/delta-stage" "$RUNNER_TEMP/native-source-overlay"
           # Preserve the exact, edited source tree from this preview branch.
           cp -a native/. "$RUNNER_TEMP/native-source-overlay/"
-          # The binary-only CI assets live in the original v0.221 commit.
-          git show 9a7db84f0f17c0b90a2e653aa021203b3a36b45f:native/ci/assets.part00 > "$RUNNER_TEMP/ci-assets/assets.part00"
-          git show 3e530e7f54dd3e11e7936b4fa2e564e168c59864:native/ci/assets.part01 > "$RUNNER_TEMP/ci-assets/assets.part01"
+          # Preserve the complete v0.221 binary asset archive from the exact base commit.
+          git ls-tree -r --name-only 1572d019d5d95167230b01bb63942230c47fd7e6 -- native/ci/assets.part\* > "$RUNNER_TEMP/ci-assets/parts.list"
+          test "$(wc -l < "$RUNNER_TEMP/ci-assets/parts.list")" -eq 8
+          while IFS= read -r asset; do
+            git show "1572d019d5d95167230b01bb63942230c47fd7e6:$asset" > "$RUNNER_TEMP/ci-assets/$(basename "$asset")"
+          done < "$RUNNER_TEMP/ci-assets/parts.list"
+          git show 1572d019d5d95167230b01bb63942230c47fd7e6:native/ci/assets.sha256 > "$RUNNER_TEMP/ci-assets/assets.sha256"
           rm -rf app core core-domain core-data core-designsystem data designsystem domain feature feature-gridfoto feature-laporan
           rm -rf build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties gradlew gradlew.bat gradle local.properties
           for d in */; do
@@ -100,6 +104,7 @@ jobs:
           chmod -R u+rwX native
           mkdir -p native/ci
           cp "$RUNNER_TEMP/ci-assets"/assets.part* native/ci/
+          cp "$RUNNER_TEMP/ci-assets/assets.sha256" native/ci/
           cp native/app/src/main/res/drawable-nodpi/splash_logo.png "$RUNNER_TEMP/splash_logo_delta.png"
           mkdir -p "$RUNNER_TEMP/delta-native"
           cp -a native/. "$RUNNER_TEMP/delta-native/"
@@ -122,6 +127,7 @@ jobs:
           tar tzf "$RUNNER_TEMP/native-assets.tar.gz" > "$RUNNER_TEMP/native-assets-list.txt"
           grep -q "ic_launcher" "$RUNNER_TEMP/native-assets-list.txt"
           tar xzf "$RUNNER_TEMP/native-assets.tar.gz" -C "$RUNNER_TEMP/assets-stage"
+          (cd "$RUNNER_TEMP/assets-stage/native" && sha256sum -c "$RUNNER_TEMP/ci-assets/assets.sha256")
           find "$RUNNER_TEMP/assets-stage" -type f \( \
               -path '*/src/main/res/mipmap-*/ic_launcher*.png' -o \
               -path '*/src/main/res/font/*.ttf' \) -print |
