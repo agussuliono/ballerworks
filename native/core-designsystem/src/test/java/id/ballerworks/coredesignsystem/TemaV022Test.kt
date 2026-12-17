@@ -57,14 +57,11 @@ class TemaV022Test{
   assertEquals(Color(0xFF151B22),SkyGlass.LatarGelap)
   assertEquals(Color(0xC4161050),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
-   assertTrue(luminansi(it)>luminansi(SkyGlass.LatarGelap))
+   // Kontrak material baru: permukaan kartu terpisah lembut
+   // dari latar charcoal, tanpa mengunci hue ke Sapphire lama.
    assertTrue(kontras(it,SkyGlass.LatarGelap)>1.0,
-    "kartu Sapphire vs latar ${kontras(it,SkyGlass.LatarGelap)}")
-   // Biru dominan sapphire, bukan teal/hijau lama.
-   // Stop bawah v0.26 35327E violet sapphire:
-   // biru 126 di atas merah 53 di atas hijau 50.
-   assertTrue(it.blue>it.green&&it.blue>it.red)}
-  // Pearl: latar mutiara terang, kartu putih ke pearl.
+    "kartu Gelap vs latar ${kontras(it,SkyGlass.LatarGelap)}")}
+  // Tema terang: latar ivory, kartu off-white dengan pemisahan halus.
   assertEquals(Color(0xFFECEBE5),SkyGlass.LatarTerang)
   assertEquals(Color(0xD8FFFFFF),SkyGlass.KartuAuroraTerangAtas)
   kartuTerang.forEach{
@@ -73,7 +70,7 @@ class TemaV022Test{
    // tepi bawah kartu tetap terpisah; yang dijaga
    // pemisahannya, kontras 1,147/1,042/1,019 di atas 1,01.
    assertTrue(kontras(it,SkyGlass.LatarTerang)>1.01,
-    "kartu Pearl vs latar ${kontras(it,SkyGlass.LatarTerang)}")
+    "kartu Terang vs latar ${kontras(it,SkyGlass.LatarTerang)}")
    assertTrue(kontras(SkyGlass.teks(false),it)>=4.5)
    assertTrue(kontras(SkyGlass.redup(false),it)>=4.5)}
   kartuGelap.forEach{
