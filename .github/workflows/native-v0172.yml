@@ -255,7 +255,7 @@ jobs:
             grep -q -- "$1" "$2" || { echo "ASSERT GAGAL: pola '$1' tidak ditemukan di $2"; exit 1; }
           }
           wajib 'versionCode=172' native/app/build.gradle.kts
-          wajib 'versionName="1.0"' native/app/build.gradle.kts
+          wajib 'versionName="0.172-native"' native/app/build.gradle.kts
           if grep -rn '0.75-native' native/app native/feature-laporan native/ci/RenderV020Test.kt; then echo 'SISA 0.75-native'; exit 1; fi
           wajib '114-panel-tengah-menutup' native/ci/RenderV020Test.kt
           wajib '115-panel-sudah-tutup' native/ci/RenderV020Test.kt
@@ -346,7 +346,7 @@ jobs:
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT2" dump badging BallerWorks-Native-v0.172-debug.apk > badging.txt
           head -5 badging.txt
-          grep -q "package: name='id.ballerworks.native' versionCode='171' versionName='1.0'" badging.txt || { echo 'ASSERT GAGAL: badging paket/versionCode 171/versionName 1.0 tidak cocok'; head -5 badging.txt; exit 1; }
+          grep -q "package: name='id.ballerworks.native' versionCode='172' versionName='0.172-native'" badging.txt || { echo 'ASSERT GAGAL: badging paket/versionCode 172/versionName 0.172-native tidak cocok'; head -5 badging.txt; exit 1; }
           grep -q "minSdkVersion:'26'" badging.txt || { echo 'ASSERT GAGAL: badging minSdkVersion 26 tidak cocok'; grep -i sdk badging.txt || true; exit 1; }
           grep -q "targetSdkVersion:'34'" badging.txt || { echo 'ASSERT GAGAL: badging targetSdkVersion 34 tidak cocok'; grep -i sdk badging.txt || true; exit 1; }
           echo BADGING_OK
