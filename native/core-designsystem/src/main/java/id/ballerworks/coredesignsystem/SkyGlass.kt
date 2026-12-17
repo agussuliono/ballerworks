@@ -283,8 +283,8 @@ object SkyGlass{
  // Nama token lama dipertahankan demi kompatibilitas
  // pemanggil feature dan app. Nilai tetap OPAK (alpha 1)
  // supaya persegi dalam blend ganda v0.18 tidak hidup lagi.
- val TepiGelap=Color(0xFF35434A)
- val TepiKuatGelap=Color(0xFF43525A)
+ val TepiGelap=Color(0xFF202B33)
+ val TepiKuatGelap=Color(0xFF202B33)
  val SorotGelap=Color(0xFF53636A)
  val TeksGelapTema=Color(0xFFF4F5F2);val RedupGelap=Color(0xFFB8C7C4)
  val Cyan=Color(0xFF67B8B0);val Teal=Color(0xFF5FAFA5)
@@ -304,10 +304,10 @@ object SkyGlass{
  val Permukaan2Terang=Color.White
  val KacaTerang=Color(0xFFFDFCF9)
  val KacaHasilTerang=Color(0xFFF0F2ED)
- val TepiTerang=Color(0xFFE2E3DC)
- val TepiKartuTerang=Color(0xFFB8C7C4)
+ val TepiTerang=Color(0xFFFCFBF8)
+ val TepiKartuTerang=Color(0xFFFCFBF8)
  val SorotTerang=Color.White
- val TeksTerang=Color(0xFF243139);val RedupTerang=Color(0xFF66747A)
+ val TeksTerang=Color(0xFF243139);val RedupTerang=Color(0xFF59666B)
  val Ungu=Color(0xFF647F91);val BiruLangit=Color(0xFF527F78);val HasilTerang=Color(0xFF527F78)
  // Ujung gradasi tombol Kirim WA Terang digelapkan dari
  // BiruLangit (putih di atasnya hanya 4,1:1) menjadi 0369A1
@@ -423,7 +423,8 @@ object SkyGlass{
   if(gelap)Color(0xFF35434A) else Color(0xFFE3EAF3)
  // Garis satu-satunya yang boleh terlihat: aktif/fokus.
  val LebarGarisAktif=1.dp
- fun tepiAktif(gelap:Boolean)=aksen(gelap)
+ fun tepiAktif(gelap:Boolean)=
+   if(gelap)Color(0xFF9ACBC4) else Color(0xFF35665F)
  // Aurora soft v0.20 pilihan Mas: pastel cyan mint lavender.
  // Hanya aksen terbatas angka Hasil, tombol utama, ikon aktif,
  // dan border fokus; bukan latar atau permukaan penuh.
