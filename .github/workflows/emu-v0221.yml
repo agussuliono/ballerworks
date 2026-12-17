@@ -27,7 +27,7 @@ jobs:
           profile: pixel_6
           script: |
             adb install -r app.apk
-            adb shell am start -n id.ballerworks.native/.MainActivity
+            adb shell monkey -p id.ballerworks.native -c android.intent.category.LAUNCHER 1
             sleep 6
             mkdir -p emu-out
             adb exec-out screencap -p > emu-out/01-beranda.png
