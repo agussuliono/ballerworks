@@ -1,7 +1,7 @@
 name: Native v0.221 Build Test Render
 on:
   push:
-    branches: [feature/premium-preview-native-v0221]
+    branches: [feature/premium-preview-native-v0221, feature/modern-premium-dual-theme-preview]
     paths:
       - .github/workflows/native-v0221.yml
       - .github/workflows/v0221-delta.part00
@@ -289,15 +289,15 @@ jobs:
           # aurora' terpisah baris) dan assert frasa itu gagal
           # diam-diam. Kunci nilai token v0.221 persis sebagai
           # gantinya, lebih kuat daripada frasa komentar.
-          wajib 'val LatarGelap=Color(0xFF0A0630)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val LatarGelap=Color(0xFF151B22)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val AngkaHasilVioletGelap=Color(0xFFC084FC)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'val AngkaHasilVioletTerang=Color(0xFF8B5CF6)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val AngkaHasilVioletTerang=Color(0xFF688C88)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val KartuAuroraGelapAtas=Color(0xC4161050)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusKartu=12.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusSel=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusTombol=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'val BayanganLembutTerang=Color(0xFF8B7FE0)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'val BayanganLembutGelap=Color(0xFF6A58E6)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val BayanganLembutTerang=Color(0xFF718B88)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val BayanganLembutGelap=Color(0xFF4E6C70)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'fun Modifier.bayanganLembutSkyGlass' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'jariFaktor:Float=0.50f,offsetFaktor:Float=0.50f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'true,1.00f,14.5f,0.55f,0.60f,0.78f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
@@ -306,10 +306,10 @@ jobs:
           wajib 'true,0.92f,15.5f,0.55f,0.55f,0.78f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'false,0.98f,14.5f,0.56f,0.60f,0.82f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'bidang=true,offsetDp=1.5f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'Color(0xC0181458)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'Color(0xBF15104E)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'Color(0xCCEDEAFB)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'Color(0xC4EAE7FC)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'Color(0xFF202B33)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'Color(0xFF293740)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'Color(0xFFFCFBF8)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'Color(0xFFECEBE5)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'if(aktif)0.55f else 0.38f,2.0f,0.46f,0.40f,0.88f' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'bayanganLembutSkyGlass' native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt
           wajib 'brushTepiKaca' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
