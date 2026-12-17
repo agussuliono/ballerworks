@@ -671,7 +671,7 @@ jobs:
                 adb("shell","screencap","-p","/sdcard/preview.png")
                 adb("pull","/sdcard/preview.png",f"apk-preview/{name}.png")
                 print("SCREENSHOT",name)
-            adb("shell","am","start","-n","id.ballerworks.app/.MainActivity")
+            adb("shell","am","start","-n","id.ballerworks.native/id.ballerworks.app.MainActivity")
             time.sleep(5)
             shot("01-laporan-gelap")
             tap("BallerWorks",required=True)
