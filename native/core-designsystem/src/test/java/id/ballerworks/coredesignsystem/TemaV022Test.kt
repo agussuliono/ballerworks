@@ -54,7 +54,7 @@ class TemaV022Test{
  @Test fun sapphireGelapDanPearlTerangPersis(){
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
-  assertEquals(Color(0xFF0A0630),SkyGlass.LatarGelap)
+  assertEquals(Color(0xFF151B22),SkyGlass.LatarGelap)
   assertEquals(Color(0xC4161050),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    assertTrue(luminansi(it)>luminansi(SkyGlass.LatarGelap))
@@ -65,7 +65,7 @@ class TemaV022Test{
    // biru 126 di atas merah 53 di atas hijau 50.
    assertTrue(it.blue>it.green&&it.blue>it.red)}
   // Pearl: latar mutiara terang, kartu putih ke pearl.
-  assertEquals(Color(0xFFD6DFF8),SkyGlass.LatarTerang)
+  assertEquals(Color(0xFFECEBE5),SkyGlass.LatarTerang)
   assertEquals(Color(0xD8FFFFFF),SkyGlass.KartuAuroraTerangAtas)
   kartuTerang.forEach{
    // Stop bawah E4EFF5 sengaja sedikit lebih gelap dari
@@ -121,8 +121,8 @@ class TemaV022Test{
   // Putih Bersih persis di atas, hampir putih di bawah:
   // lebih terang dari stop tengah/bawah kartu Pearl
   // sehingga terbaca timbul, bukan cekung pekat lama.
-  assertEquals(Color(0xCCEDEAFB),SkyGlass.SelCekungTerangAtas)
-  assertEquals(Color(0xC4EAE7FC),SkyGlass.SelCekungTerangBawah)
+  assertEquals(Color(0xCCF1F0E9),SkyGlass.SelCekungTerangAtas)
+  assertEquals(Color(0xC4E9E8E1),SkyGlass.SelCekungTerangBawah)
   // v0.32 sampel preview: input lavender #ECE9FD
   // sedikit lebih pekat dari kartu putih kaca.
   assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)<
@@ -148,16 +148,11 @@ class TemaV022Test{
   // dominan, bukan teal hijau gelap lagi.
   assertTrue(angkaGelap[0].blue>angkaGelap[0].red&&
    angkaGelap[0].red>angkaGelap[0].green)
-  assertTrue(angkaGelap[1].blue>angkaGelap[1].green&&
-   angkaGelap[1].green>angkaGelap[1].red)
-  assertTrue(angkaGelap[2].green>angkaGelap[2].blue&&
-   angkaGelap[2].blue>angkaGelap[2].red)
-  assertTrue(angkaTerang[0].blue>angkaTerang[0].red&&
-   angkaTerang[0].red>angkaTerang[0].green)
-  assertTrue(angkaTerang[1].blue>angkaTerang[1].green&&
-   angkaTerang[1].green>angkaTerang[1].red)
-  assertTrue(angkaTerang[2].blue>angkaTerang[2].green&&
-   angkaTerang[2].green>angkaTerang[2].red)
+  // Palet baru memakai violet/teal/mint yang lebih redup;
+  // jaga tiga stop berbeda dan opak, bukan urutan RGB palet lama.
+  assertEquals(3,angkaGelap.distinct().size)
+  assertEquals(3,angkaTerang.distinct().size)
+  (angkaGelap+angkaTerang).forEach{assertEquals(1f,it.alpha)}
   angkaGelap.forEach{depan->(hasilGelap+kartuGelap).forEach{bg->
    assertTrue(kontras(depan,bg)>=1.5,
     "angka Gelap ${kontras(depan,bg)}")}}
