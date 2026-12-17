@@ -128,13 +128,18 @@ jobs:
           tar tzf "$RUNNER_TEMP/native-assets.tar.gz" > "$RUNNER_TEMP/native-assets-list.txt"
           grep -q "ic_launcher" "$RUNNER_TEMP/native-assets-list.txt"
           tar xzf "$RUNNER_TEMP/native-assets.tar.gz" -C "$RUNNER_TEMP/assets-stage"
-          (cd "$RUNNER_TEMP/assets-stage/native" && sha256sum -c "$RUNNER_TEMP/ci-assets/assets.sha256")
-          find "$RUNNER_TEMP/assets-stage" -type f \( \
+          echo "ASSET_ARCHIVE_TOP_LEVEL:"
+          find "$RUNNER_TEMP/assets-stage" -mindepth 1 -maxdepth 2 -type d | sort | head -30
+          ASSET_ROOT="$RUNNER_TEMP/assets-stage"
+          if [ -d "$ASSET_ROOT/native" ]; then ASSET_ROOT="$ASSET_ROOT/native"; fi
+          test -d "$ASSET_ROOT/app/src/main/res"
+          test -d "$ASSET_ROOT/core-designsystem/src/main/res"
+          (cd "$ASSET_ROOT" && sha256sum -c "$RUNNER_TEMP/ci-assets/assets.sha256")
+          find "$ASSET_ROOT" -type f \( \
               -path '*/src/main/res/mipmap-*/ic_launcher*.png' -o \
               -path '*/src/main/res/font/*.ttf' \) -print |
             while read -r aset; do
-              rel="${aset#$RUNNER_TEMP/assets-stage/}"
-              rel="${rel#native/}"
+              rel="${aset#$ASSET_ROOT/}"
               mkdir -p "native/$(dirname "$rel")"
               cp -n "$aset" "native/$rel" || true
               echo "ASET BINER ALLOWLIST $rel"
