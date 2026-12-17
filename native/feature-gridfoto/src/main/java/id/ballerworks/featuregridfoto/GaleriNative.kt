@@ -5,16 +5,18 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
@@ -26,9 +28,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +47,8 @@ import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
 import id.ballerworks.coredesignsystem.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * Galeri native Grid Foto — port GalleryActivity v5.12 ke Compose:
@@ -53,11 +60,34 @@ import kotlinx.coroutines.*
 val NAMA_URUTAN_GALERI=listOf("Terbaru","Terlama","Nama A–Z","Nama Z–A","Terbesar","Terkecil")
 const val MAKS_PILIH_FOTO=10
 
-/** Ketuk foto: pilih (maks 10) atau batalkan; urutan pilihan dipertahankan. */
-fun <T> togglePilihan(dipilih:List<T>,item:T,maks:Int=MAKS_PILIH_FOTO):List<T> =
- if(item in dipilih)dipilih-item
- else if(dipilih.size>=maks)dipilih
- else dipilih+item
+/**
+ * Ketuk foto: pilih (maks 10) atau batalkan satu kemunculan;
+ * urutan pilihan dipertahankan. Foto duplikat dari papan hanya
+ * kehilangan kemunculan terakhirnya, bukan semua salinannya
+ * (dipilih-item lama menghapus semua yang sama).
+ */
+fun <T> togglePilihan(dipilih:List<T>,item:T,maks:Int=MAKS_PILIH_FOTO):List<T>{
+ val indeks=dipilih.lastIndexOf(item)
+ return when{
+  indeks>=0->dipilih.filterIndexed{i,_ ->i!=indeks}
+  dipilih.size>=maks->dipilih
+  else->dipilih+item}}
+
+/**
+ * Ketuk foto galeri. Mode ganti-satu (maks 1) langsung mengganti
+ * pilihan lama dengan foto yang diketuk, tidak mentok; ketuk foto
+ * yang sama melepas pilihan. Mode lain sama seperti togglePilihan
+ * dan daftar yang sama dikembalikan bila mentok batas.
+ */
+/** Pilihan awal dari papan: multiplisitas Uri duplikat
+ * dipertahankan apa adanya sampai Selesai tanpa ubah. */
+fun <T> pilihanAwalGaleri(pilihan:List<T>,maks:Int):List<T> =
+ pilihan.take(maks.coerceAtLeast(0))
+
+fun <T> pilihGaleri(dipilih:List<T>,item:T,maks:Int=MAKS_PILIH_FOTO,
+ gantiSatu:Boolean=false):List<T> =
+ if(gantiSatu&&item !in dipilih)listOf(item)
+ else togglePilihan(dipilih,item,maks)
 
 /** Urutan query MediaStore persis sortOrder() GalleryActivity v5.12. */
 fun urutanGaleriSql(indeks:Int):String{
@@ -75,22 +105,29 @@ fun urutanGaleriSql(indeks:Int):String{
 data class AlbumGaleri(val id:String?,val nama:String,val jumlah:Int,val sampul:Uri?,val sampulDiubah:Long=0L)
 data class FotoGaleri(val uri:Uri,val diubah:Long)
 
-private fun izinGaleriDiberikan(ctx:Context):Boolean{
- if(Build.VERSION.SDK_INT>=34&&ContextCompat.checkSelfPermission(ctx,
-   Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)==PackageManager.PERMISSION_GRANTED)
-  return true // izin foto terbatas Android 14 diterima (v5.12)
- val izin=if(Build.VERSION.SDK_INT>=33)Manifest.permission.READ_MEDIA_IMAGES
-  else Manifest.permission.READ_EXTERNAL_STORAGE
- return ContextCompat.checkSelfPermission(ctx,izin)==PackageManager.PERMISSION_GRANTED
-}
-private fun izinTerbatas(ctx:Context):Boolean=
- Build.VERSION.SDK_INT>=34&&
- ContextCompat.checkSelfPermission(ctx,
-  Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)==
-  PackageManager.PERMISSION_GRANTED&&
- ContextCompat.checkSelfPermission(ctx,
-  Manifest.permission.READ_MEDIA_IMAGES)!=
-  PackageManager.PERMISSION_GRANTED
+/** Status izin galeri: TERBATAS hanya Android 14+ saat pengguna
+ * memilih sebagian foto (READ_MEDIA_VISUAL_USER_SELECTED) tanpa
+ * izin penuh. Keadaan ini butuh jalur minta ulang supaya foto
+ * lain bisa ditambahkan ke pilihan sistem. */
+enum class StatusIzinGaleri{PENUH,TERBATAS,TIDAK}
+fun statusIzinGaleri(sdk:Int,izinGambar:Boolean,
+ izinPilihanTerbatas:Boolean,izinPenyimpanan:Boolean):
+ StatusIzinGaleri=when{
+  sdk>=33&&izinGambar->StatusIzinGaleri.PENUH
+  sdk>=34&&izinPilihanTerbatas->StatusIzinGaleri.TERBATAS
+  sdk<33&&izinPenyimpanan->StatusIzinGaleri.PENUH
+  else->StatusIzinGaleri.TIDAK}
+private fun statusIzinGaleri(ctx:Context):StatusIzinGaleri{
+ fun diberikan(izin:String)=ContextCompat.checkSelfPermission(
+  ctx,izin)==PackageManager.PERMISSION_GRANTED
+ return statusIzinGaleri(Build.VERSION.SDK_INT,
+  diberikan(Manifest.permission.READ_MEDIA_IMAGES),
+  if(Build.VERSION.SDK_INT>=34)
+   diberikan(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+  else false,
+  diberikan(Manifest.permission.READ_EXTERNAL_STORAGE))}
+private fun izinGaleriDiberikan(ctx:Context):Boolean=
+ statusIzinGaleri(ctx)!=StatusIzinGaleri.TIDAK
 private fun izinGaleriDiminta():Array<String>{
  return when{
   Build.VERSION.SDK_INT>=34->arrayOf(Manifest.permission.READ_MEDIA_IMAGES,
@@ -126,13 +163,29 @@ private fun muatAlbum(ctx:Context):List<AlbumGaleri>{
   peta.values.firstOrNull()?.sampulDiubah?:0L)
  return listOf(semua)+peta.values
 }
-private fun muatFoto(ctx:Context,album:AlbumGaleri,urutan:Int):List<FotoGaleri>{
- val pilihan=if(album.id==null)null else MediaStore.Images.Media.BUCKET_ID+"=?"
- val argumen=if(album.id==null)null else arrayOf(album.id)
+const val UKURAN_HALAMAN_GALERI=120
+
+/**
+ * Satu halaman foto album lewat QUERY_ARG_LIMIT/OFFSET supaya galeri
+ * besar tidak dimuat seluruhnya ke memori. Urutan tetap persis v5.12.
+ */
+private fun muatFoto(ctx:Context,album:AlbumGaleri,urutan:Int,
+ offset:Int=0,batas:Int=UKURAN_HALAMAN_GALERI):List<FotoGaleri>{
  val hasil=mutableListOf<FotoGaleri>()
+ val argumen=Bundle().apply{
+  if(album.id!=null){
+   putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION,
+    MediaStore.Images.Media.BUCKET_ID+"=?")
+   putStringArray(
+    android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
+    arrayOf(album.id))}
+  putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+   urutanGaleriSql(urutan))
+  putInt(android.content.ContentResolver.QUERY_ARG_LIMIT,batas)
+  putInt(android.content.ContentResolver.QUERY_ARG_OFFSET,offset)}
  ctx.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
   arrayOf(MediaStore.Images.Media._ID,MediaStore.Images.Media.DATE_MODIFIED),
-  pilihan,argumen,urutanGaleriSql(urutan))?.use{cursor->
+  argumen,null)?.use{cursor->
   val idCol=cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
   val ubahCol=cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
   while(cursor.moveToNext())hasil.add(FotoGaleri(
@@ -146,53 +199,84 @@ private fun muatFoto(ctx:Context,album:AlbumGaleri,urutan:Int):List<FotoGaleri>{
 // DATE_MODIFIED supaya foto yang diganti isinya tidak tampil basi.
 private val cacheThumb=object:LruCache<String,Bitmap>(12*1024*1024){
  override fun sizeOf(kunci:String,nilai:Bitmap)=nilai.byteCount}
+/** Kosongkan cache thumbnail sebelum ekspor HD supaya puncak
+ * memori ekspor tidak menanggung cache galeri 12MB. */
+fun bersihkanCacheThumb(){cacheThumb.evictAll()}
 private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
  val kunci="${foto.uri}|${foto.diubah}|$ukuran"
  cacheThumb.get(kunci)?.let{return it}
+ // OutOfMemoryError bukan Exception: tanpa tangkapan khusus
+ // thumbnail yang kehabisan memori menjatuhkan proses. Cache
+ // dikosongkan dan placeholder tampil, galeri tetap hidup.
  val bitmap=try{
   if(Build.VERSION.SDK_INT>=29)
    ctx.contentResolver.loadThumbnail(foto.uri,Size(ukuran,ukuran),null)
   else decodeSampel(ctx,foto.uri,ukuran)
- }catch(e:Exception){null}?:try{decodeSampel(ctx,foto.uri,ukuran)}
+ }catch(e:OutOfMemoryError){cacheThumb.evictAll();return null}
+  catch(e:Exception){null}?:try{decodeSampel(ctx,foto.uri,ukuran)}
+  catch(e:OutOfMemoryError){cacheThumb.evictAll();return null}
   catch(e:Exception){null}
- if(bitmap!=null)cacheThumb.put(kunci,bitmap)
+ if(bitmap!=null)try{cacheThumb.put(kunci,bitmap)}
+  catch(e:OutOfMemoryError){cacheThumb.evictAll()}
  return bitmap
 }
+// Batas paralel thumbnail: scroll cepat tidak membanjiri IO MediaStore.
+private val izinThumb=Semaphore(4)
+
 @Composable private fun ThumbGaleri(foto:FotoGaleri?,gelap:Boolean,
- modifier:Modifier=Modifier,deskripsi:String?=null){
+ modifier:Modifier=Modifier,deskripsi:String?=null,
+ animasiMasuk:Boolean=true){
  val ctx=LocalContext.current
  val bitmap by produceState<Bitmap?>(null,foto){
   value=null
-  value=if(foto==null)null else withContext(Dispatchers.IO){
-   ambilThumb(ctx,foto)}}
- Box(modifier.background(if(gelap)Color(0xFF102A47) else Color(0xFFE4EDFB))
+  value=if(foto==null)null else izinThumb.withPermit{
+   withContext(Dispatchers.IO){ambilThumb(ctx,foto)}}}
+ Box(modifier.background(SkyGlass.permukaanDalam(gelap))
   .then(if(deskripsi!=null)Modifier.semantics{contentDescription=deskripsi}
    else Modifier),contentAlignment=Alignment.Center){
   val b=bitmap
-  if(b!=null&&!b.isRecycled)
-   androidx.compose.animation.Crossfade(b,
-    animationSpec=tween(durasiGerak(200),easing=SkyGlass.Kurva),
-    label="thumb"){bm->
-    Image(bm.asImageBitmap(),deskripsi,Modifier.fillMaxSize(),
-     contentScale=ContentScale.Crop)}
+  if(b!=null&&!b.isRecycled){
+   if(animasiMasuk)
+    androidx.compose.animation.Crossfade(b,
+     animationSpec=tween(durasiGerak(240),easing=SkyGlass.Kurva),
+     label="thumb"){bm->
+     Image(bm.asImageBitmap(),deskripsi,Modifier.fillMaxSize(),
+      contentScale=ContentScale.Crop)}
+   else Image(b.asImageBitmap(),deskripsi,Modifier.fillMaxSize(),
+    contentScale=ContentScale.Crop)}
   else IkonGrid(SkyGlass.redup(gelap),22.dp)} // placeholder clean v5.12
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable fun GaleriNative(gelap:Boolean,onBatal:()->Unit,
- onSelesai:(List<Uri>)->Unit){
+ onSelesai:(List<Uri>)->Unit,maksPilih:Int=MAKS_PILIH_FOTO,
+ gantiSatu:Boolean=false,
+ pilihanAwal:List<Uri> =emptyList(),
+ labelKembali:String="Kembali ke editor"){
  val ctx=LocalContext.current
- // Palet GalleryActivity v5.12.
- val bg=if(gelap)Color(0xFF06101F) else Color(0xFFE8F1FE)
- val panel=if(gelap)Color(0xFF0D2138) else Color.White
- val soft=if(gelap)Color(0xFF102A47) else Color(0xFFE4EDFB)
- val garis=if(gelap)Color(0xFF285779) else Color(0xFFCBD5E1)
- val teks=if(gelap)Color(0xFFE8F4FF) else Color(0xFF0F172A)
- val redup=if(gelap)Color(0xFF9FC3DD) else Color(0xFF54678A)
- val aksen=if(gelap)SkyGlass.Cyan else SkyGlass.Ungu
- val diAksen=if(gelap)Color(0xFF06202B) else Color.White
+ // Aurora Glass blend: permukaan kaca bersama SkyGlass yang
+ // sama dengan editor (dock untuk kepala/tray, lembar untuk
+ // panel), di atas LatarSkyGlass bersama. Foto dan thumbnail
+ // tetap netral tanpa aurora.
+ val panelKaca=SkyGlass.permukaanDock(gelap)
+ val lembarKaca=SkyGlass.permukaanLembar(gelap)
+ val soft=SkyGlass.permukaanDalam(gelap)
+ val garis=SkyGlass.tepiKartu(gelap)
+ val teks=SkyGlass.teks(gelap)
+ val redup=SkyGlass.redup(gelap)
+ val aksen=SkyGlass.aksen(gelap)
+ val diAksen=SkyGlass.diAksen(gelap)
+ val bahaya=SkyGlass.bahayaGaleri(gelap)
 
  var berizin by remember{mutableStateOf(izinGaleriDiberikan(ctx))}
+ // Izin terbatas Android 14: galeri hanya melihat foto pilihan
+ // sistem. Tombol tambah foto meminta izin ulang supaya pemilih
+ // sistem membuka lagi dan foto lain bisa ditambahkan.
+ var izinTerbatas by remember{mutableStateOf(
+  statusIzinGaleri(ctx)==StatusIzinGaleri.TERBATAS)}
+ // Naik sesudah minta izin ulang: daftar album/foto dimuat ulang
+ // walau berizin sudah true sejak izin terbatas pertama.
+ var muatUlangGaleri by remember{mutableIntStateOf(0)}
  var izinDitolak by remember{mutableStateOf(false)}
  var izinPermanen by remember{mutableStateOf(false)}
  var pernahMinta by remember{mutableStateOf(false)}
@@ -202,6 +286,7 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
   val pengamat=androidx.lifecycle.LifecycleEventObserver{_,e->
    if(e==androidx.lifecycle.Lifecycle.Event.ON_RESUME){
     berizin=izinGaleriDiberikan(ctx)
+    izinTerbatas=statusIzinGaleri(ctx)==StatusIzinGaleri.TERBATAS
     if(berizin){izinDitolak=false;izinPermanen=false}}}
   aktivitas?.let{(it as? androidx.lifecycle.LifecycleOwner)
    ?.lifecycle?.addObserver(pengamat)}
@@ -210,17 +295,42 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
  var album by remember{mutableStateOf<List<AlbumGaleri>>(emptyList())}
  var albumAktif by remember{mutableStateOf<AlbumGaleri?>(null)}
  var foto by remember{mutableStateOf<List<FotoGaleri>>(emptyList())}
- var dipilih by remember{mutableStateOf<List<Uri>>(emptyList())}
+ // Pilihan lama dari editor ditandai sejak galeri dibuka;
+ // Selesai menerapkan pilihan ini, batal mengikuti mode
+ // (awal/editor keluar ke Laporan, tambah/ganti ke editor).
+ var dipilih by remember{
+  mutableStateOf(pilihanAwalGaleri(pilihanAwal,maksPilih))}
  var keadaan by remember{mutableStateOf("memuat")} // memuat|kosong|error|terisi
  var urutan by remember{mutableIntStateOf(0)}
  var panelFolder by remember{mutableStateOf(false)}
  var panelUrutan by remember{mutableStateOf(false)}
  var cariFolder by remember{mutableStateOf("")}
  var generasi by remember{mutableIntStateOf(0)}
+ var adaHalamanLagi by remember{mutableStateOf(false)}
+ var memuatHalaman by remember{mutableStateOf(false)}
+ var pesanMentok by remember{mutableStateOf(false)}
+ val fokusPanelFolder=remember{FocusRequester()}
+ val fokusPanelUrutan=remember{FocusRequester()}
+ val fokusCariFolder=remember{FocusRequester()}
+ // True hanya bila panel folder dibuka dari ikon cari: fokus
+ // langsung ke bidang cari. Dari pemilih folder fokus ke judul.
+ var fokusCariOtomatis by remember{mutableStateOf(false)}
+ // Chevron bawah saat tertutup berputar 180 derajat jadi chevron
+ // atas saat panel album terbuka. Pecahan 0..1 dengan pegas
+ // teredam kritis sasaran 290ms; pegasGerak menjadi snap()
+ // (langsung tanpa animasi) saat hemat gerak aktif.
+ val putaranChevronFolder=animateFloatAsState(
+  if(panelFolder)1f else 0f,pegasGerak(290),
+  label="chevronFolder")
+ val keadaanGrid=rememberLazyGridState()
 
  val mintaIzin=rememberLauncherForActivityResult(
   ActivityResultContracts.RequestMultiplePermissions()){
   berizin=izinGaleriDiberikan(ctx);izinDitolak=!berizin
+  izinTerbatas=statusIzinGaleri(ctx)==StatusIzinGaleri.TERBATAS
+  // Foto yang baru ditambahkan ke izin terbatas harus tampil:
+  // muat ulang album walau status berizin tidak berubah.
+  if(berizin)muatUlangGaleri++
   // Ditolak + rationale tidak lagi ditampilkan = permanen.
   if(!berizin&&pernahMinta&&aktivitas!=null){
    val izinUtama=if(Build.VERSION.SDK_INT>=33)
@@ -233,13 +343,40 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
 
  suspend fun bukaAlbum(a:AlbumGaleri,urut:Int){
   albumAktif=a;val gen=++generasi;keadaan="memuat"
+  adaHalamanLagi=false;memuatHalaman=false
   try{
    val hasil=withContext(Dispatchers.IO){muatFoto(ctx,a,urut)}
    if(gen!=generasi)return
    foto=hasil;keadaan=if(hasil.isEmpty())"kosong" else "terisi"
+   adaHalamanLagi=hasil.size>=UKURAN_HALAMAN_GALERI
   }catch(e:CancellationException){throw e}
   catch(e:Exception){if(gen==generasi)keadaan="error"}}
- LaunchedEffect(berizin){
+ suspend fun muatHalamanBerikut(){
+  val a=albumAktif?:return
+  if(!adaHalamanLagi||memuatHalaman)return
+  val gen=generasi;memuatHalaman=true
+  try{
+   val hasil=withContext(Dispatchers.IO){
+    muatFoto(ctx,a,urutan,offset=foto.size)}
+   if(gen!=generasi)return
+   // Dedupe identitas Uri bila MediaStore berubah di tengah paging.
+   val sudahAda=foto.map{it.uri}.toHashSet()
+   foto=foto+hasil.filter{it.uri !in sudahAda}
+   adaHalamanLagi=hasil.size>=UKURAN_HALAMAN_GALERI
+  }catch(e:CancellationException){throw e}
+  catch(e:Exception){if(gen==generasi)adaHalamanLagi=false}
+  finally{if(gen==generasi)memuatHalaman=false}}
+ // Ganti album/urutan selalu kembali ke atas sesudah grid terisi.
+ LaunchedEffect(keadaan,albumAktif,urutan){
+  if(keadaan=="terisi")keadaanGrid.scrollToItem(0)}
+ // Paging bertahap: halaman berikut dimuat sebelum ujung tercapai.
+ LaunchedEffect(keadaanGrid,foto.size,adaHalamanLagi){
+  snapshotFlow{keadaanGrid.layoutInfo.visibleItemsInfo
+   .lastOrNull()?.index?:0}
+   .collect{terakhir->
+    if(adaHalamanLagi&&foto.isNotEmpty()&&
+     terakhir>=foto.size-24)muatHalamanBerikut()}}
+ LaunchedEffect(berizin,muatUlangGaleri){
   if(!berizin)return@LaunchedEffect
   keadaan="memuat"
   try{
@@ -251,33 +388,125 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
   catch(e:Exception){keadaan="error"}}
  val scope=rememberCoroutineScope()
 
+ // Panel album/urutan modal bagi TalkBack: latar dihapus dari
+ // pohon semantik selama panel terbuka, fokus masuk ke panel.
+ val panelTerbuka=panelFolder||panelUrutan
+ val latarSemantik=if(panelTerbuka)
+  Modifier.clearAndSetSemantics{} else Modifier
+ LaunchedEffect(dipilih.size,maksPilih){
+  if(dipilih.size<maksPilih)pesanMentok=false}
+
  BackHandler{
   when{panelUrutan->panelUrutan=false
    panelFolder->panelFolder=false
    else->onBatal()}}
 
- Column(Modifier.fillMaxSize().background(bg)){
-  // Kepala 64dp v5.12: chevron kembali + "Pilih foto" 18 bold
-  Row(Modifier.fillMaxWidth().heightIn(min=64.dp).background(panel)
+ LatarSkyGlass(gelap,Modifier.fillMaxSize()){
+ Column(Modifier.fillMaxSize()){
+  // Kepala Aurora Glass melayang: chevron keluar/kembali +
+  // "Pilih foto" pada kartu kaca membulat.
+  Row(Modifier.fillMaxWidth().heightIn(min=64.dp)
    .padding(top=WindowInsets.statusBars.asPaddingValues()
-    .calculateTopPadding())
-   .padding(horizontal=16.dp,vertical=10.dp),
+    .calculateTopPadding()+8.dp,start=12.dp,end=12.dp)
+   .shadow(10.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+   .permukaanRata(SkyGlass.RadiusKartu,panelKaca,garis)
+   .then(latarSemantik)
+   .padding(horizontal=12.dp,vertical=10.dp),
    verticalAlignment=Alignment.CenterVertically){
-   Box(Modifier.size(44.dp).clickable{onBatal()}
-    .semantics{contentDescription="Kembali ke layar utama"},
+   Box(Modifier.size(44.dp)
+    .clickable(enabled=!panelTerbuka){onBatal()}
+    .semantics{contentDescription=labelKembali},
     contentAlignment=Alignment.Center){IkonChevron(teks,22.dp,kiri=true)}
    Text("Pilih foto",color=teks,fontSize=18.sp,lineHeight=27.sp,fontWeight=FontWeight.Bold,
-    modifier=Modifier.padding(start=12.dp).semantics{heading()})}
+    modifier=Modifier.weight(1f).padding(start=12.dp).semantics{heading()})
+   Text("${dipilih.size}/$maksPilih",color=aksen,fontSize=13.sp,
+    fontWeight=FontWeight.ExtraBold,
+    style=TextStyle(fontFeatureSettings="tnum",
+     fontFamily=FontPlusJakartaSans))}
+  Row(Modifier.fillMaxWidth().then(latarSemantik)
+   .padding(horizontal=16.dp,vertical=8.dp),
+   horizontalArrangement=Arrangement.spacedBy(8.dp),
+   verticalAlignment=Alignment.CenterVertically){
+   Box(Modifier.weight(1f).heightIn(min=44.dp)
+    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+    .background(SkyGlass.permukaanSel(gelap))
+    .border(1.dp,garis,RoundedCornerShape(SkyGlass.RadiusKartu))
+    .clickable(enabled=!panelTerbuka){
+     fokusCariOtomatis=false
+     panelUrutan=false;panelFolder=true}
+    .padding(horizontal=12.dp)
+    .semantics{role=Role.Button
+     contentDescription="Pilih folder"
+     stateDescription=if(panelFolder)"terbuka" else "tertutup"},
+    contentAlignment=Alignment.CenterStart){
+    Row(verticalAlignment=Alignment.CenterVertically){
+     Text(albumAktif?.nama?:"Terbaru",color=teks,
+      fontSize=13.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
+      overflow=TextOverflow.Ellipsis,
+      modifier=Modifier.weight(1f))
+     Spacer(Modifier.width(6.dp))
+     // IkonChevron bawaan menunjuk kanan; putar 90 derajat jadi
+     // chevron bawah yang jelas, tambah 180 derajat saat terbuka.
+     // Nilai animasi hanya dibaca di graphicsLayer (fase gambar).
+     Box(Modifier.graphicsLayer{
+      rotationZ=90f+180f*putaranChevronFolder.value}){
+      IkonChevron(aksen,20.dp,tebal=3f)}}}
+   Box(Modifier.size(44.dp).clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+    .background(SkyGlass.permukaanSel(gelap))
+    .border(1.dp,garis,RoundedCornerShape(SkyGlass.RadiusKartu))
+    .clickable(enabled=!panelTerbuka){
+     fokusCariOtomatis=true
+     panelUrutan=false;panelFolder=true}
+    .semantics{role=Role.Button
+     contentDescription="Cari folder"},
+    contentAlignment=Alignment.Center){
+    IkonGF(JenisIkonGF.CARI,aksen,22.dp)}
+   Box(Modifier.size(44.dp).clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+    .background(SkyGlass.permukaanSel(gelap))
+    .border(1.dp,garis,RoundedCornerShape(SkyGlass.RadiusKartu))
+    .clickable(enabled=!panelTerbuka){
+     panelFolder=false;panelUrutan=true}
+    .semantics{role=Role.Button
+     contentDescription="Urutkan foto"},
+    contentAlignment=Alignment.Center){
+    IkonGF(JenisIkonGF.URUT,aksen,22.dp)}}
+  if(izinTerbatas){
+   // Jalur tambah foto izin terbatas: minta izin yang sama lagi
+   // membuka pemilih foto sistem untuk menambah foto yang boleh
+   // dilihat galeri, tanpa keluar ke Pengaturan.
+   Row(Modifier.fillMaxWidth().then(latarSemantik)
+    .padding(horizontal=16.dp,vertical=2.dp),
+    verticalAlignment=Alignment.CenterVertically,
+    horizontalArrangement=Arrangement.spacedBy(10.dp)){
+    Text("Hanya foto pilihan yang tampil.",color=redup,
+     fontSize=13.sp,lineHeight=19.5.sp,
+     fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+    Box(Modifier.heightIn(min=44.dp)
+     .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+     .background(SkyGlass.permukaanSel(gelap))
+     .border(1.dp,garis,RoundedCornerShape(SkyGlass.RadiusKartu))
+     .clickable(enabled=!panelTerbuka){
+      pernahMinta=true;mintaIzin.launch(izinGaleriDiminta())}
+     .padding(horizontal=14.dp,vertical=10.dp)
+     .semantics{role=Role.Button
+      contentDescription="Tambah foto dari galeri, "+
+       "izin foto terbatas"},
+     contentAlignment=Alignment.Center){
+     Text("Tambah foto",color=aksen,fontSize=13.sp,
+      lineHeight=19.5.sp,fontWeight=FontWeight.ExtraBold,
+      maxLines=1)}}}
+  // Lencana memakai kemunculan pertama; salinan duplikat
+  // tetap tampil di tray dengan urutannya sendiri.
   val petaPilihan=remember(dipilih){
-   dipilih.withIndex().associate{it.value to it.index}}
+   val peta=mutableMapOf<Uri,Int>()
+   dipilih.forEachIndexed{i,uri->
+    if(uri !in peta)peta[uri]=i};peta}
   Box(Modifier.weight(1f).fillMaxWidth()){
+   Box(Modifier.fillMaxSize().then(latarSemantik)){
    when{
     !berizin->KeadaanGaleri(gelap,teks,redup,soft,
      if(izinDitolak)"Izin galeri diperlukan" else "Memuat foto…",
-     when{
-      izinPermanen->"Izin ditolak permanen. Buka Pengaturan aplikasi untuk mengizinkan akses foto."
-      izinDitolak->"BallerWorks perlu izin membaca foto untuk Grid Foto."
-      else->null},
+     null,
      if(izinPermanen)"Buka Pengaturan"
       else if(izinDitolak)"Izinkan" else null,
      memuat=!izinDitolak){
@@ -291,80 +520,113 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
     keadaan=="memuat"->KeadaanGaleri(gelap,teks,redup,soft,
      "Memuat foto…",null,null,memuat=true){}
     keadaan=="kosong"->KeadaanGaleri(gelap,teks,redup,soft,
-     "Belum ada foto","Folder ini kosong. Pilih folder lain atau tambah foto dulu.",
+     "Belum ada foto","Pilih folder lain.",
      if(album.size>1)"Pilih Folder" else null){
+      fokusCariOtomatis=false
       panelUrutan=false;panelFolder=true}
     keadaan=="error"->KeadaanGaleri(gelap,teks,redup,soft,
-     "Galeri tidak bisa dibaca","Periksa izin galeri, lalu coba lagi.",
-     "Coba lagi"){albumAktif?.let{a->scope.launch{bukaAlbum(a,urutan)}}}
+     "Galeri tidak bisa dibaca","Coba lagi.",
+     "Coba lagi"){scope.launch{
+      val a=albumAktif
+      if(a!=null)bukaAlbum(a,urutan) else try{
+       val daftar=withContext(Dispatchers.IO){muatAlbum(ctx)}
+       album=daftar
+       val awal=daftar.firstOrNull()
+       if(awal==null)keadaan="kosong" else bukaAlbum(awal,urutan)
+      }catch(e:CancellationException){throw e}
+      catch(e:Exception){keadaan="error"}}}
     else->LazyVerticalGrid(GridCells.Fixed(4),
-     Modifier.fillMaxSize().padding(8.dp),
+     Modifier.fillMaxSize().padding(8.dp),state=keadaanGrid,
      horizontalArrangement=Arrangement.spacedBy(6.dp),
      verticalArrangement=Arrangement.spacedBy(6.dp)){
      itemsIndexed(foto,key={_,f->f.uri.toString()}){i,f->
       val urutanPilih=petaPilihan[f.uri]?:-1
-      Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp))
-       .border(1.dp,garis,RoundedCornerShape(10.dp))
+      Box(Modifier.aspectRatio(1f)
+       .shadow(if(urutanPilih>=0)6.dp else 1.dp,
+        RoundedCornerShape(4.dp))
+       .clip(RoundedCornerShape(4.dp))
+       .border(1.dp,garis,RoundedCornerShape(4.dp))
        .clickable{
         if(panelFolder){panelFolder=false;return@clickable}
         if(panelUrutan){panelUrutan=false;return@clickable}
-        val baru=togglePilihan(dipilih,f.uri)
-        if(baru==dipilih&&f.uri !in dipilih)
-         Toast.makeText(ctx,"Maksimal 10 foto",Toast.LENGTH_SHORT).show()
-        dipilih=baru}
+        val sebelum=dipilih
+        dipilih=pilihGaleri(dipilih,f.uri,maksPilih,gantiSatu)
+        if(dipilih==sebelum&&f.uri !in sebelum)pesanMentok=true}
        .semantics{contentDescription="Foto ${i+1}"+
-        if(urutanPilih>=0)", dipilih urutan ${urutanPilih+1}" else ""}){
-       ThumbGaleri(f,gelap,Modifier.fillMaxSize())
+        if(urutanPilih>=0)", dipilih urutan ${urutanPilih+1}"+
+         ", ketuk untuk lepas pilihan" else ""
+        selected=urutanPilih>=0}){
+       ThumbGaleri(f,gelap,Modifier.fillMaxSize(),
+        animasiMasuk=!keadaanGrid.isScrollInProgress)
        if(urutanPilih>=0){
-        Box(Modifier.fillMaxSize().border(2.dp,aksen,RoundedCornerShape(10.dp)))
-        Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp)
+        Box(Modifier.fillMaxSize().border(2.dp,aksen,RoundedCornerShape(4.dp)))
+        Box(Modifier.align(Alignment.TopEnd).padding(6.dp)
+         .sizeIn(minWidth=28.dp,minHeight=28.dp)
+         .padding(horizontal=4.dp)
          .clip(RoundedCornerShape(999.dp)).background(aksen),
          contentAlignment=Alignment.Center){
          Text("${urutanPilih+1}",color=diAksen,fontSize=13.sp,
-          fontWeight=FontWeight.Bold)}}}}}}
+          fontWeight=FontWeight.Bold)}}}}}}}
    // Scrim penelan sentuh panel (ketuk luar menutup, tidak memilih).
-   androidx.compose.animation.AnimatedVisibility(panelFolder||panelUrutan,
-    enter=fadeIn(tween(durasiGerak(300),easing=SkyGlass.Kurva)),
-    exit=fadeOut(tween(durasiGerak(200),easing=SkyGlass.Kurva))){
+   // Progres pegas kritis 360ms yang sama dengan panel dan selama
+   // panel keluar sentuhan tetap ditelan lapisan ini.
+   LapisanGeser(panelFolder||panelUrutan,
+    durasiMasuk=360,durasiKeluar=360,penuh=true){
+    val sumberScrim=remember{MutableInteractionSource()}
     Box(Modifier.fillMaxSize()
      .background(Color.Black.copy(alpha=0.35f))
-     .clickable{panelFolder=false;panelUrutan=false}
-     .semantics{contentDescription="Tutup panel"})}
+     .clickable(sumberScrim,indication=null){
+      panelFolder=false;panelUrutan=false}
+     .semantics{contentDescription="Tutup panel";role=Role.Button})}
    // Panel folder v5.12: sheet bawah, gagang, cari folder, daftar album
-   PanelGaleri(panelFolder,Modifier.align(Alignment.BottomCenter)){
+   // Kenaikan IME di pembungkus panel: panel naik utuh di
+   // atas keyboard dan daftar folder yang menyusut, bukan
+   // padding di dalam isi yang menjepit bidang Cari folder
+   // pada layar pendek (audit tumpang tindih v0.20).
+   PanelGaleri(panelFolder,Modifier.align(Alignment.BottomCenter)
+    .imePadding()){
     Column(Modifier.fillMaxWidth().padding(8.dp)
-     .clip(RoundedCornerShape(16.dp)).background(panel)
-     .border(1.dp,garis,RoundedCornerShape(16.dp))
-     .telanGestur().imePadding()
+     .shadow(12.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+     .permukaanRata(SkyGlass.RadiusKartu,lembarKaca,garis)
+     .telanGestur()
+     .semantics{paneTitle="Folder"}
      .padding(horizontal=12.dp,vertical=12.dp)){
      Box(Modifier.align(Alignment.CenterHorizontally).width(48.dp).height(5.dp)
       .clip(RoundedCornerShape(999.dp)).background(aksen.copy(alpha=0.55f)))
      Spacer(Modifier.height(8.dp))
+     LaunchedEffect(panelFolder,fokusCariOtomatis){
+      if(panelFolder)try{
+       if(fokusCariOtomatis)fokusCariFolder.requestFocus()
+       else fokusPanelFolder.requestFocus()}
+      catch(e:Exception){}}
      Text("Folder",color=teks,fontSize=16.sp,lineHeight=24.sp,fontWeight=FontWeight.Bold,
-      modifier=Modifier.padding(horizontal=4.dp,vertical=8.dp))
+      modifier=Modifier.padding(horizontal=4.dp,vertical=8.dp)
+       .focusRequester(fokusPanelFolder).focusable()
+       .semantics{heading()})
      BidangTeksBallerWorks(cariFolder,{cariFolder=it},gelap,
       Modifier.fillMaxWidth(),placeholder="Cari folder…",
-      tinggi=44.dp,radius=10.dp,ukuranFont=13.sp,
-      deskripsi="Cari folder")
+      tinggi=44.dp,radius=4.dp,ukuranFont=13.sp,
+      deskripsi="Cari folder",fokusRequester=fokusCariFolder)
      val tersaring=album.filter{cariFolder.isBlank()||
       it.nama.contains(cariFolder.trim(),ignoreCase=true)}
      if(tersaring.isEmpty())Text("Tidak ada folder yang cocok",
       color=redup,fontSize=13.sp,
       modifier=Modifier.align(Alignment.CenterHorizontally)
        .padding(vertical=14.dp))
-     else LazyColumn(Modifier.height(280.dp)){
+     else LazyColumn(Modifier.heightIn(max=280.dp)){
       items(tersaring,key={it.id?:"terbaru"}){a->
        val aktif=a==albumAktif
-       Row(Modifier.fillMaxWidth().height(56.dp)
-        .clip(RoundedCornerShape(10.dp))
+       Row(Modifier.fillMaxWidth().heightIn(min=56.dp)
+        .clip(RoundedCornerShape(4.dp))
         .background(if(aktif)soft else Color.Transparent)
         .clickable{panelFolder=false;cariFolder=""
          scope.launch{bukaAlbum(a,urutan)}}
         .padding(horizontal=12.dp,vertical=8.dp)
-        .semantics{contentDescription="Folder ${a.nama}, ${a.jumlah} foto"},
+        .semantics{contentDescription="Folder ${a.nama}, ${a.jumlah} foto"
+         selected=aktif},
         verticalAlignment=Alignment.CenterVertically){
         ThumbGaleri(a.sampul?.let{FotoGaleri(it,a.sampulDiubah)},gelap,
-         Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+         Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)))
         Text(a.nama,color=teks,fontSize=15.sp,lineHeight=22.5.sp,fontWeight=FontWeight.Bold,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          modifier=Modifier.weight(1f).padding(start=12.dp))
@@ -373,101 +635,134 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
          style=TextStyle(fontFeatureSettings="tnum",
           fontFamily=FontPlusJakartaSans))
         Box(Modifier.padding(start=8.dp)){IkonChevron(redup,18.dp)}}}}}}
-   // Panel urutan v5.12 (tekan lama dock folder)
+   // Panel urutan dari tombol urutan toolbar atas
    PanelGaleri(panelUrutan,Modifier.align(Alignment.BottomCenter)){
     Column(Modifier.fillMaxWidth().padding(8.dp)
-     .clip(RoundedCornerShape(16.dp)).background(panel)
-     .border(1.dp,garis,RoundedCornerShape(16.dp))
+     .shadow(12.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+     .permukaanRata(SkyGlass.RadiusKartu,lembarKaca,garis)
      .telanGestur()
+     .semantics{paneTitle="Urutan"}
      .padding(horizontal=12.dp,vertical=12.dp)){
      Box(Modifier.align(Alignment.CenterHorizontally).width(48.dp).height(5.dp)
       .clip(RoundedCornerShape(999.dp)).background(aksen.copy(alpha=0.55f)))
      Spacer(Modifier.height(8.dp))
+     LaunchedEffect(panelUrutan){
+      if(panelUrutan)try{fokusPanelUrutan.requestFocus()}
+      catch(e:Exception){}}
      Text("Urutan",color=teks,fontSize=16.sp,lineHeight=24.sp,fontWeight=FontWeight.Bold,
-      modifier=Modifier.padding(horizontal=4.dp,vertical=8.dp))
+      modifier=Modifier.padding(horizontal=4.dp,vertical=8.dp)
+       .focusRequester(fokusPanelUrutan).focusable()
+       .semantics{heading()})
+     Column(Modifier.heightIn(max=380.dp)
+      .verticalScroll(rememberScrollState())){
      NAMA_URUTAN_GALERI.forEachIndexed{i,nama->
       val aktif=i==urutan
-      Row(Modifier.fillMaxWidth().height(52.dp)
-       .clip(RoundedCornerShape(12.dp))
-       .background(if(aktif)soft else panel)
-       .border(1.dp,if(aktif)aksen else garis,RoundedCornerShape(12.dp))
+      Row(Modifier.fillMaxWidth().heightIn(min=52.dp)
+       .clip(RoundedCornerShape(4.dp))
+       .background(if(aktif)soft else Color.Transparent)
+       .border(1.dp,if(aktif)aksen else garis,RoundedCornerShape(4.dp))
        .clickable{urutan=i;panelUrutan=false
         albumAktif?.let{a->scope.launch{bukaAlbum(a,i)}}}
        .padding(horizontal=14.dp,vertical=12.dp)
-       .semantics{contentDescription="Urutan $nama"},
+       .semantics{contentDescription="Urutan $nama";selected=aktif},
        verticalAlignment=Alignment.CenterVertically){
        Text(nama,color=teks,fontSize=15.sp,lineHeight=22.5.sp,fontWeight=FontWeight.Bold,
         modifier=Modifier.weight(1f))
-       if(aktif)Text("✓",color=aksen,fontSize=16.sp,
-        fontWeight=FontWeight.Bold)}
-      Spacer(Modifier.height(6.dp))}}}}
-  if(berizin&&izinTerbatas(ctx)){
-   Row(Modifier.fillMaxWidth().background(panel)
-    .padding(horizontal=16.dp,vertical=8.dp),
-    verticalAlignment=Alignment.CenterVertically){
-    Text("Izin foto terbatas aktif.",color=redup,fontSize=12.sp,
-     lineHeight=18.sp,modifier=Modifier.weight(1f))
-    val sumberTambah=remember{MutableInteractionSource()}
-    Box(Modifier.heightIn(min=44.dp)
-     .clip(RoundedCornerShape(999.dp)).background(soft)
-     .border(1.dp,garis,RoundedCornerShape(999.dp))
-     .tekanSkala(sumberTambah)
-     .clickable(sumberTambah,indication=null){
-      pernahMinta=true;mintaIzin.launch(izinGaleriDiminta())}
-     .padding(horizontal=14.dp)
-     .semantics{contentDescription="Tambah foto yang diizinkan"},
-     contentAlignment=Alignment.Center){
-     Text("Tambah foto yang diizinkan",color=teks,fontSize=12.sp,
-      lineHeight=18.sp,fontWeight=FontWeight.Bold)}}}
-  // Dock bawah 76dp v5.12: folder aktif + lencana + Selesai
-  Row(Modifier.fillMaxWidth().heightIn(min=76.dp).background(panel)
-   .navigationBarsPadding()
-   .padding(horizontal=16.dp).padding(top=12.dp,bottom=16.dp),
+       if(aktif)IkonGF(JenisIkonGF.CENTANG,aksen,20.dp)}
+      Spacer(Modifier.height(6.dp))}}}}}
+  if(pesanMentok&&dipilih.size>=maksPilih){
+   val pesan="Sudah mentok $maksPilih foto. "+
+    "Lepas satu pilihan dulu untuk memilih foto lain."
+   Row(Modifier.fillMaxWidth().background(panelKaca)
+    .then(latarSemantik)
+    .padding(horizontal=16.dp,vertical=8.dp)
+    .semantics{liveRegion=LiveRegionMode.Polite
+     contentDescription=pesan}){
+    Text(pesan,color=bahaya,fontSize=13.sp,lineHeight=19.5.sp,
+     fontWeight=FontWeight.Bold)}}
+  // Bawah hanya tray foto terpilih + Selesai pada pil kaca
+  // Aurora melayang. Folder hanya di toolbar atas.
+  Row(Modifier.fillMaxWidth()
+   .padding(horizontal=12.dp)
+   .padding(bottom=WindowInsets.navigationBars
+    .asPaddingValues().calculateBottomPadding()+8.dp,top=6.dp)
+   .shadow(10.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+   .permukaanRata(SkyGlass.RadiusKartu,panelKaca,garis)
+   .then(latarSemantik)
+   .padding(horizontal=10.dp,vertical=10.dp),
+   horizontalArrangement=Arrangement.spacedBy(10.dp),
    verticalAlignment=Alignment.CenterVertically){
-   Row(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
-    .background(soft).border(1.dp,garis,RoundedCornerShape(13.dp))
-    .combinedClickable(onClick={panelUrutan=false;panelFolder=!panelFolder},
-     onLongClick={panelFolder=false;panelUrutan=true})
-    .padding(horizontal=8.dp,vertical=7.dp)
-    .semantics{contentDescription="Folder aktif, ketuk untuk ganti folder"},
-    verticalAlignment=Alignment.CenterVertically){
-    ThumbGaleri(albumAktif?.sampul?.let{FotoGaleri(it,albumAktif?.sampulDiubah?:0L)},gelap,
-     Modifier.size(38.dp).clip(RoundedCornerShape(9.dp)))
-    Column(Modifier.weight(1f).padding(start=9.dp)){
-     Text(albumAktif?.nama?:"Terbaru",color=teks,fontSize=15.sp,
-      lineHeight=22.5.sp,
-      fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
-     Text("${albumAktif?.jumlah?:foto.size} foto",color=redup,
-      fontSize=12.sp,lineHeight=18.sp,
-      style=TextStyle(fontFeatureSettings="tnum",
-       fontFamily=FontPlusJakartaSans))}
-    // Chevron atas dock v5.12
-    Box(Modifier.size(20.dp).rotate(-90f),contentAlignment=Alignment.Center){
-     IkonChevron(aksen,20.dp)}}
-   if(dipilih.isNotEmpty()){
-    Spacer(Modifier.width(10.dp))
-    Box(Modifier.size(34.dp).clip(RoundedCornerShape(999.dp))
-     .background(aksen),contentAlignment=Alignment.Center){
-     Text("${dipilih.size}",color=diAksen,fontSize=13.sp,
-      fontWeight=FontWeight.Bold)}}
-   Spacer(Modifier.width(10.dp))
+   Box(Modifier.weight(1f).heightIn(min=52.dp)
+    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+    .background(SkyGlass.permukaanSel(gelap))
+    .border(1.dp,garis,RoundedCornerShape(SkyGlass.RadiusKartu))
+    .padding(horizontal=8.dp,vertical=4.dp),
+    contentAlignment=Alignment.CenterStart){
+    if(dipilih.isEmpty())
+     Text("Belum ada foto terpilih",color=redup,fontSize=13.sp,
+      lineHeight=19.5.sp,fontWeight=FontWeight.Bold,maxLines=1,
+      overflow=TextOverflow.Ellipsis)
+    else{
+     // Tray otomatis menggulir foto terakhir terlihat saat
+     // pilihan bertambah, dan ke terakhir baru saat yang
+     // terakhir dilepas. Tray berbobot sisa lebar sehingga
+     // tidak pernah menutupi tombol Selesai.
+     val keadaanTray=rememberLazyListState()
+     var pilihanSebelum by remember{
+      mutableStateOf<List<Uri>>(emptyList())}
+     LaunchedEffect(dipilih){
+      val sebelum=pilihanSebelum
+      pilihanSebelum=dipilih
+      val perluGeser=dipilih.isNotEmpty()&&
+       (dipilih.size>sebelum.size||
+        (dipilih.size<sebelum.size&&
+         sebelum.lastOrNull() !in dipilih))
+      if(perluGeser)keadaanTray.animateScrollToItem(
+       dipilih.lastIndex)}
+     LazyRow(Modifier.fillMaxWidth(),state=keadaanTray,
+      horizontalArrangement=Arrangement.spacedBy(6.dp),
+      verticalAlignment=Alignment.CenterVertically){
+      itemsIndexed(dipilih,
+       key={i,uri->"$i-$uri"}){i,uri->
+       Box(Modifier.size(44.dp).clip(RoundedCornerShape(4.dp))
+        // Panel folder/urutan modal: tray tidak bisa ditekan.
+        .clickable(enabled=!panelTerbuka){dipilih=dipilih.filterIndexed{j,_ ->j!=i}}
+        .semantics{role=Role.Button
+         contentDescription="Foto pilihan urutan ${i+1}, "+
+          "ketuk untuk lepas pilihan"}){
+        ThumbGaleri(FotoGaleri(uri,
+         foto.firstOrNull{it.uri==uri}?.diubah?:0L),gelap,
+         Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp))
+          .border(2.dp,aksen,RoundedCornerShape(4.dp)))
+        Box(Modifier.align(Alignment.TopEnd)
+         .sizeIn(minWidth=18.dp,minHeight=18.dp)
+         .clip(RoundedCornerShape(999.dp)).background(aksen),
+         contentAlignment=Alignment.Center){
+         Text("${i+1}",color=diAksen,fontSize=10.sp,
+          fontWeight=FontWeight.ExtraBold)}}}}}}
    val aktif=dipilih.isNotEmpty()
-   Box(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(999.dp))
+   Box(Modifier.heightIn(min=52.dp)
+    .alpha(if(aktif)1f else 0.72f)
+    .shadow(if(aktif)8.dp else 0.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
     .background(if(aktif)Brush.horizontalGradient(
       listOf(aksen,if(gelap)aksen else SkyGlass.BiruLangit))
      else Brush.horizontalGradient(listOf(soft,soft)))
     .then(if(aktif)Modifier else Modifier.border(1.dp,garis,
-      RoundedCornerShape(999.dp)))
-    .clickable{
-     if(dipilih.isEmpty())
-      Toast.makeText(ctx,"Pilih foto dulu",Toast.LENGTH_SHORT).show()
-     else onSelesai(dipilih)}
-    .padding(horizontal=22.dp,vertical=11.dp)
-    .semantics{contentDescription="Selesai memilih foto"},
+      RoundedCornerShape(SkyGlass.RadiusKartu)))
+    .semantics(mergeDescendants=true){role=Role.Button
+     if(!aktif)disabled()
+     contentDescription=if(aktif)
+      "Selesai memilih ${dipilih.size} foto"
+      else "Selesai, belum ada foto terpilih"}
+    .clickable(enabled=aktif&&!panelTerbuka){onSelesai(dipilih)}
+    .padding(horizontal=22.dp,vertical=11.dp),
     contentAlignment=Alignment.Center){
-    Text(if(aktif)"Selesai (${dipilih.size})" else "Selesai",
-     color=if(aktif)(if(gelap)Color(0xFF10240A) else Color.White) else redup,
-     fontSize=14.sp,fontWeight=FontWeight.Bold)}}}
+     Text(if(aktif)"Selesai · ${dipilih.size}" else "Selesai",
+     color=if(aktif)diAksen else redup,
+     fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,
+     overflow=TextOverflow.Ellipsis)}}}
+ }
 }
 
 @Composable private fun KeadaanGaleri(gelap:Boolean,teks:Color,redup:Color,
@@ -484,7 +779,7 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
    Text(sub,color=redup,fontSize=13.sp,lineHeight=19.5.sp,
     textAlign=TextAlign.Center)}
   if(aksi!=null){Spacer(Modifier.height(16.dp))
-   Box(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(999.dp))
+   Box(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(4.dp))
     .background(soft).clickable{onAksi()}
     .padding(horizontal=22.dp,vertical=11.dp)
     .semantics{contentDescription=aksi},contentAlignment=Alignment.Center){
@@ -492,15 +787,12 @@ private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
 }
 
 
-// Panel bawah galeri v5.12: meluncur naik 520ms, turun 420ms kurva sama.
-@Composable private fun PanelGaleri(terbuka:Boolean,modifier:Modifier,
+// Panel bawah galeri: pegas teredam kritis sasaran 360ms naik
+// dan turun dengan satu progres alpha dan translasi.
+@Composable private fun BoxScope.PanelGaleri(terbuka:Boolean,modifier:Modifier,
  isi:@Composable ()->Unit){
- val densitas=LocalDensity.current
- AnimatedVisibility(terbuka,modifier,
-  enter=slideInVertically(tween(durasiGerak(520),
-    easing=SkyGlass.Kurva)){with(densitas){80.dp.roundToPx()}}+
-   fadeIn(tween(durasiGerak(520),easing=SkyGlass.Kurva)),
-  exit=slideOutVertically(tween(durasiGerak(420),
-    easing=SkyGlass.Kurva)){with(densitas){80.dp.roundToPx()}}+
-   fadeOut(tween(durasiGerak(420),easing=SkyGlass.Kurva))){isi()}
+ // Alpha dan translasi graphicsLayer saja tanpa animasi ukuran.
+ // Bayangan panel diturunkan supaya gerak tidak berat.
+ LapisanGeser(terbuka,modifier,geserY=460.dp,
+  durasiMasuk=360,durasiKeluar=360){isi()}
 }

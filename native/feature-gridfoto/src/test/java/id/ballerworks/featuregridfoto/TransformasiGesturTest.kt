@@ -1,0 +1,131 @@
+package id.ballerworks.featuregridfoto
+import androidx.compose.ui.geometry.Offset
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.*
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+class TransformasiGesturTest{
+ private fun dekat(a:Float,b:Float){
+  assertTrue(abs(a-b)<0.001f,"$a != $b")}
+
+ @Test fun dataLamaEmpatBidangTetapTerbaca(){
+  val sels=parseSelsTersimpan("2,0.1,-0.2,0;1.5,0,0,1")
+  assertEquals(12,sels.size)
+  dekat(2f,sels[0].scale);dekat(0.1f,sels[0].off.x)
+  dekat(-0.2f,sels[0].off.y);assertFalse(sels[0].penuh)
+  dekat(0f,sels[0].rotasi)
+  assertFalse(sels[0].balikH);assertFalse(sels[0].balikV)
+  assertTrue(sels[1].penuh)
+  // Sel tanpa data jatuh ke bawaan.
+  dekat(1f,sels[2].scale);assertTrue(sels[2].penuh)}
+
+ @Test fun dataRusakNonFiniteJatuhKeBawaanPerBidang(){
+  val sels=parseSelsTersimpan(
+   "NaN,Infinity,-Infinity,1,NaN,1,0;"+
+   "Infinity,0.25,0.25,0,-Infinity,0,1;rusak")
+  dekat(1f,sels[0].scale);dekat(0f,sels[0].off.x)
+  dekat(0f,sels[0].off.y);dekat(0f,sels[0].rotasi)
+  assertTrue(sels[0].balikH);assertFalse(sels[0].balikV)
+  dekat(1f,sels[1].scale);dekat(0.25f,sels[1].off.x)
+  dekat(0f,sels[1].rotasi);assertTrue(sels[1].balikV)
+  dekat(1f,sels[2].scale);assertTrue(sels[2].penuh)}
+
+ @Test fun nilaiFiniteDiLuarRentangDijepitDanRotasiDinormalkan(){
+  val sels=parseSelsTersimpan(
+   "999,5,-5,1,450,1,1;0.0001,0,0,1,-90,0,0")
+  dekat(16f,sels[0].scale);dekat(1f,sels[0].off.x)
+  dekat(-1f,sels[0].off.y);dekat(90f,sels[0].rotasi)
+  dekat(0.01f,sels[1].scale);dekat(270f,sels[1].rotasi)}
+
+ @Test fun serialisasiTidakPernahMenulisNonFinite(){
+  val rusak=Sel(Float.NaN,Offset(Float.POSITIVE_INFINITY,0f),
+   true,Float.NEGATIVE_INFINITY,true,false)
+  val teks=serialisasiSels(listOf(rusak))
+  assertFalse(teks.contains("NaN"));assertFalse(teks.contains("Infinity"))
+  val balik=parseSelsTersimpan(teks)[0]
+  dekat(1f,balik.scale);dekat(0f,balik.off.x);dekat(0f,balik.rotasi)
+  assertTrue(balik.balikH)}
+
+ @Test fun snapRotasiNonFiniteAman(){
+  dekat(0f,snapRotasi(Float.NaN))
+  dekat(0f,snapRotasi(Float.POSITIVE_INFINITY))}
+
+ @Test fun usapDuaJariDominanMenjadiBalik(){
+  assertEquals(BalikDuaJari.HORIZONTAL,
+   klasifikasiBalikDuaJari(Offset(120f,30f),1f,0f,false))
+  assertEquals(BalikDuaJari.HORIZONTAL,
+   klasifikasiBalikDuaJari(Offset(-120f,-30f),1.05f,5f,false))
+  assertEquals(BalikDuaJari.VERTIKAL,
+   klasifikasiBalikDuaJari(Offset(30f,-120f),0.95f,-5f,false))}
+
+ @Test fun cubitPutarUsapDiagonalTidakMenjadiBalik(){
+  // Cubit nyata membatalkan balik walau usap besar.
+  assertNull(klasifikasiBalikDuaJari(Offset(160f,0f),1.4f,0f,false))
+  assertNull(klasifikasiBalikDuaJari(Offset(160f,0f),0.7f,0f,false))
+  // Rotasi nyata membatalkan balik.
+  assertNull(klasifikasiBalikDuaJari(Offset(160f,0f),1f,30f,false))
+  // Usap diagonal tanpa arah dominan bukan balik.
+  assertNull(klasifikasiBalikDuaJari(Offset(120f,100f),1f,0f,false))
+  // Usap terlalu pendek bukan balik.
+  assertNull(klasifikasiBalikDuaJari(Offset(60f,0f),1f,0f,false))
+  // Satu gestur hanya boleh membalik sekali.
+  assertNull(klasifikasiBalikDuaJari(Offset(160f,0f),1f,0f,true))
+  // Nilai rusak tidak pernah menjadi balik.
+  assertNull(klasifikasiBalikDuaJari(
+   Offset(Float.NaN,0f),1f,0f,false))}
+
+ @Test fun ketukDuaJariResetHanyaTanpaGerak(){
+  assertTrue(ketukDuaJariLayakReset(180,4f,1f,0f))
+  assertFalse(ketukDuaJariLayakReset(400,4f,1f,0f))
+  assertFalse(ketukDuaJariLayakReset(180,60f,1f,0f))
+  assertFalse(ketukDuaJariLayakReset(180,4f,1.3f,0f))
+  assertFalse(ketukDuaJariLayakReset(180,4f,1f,20f))
+  assertFalse(ketukDuaJariLayakReset(180,Float.NaN,1f,0f))}
+
+ /**
+  * Golden pemetaan titik transformasi yang sama untuk editor dan
+  * ekspor: titik relatif pusat diskala bertanda balik lalu dirotasi
+  * lalu digeser pecahan papan. Nilai harapan dihitung manual.
+  */
+ private fun petakan(par:ParameterTransformasi,
+  titik:Offset):Offset{
+  val x=titik.x*par.skalaX;val y=titik.y*par.skalaY
+  val rad=Math.toRadians(par.rotasi.toDouble())
+  return Offset(
+   (x*cos(rad)-y*sin(rad)).toFloat()+par.geserX,
+   (x*sin(rad)+y*cos(rad)).toFloat()+par.geserY)}
+
+ @Test fun goldenRotasiBalikEditorDanEksporSelaras(){
+  val transform=Sel(scale=2f,off=Offset(0.1f,-0.05f),penuh=true,
+   rotasi=90f,balikH=true,balikV=false)
+  // Editor skala dasar 1: titik (1,0) -> skala (-2,0) -> rotasi 90
+  // -> (0,-2) lalu geser (0.1,-0.05).
+  val editor=petakan(parameterTransformasi(transform,1f),
+   Offset(1f,0f))
+  dekat(0.1f,editor.x);dekat(-2.05f,editor.y)
+  // Ekspor skala dasar 3 hanya mengalikan skala bertanda dan
+  // rotasi serta geser pecahan papan identik.
+  val parEkspor=parameterTransformasi(transform,3f)
+  dekat(-6f,parEkspor.skalaX);dekat(6f,parEkspor.skalaY)
+  dekat(90f,parEkspor.rotasi);dekat(0.1f,parEkspor.geserX)
+  dekat(-0.05f,parEkspor.geserY)
+  val ekspor=petakan(parEkspor,Offset(1f,0f))
+  dekat(0.1f,ekspor.x);dekat(-6.05f,ekspor.y)}
+
+ @Test fun goldenBalikVertikalDanRotasiBebas(){
+  val transform=Sel(scale=1f,off=Offset.Zero,penuh=false,
+   rotasi=180f,balikH=false,balikV=true)
+  // Titik (1,1): balik V -> (1,-1), rotasi 180 -> (-1,1).
+  val hasil=petakan(parameterTransformasi(transform,1f),
+   Offset(1f,1f))
+  dekat(-1f,hasil.x);dekat(1f,hasil.y)
+  // Transformasi rusak tidak menghasilkan parameter non-finite.
+  val rusak=parameterTransformasi(
+   Sel(Float.NaN,Offset(Float.NaN,Float.NaN),true,
+    Float.POSITIVE_INFINITY),Float.NaN)
+  assertTrue(rusak.skalaX.isFinite()&&rusak.skalaY.isFinite()&&
+   rusak.rotasi.isFinite()&&rusak.geserX.isFinite()&&
+   rusak.geserY.isFinite())}
+}

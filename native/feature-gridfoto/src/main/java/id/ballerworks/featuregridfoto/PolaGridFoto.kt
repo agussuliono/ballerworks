@@ -1,4 +1,6 @@
 package id.ballerworks.featuregridfoto
+import kotlin.math.abs
+import kotlin.math.ln
 
 /**
  * Pola Grid Foto persis v5.12 (LAYOUTS + computeCells gridfoto.js):
@@ -52,11 +54,50 @@ fun polaBawaan(jumlah:Int):Pola=polaDariKunci(when(jumlah){
 fun slotPola(pola:Pola,kolomKustom:Int,barisKustom:Int):Int =
  if(pola.kunci=="custom")kolomKustom*barisKustom else pola.slot
 
-/** Penjaga slot Kustom v5.12: grid diperbesar sampai semua foto muat. */
+/**
+ * Penjaga slot Kustom: grid diperbesar sampai semua foto muat dan
+ * menyusut mengikuti jumlah nyata sesudah foto dihapus, supaya
+ * setup lama tidak menciptakan slot kosong. Penyusutan memilih
+ * kolom/baris tidak melebihi bentuk awal dengan slot kosong paling
+ * sedikit; seri diputuskan sumbu terkecil paling besar (grid tidak
+ * runtuh jadi satu strip), lalu rasio bentuk paling dekat bentuk
+ * awal dan orientasi awal (kolom>=baris tetap kolom>=baris). Bentuk
+ * yang sudah pas jumlah foto tidak berubah. Jumlah 0 menjadi 1x1.
+ */
 fun jagaSlotKustom(jumlah:Int,kolom:Int,baris:Int):Pair<Int,Int>{
+ if(jumlah<=0)return 1 to 1
  var k=kolom.coerceIn(1,5);var b=baris.coerceIn(1,5)
  while(k*b<jumlah){ if(k<=b&&k<5)k++ else if(b<5)b++ else break }
- return k to b
+ if(k*b==jumlah)return k to b
+ val rasioAwal=ln(k.toDouble()/b)
+ var terbaik=k to b
+ var kosongTerbaik=k*b-jumlah
+ var bedaRasioTerbaik=0.0
+ for(kk in 1..k)for(bb in 1..b){
+  val kosong=kk*bb-jumlah
+  if(kosong<0)continue
+  val bedaRasio=abs(ln(kk.toDouble()/bb)-rasioAwal)
+  val sumbuKecil=minOf(kk,bb)
+  val sumbuKecilTerbaik=minOf(terbaik.first,terbaik.second)
+  // Satu slot kosong diterima demi bentuk proporsional; strip
+  // satu baris tidak menang hanya karena kosongnya nol.
+  fun kelasKosong(v:Int)=if(v<=1)0 else v
+  val kelas=kelasKosong(kosong)
+  val kelasTerbaik=kelasKosong(kosongTerbaik)
+  val lebihBaik=kelas<kelasTerbaik||
+   (kelas==kelasTerbaik&&sumbuKecil>sumbuKecilTerbaik)||
+   (kelas==kelasTerbaik&&sumbuKecil==sumbuKecilTerbaik&&
+    kosong<kosongTerbaik)||
+   (kelas==kelasTerbaik&&sumbuKecil==sumbuKecilTerbaik&&
+    kosong==kosongTerbaik&&bedaRasio<bedaRasioTerbaik-1e-9)||
+   (kelas==kelasTerbaik&&sumbuKecil==sumbuKecilTerbaik&&
+    kosong==kosongTerbaik&&
+    abs(bedaRasio-bedaRasioTerbaik)<=1e-9&&
+    ((k>=b&&kk>=bb&&terbaik.first<terbaik.second)||
+     (k<b&&kk<bb&&terbaik.first>=terbaik.second)))
+  if(lebihBaik){terbaik=kk to bb;kosongTerbaik=kosong
+   bedaRasioTerbaik=bedaRasio}}
+ return terbaik
 }
 
 /** Geometri sel computeCells v5.12, dinormalisasi 0..1. */

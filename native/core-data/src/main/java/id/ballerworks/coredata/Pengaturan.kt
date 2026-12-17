@@ -1,5 +1,6 @@
 package id.ballerworks.coredata
 import android.content.Context
+import java.util.concurrent.Executors
 
 /**
  * Pengaturan permanen BallerWorks: disimpan di SharedPreferences
@@ -12,6 +13,7 @@ data class Pengaturan(
  val tema:String="sistem",            // gelap|terang|sistem
  val tanggalOtomatis:Boolean=true,
  val getar:Boolean=true,
+ val autoUpdate:Boolean=true,
  val tolBawah:Int=-10,
  val tolAtas:Int=60,
  // Setup Grid Foto (autosave v5.12 tanpa data foto)
@@ -24,10 +26,18 @@ data class Pengaturan(
  val gfTepiOn:Boolean=false, val gfTepiWarna:String="#0B1220",
  val gfTepiTebal:Int=15, val gfTimbul:Boolean=false,
  val gfBayanganOn:Boolean=true, val gfBayanganWarna:String="#0B1220",
- val gfBayanganSet:Boolean=false,
+ val gfBayanganSet:Boolean=false,val gfBayanganLembut:Int=10,
  val gfLatarOn:Boolean=false, val gfLatarWarna:String="#0B1220",
  /** Pola favorit per jumlah foto (gfPolaFav v5.12): "8=ref8;6=grid6". */
- val gfPolaFav:String=""
+ val gfPolaFav:String="",
+ val gfPetunjukSembunyi:Boolean=false,
+ val gfTeksFont:String="jakarta",
+ /** Posisi pusat teks pecahan papan 0..1 (persisten v0.18). */
+ val gfTeksX:Float=0.5f,val gfTeksY:Float=0.80f,
+ /** Jumlah foto yang pola favoritnya Kustom, mis. "6;8".
+  * Terpisah dari gfPolaFav karena Kustom bukan pola slot tetap;
+  * memilih pola lain untuk jumlah itu menghapus entri ini. */
+ val gfPolaKustomFav:String=""
 ){
  fun polaFavorit(jumlah:Int):String? =
   gfPolaFav.split(';').firstNotNullOfOrNull{ entri ->
@@ -43,39 +53,124 @@ data class Pengaturan(
   return copy(gfPolaFav=peta.entries.sortedBy{it.key}
    .joinToString(";"){"${it.key}=${it.value}"})
  }
+ fun polaKustomFavorit(jumlah:Int):Boolean=
+  gfPolaKustomFav.split(';').any{it.toIntOrNull()==jumlah}
+ fun denganPolaKustomFavorit(jumlah:Int,aktif:Boolean):Pengaturan{
+  if(jumlah !in 1..10)return this
+  val daftar=gfPolaKustomFav.split(';')
+   .mapNotNull{it.toIntOrNull()}.filter{it in 1..10}
+   .toMutableSet()
+  if(aktif)daftar.add(jumlah) else daftar.remove(jumlah)
+  return copy(gfPolaKustomFav=daftar.sorted()
+   .joinToString(";"))}
  private fun warnaSah(hex:String,bawaan:String):String=
   if(hex.matches(Regex("#[0-9a-fA-F]{6}")))hex else bawaan
  /** Nilai dijepit ke rentang v5.12 agar data rusak tidak merusak layar. */
- fun ternormalisasi():Pengaturan=copy(
+ fun ternormalisasi():Pengaturan{
+  val gaya=if(gfTeksGaya in setOf("polos","tepi","shadow","kustom"))
+   gfTeksGaya else "shadow"
+  // Saklar lengket dikanonikkan mengikuti gaya tersimpan supaya
+  // data lama tidak tiba-tiba mendapat efek yang dulu diabaikan
+  // render: polos tanpa tepi/bayangan/latar, tepi tanpa
+  // bayangan/latar, shadow tanpa tepi/latar. Kustom lama hanya
+  // mempertahankan bayangan bila pernah diatur eksplisit
+  // (gfBayanganSet); bayangan bawaan yang dulu diabaikan pada
+  // kustom tidak mendadak muncul. gfTeksFont dan gfTepiWarna
+  // dipertahankan apa adanya (font terkunci Plus Jakarta Sans
+  // dan warna tepi otomatis kontras) agar data lama aman.
+  val tepiOn=gfTepiOn&&(gaya=="tepi"||gaya=="kustom")
+  val bayanganOn=gfBayanganOn&&
+   (gaya=="shadow"||(gaya=="kustom"&&gfBayanganSet))
+  val latarOn=gfLatarOn&&gaya=="kustom"
+  fun pecahan(v:Float,bawaan:Float)=
+   if(v.isNaN()||v.isInfinite())bawaan else v.coerceIn(0f,1f)
+  return copy(
   tema=if(tema in setOf("gelap","terang","sistem"))tema else "sistem",
-  tolBawah=tolBawah.coerceIn(-999,999), tolAtas=tolAtas.coerceIn(-999,999),
-  gfGap=gfGap.coerceIn(0,60), gfPad=gfPad.coerceIn(0,80),
+  // Toleransi lama yang terbalik ditukar sekali saat normalisasi
+  // supaya yang tersimpan dan tampil selalu bawah tidak melebihi atas.
+  tolBawah=minOf(tolBawah,tolAtas).coerceIn(-999,999),
+  tolAtas=maxOf(tolBawah,tolAtas).coerceIn(-999,999),
+  // Papan penuh rapi (bukti HP Mas 2026-12-11): jarak
+  // dan margin lama yang besar dijepit maksimal 16px
+  // kanvas 2400 supaya tidak ada bidang kosong mencolok.
+  gfGap=gfGap.coerceIn(0,16), gfPad=gfPad.coerceIn(0,16),
   gfRadius=gfRadius.coerceIn(0,60),
   gfKolomKustom=gfKolomKustom.coerceIn(1,5),
   gfBarisKustom=gfBarisKustom.coerceIn(1,5),
   gfTeks=gfTeks.take(40),
   gfTeksUkuran=if(gfTeksUkuran.isNaN()||gfTeksUkuran.isInfinite())11f
-   else gfTeksUkuran.coerceIn(4f,22f),
-  gfTeksGaya=if(gfTeksGaya in setOf("polos","tepi","shadow","kustom"))gfTeksGaya else "shadow",
-  gfTepiTebal=gfTepiTebal.coerceIn(6,30),
+   else gfTeksUkuran.coerceIn(4f,32f),
+  gfTeksGaya=gaya,gfTepiOn=tepiOn,
+  gfBayanganOn=bayanganOn,gfLatarOn=latarOn,
+  gfTeksX=pecahan(gfTeksX,0.5f),gfTeksY=pecahan(gfTeksY,0.80f),
+  gfPolaKustomFav=gfPolaKustomFav.split(';')
+   .mapNotNull{it.toIntOrNull()}.filter{it in 1..10}
+   .distinct().sorted().joinToString(";"),
+  gfTepiTebal=gfTepiTebal.coerceIn(6,30),gfBayanganLembut=gfBayanganLembut.coerceIn(0,30),
   gfBg=warnaSah(gfBg,"#000000"),gfTeksWarna=warnaSah(gfTeksWarna,"#ffffff"),
   gfTepiWarna=warnaSah(gfTepiWarna,"#0B1220"),
   gfBayanganWarna=warnaSah(gfBayanganWarna,"#0B1220"),
   gfLatarWarna=warnaSah(gfLatarWarna,"#0B1220"),
+  gfTeksFont=if(gfTeksFont in setOf("jakarta","serif","mono"))gfTeksFont else "jakarta",
   gfPolaFav=gfPolaFav.split(';').mapNotNull{entri->
    val q=entri.split('=',limit=2);val n=q.getOrNull(0)?.toIntOrNull()
    if(n!=null&&n in 1..10&&q.size==2&&q[1].isNotBlank()&&q[1]!="custom")
     "$n=${q[1]}" else null}.distinct().take(10).joinToString(";"))
+ }
 }
+
+/** Ulangi tulis sampai sukses, paling banyak [maksPercobaan] kali. */
+internal fun tulisDenganRetry(maksPercobaan:Int,
+ tulis:()->Boolean):Boolean{
+ var sisa=maksPercobaan.coerceAtLeast(1)
+ while(true){
+  val sukses=try{tulis()}catch(e:Exception){false}
+  if(sukses)return true
+  if(--sisa<=0)return false}}
+
+/**
+ * Sumber autosave untuk banner kegagalan. Keberhasilan satu
+ * sumber tidak boleh menghapus peringatan sumber lain yang
+ * masih gagal (bug v0.21: satu boolean bersama membuat sukses
+ * pengaturan menghapus peringatan draft Laporan).
+ */
+enum class SumberAutosave{PENGATURAN,DRAFT}
+
+/** Himpunan sumber yang sedang gagal sesudah hasil [sumber]. */
+fun perbaruiGagalAutosave(gagal:Set<SumberAutosave>,
+ sumber:SumberAutosave,sukses:Boolean):Set<SumberAutosave>{
+ return if(sukses)gagal-sumber else gagal+sumber}
 
 object PenyimpananPengaturan{
  private const val BERKAS="ballerworks"
+ // Semua tulis pengaturan lewat satu executor berutas tunggal
+ // dengan nomor urutan yang diberikan atomik saat antre. Urutan
+ // commit di berkas karena itu sama dengan urutan perubahan yang
+ // diterima, dan commit tidak pernah berjalan di utas utama.
+ // Snapshot lama yang belum sempat ditulis dilewati bila snapshot
+ // lebih baru sudah antre (tiap tulis adalah snapshot penuh),
+ // kecuali tulis flush yang selalu dijalankan.
+ private val kunciAntrean=Any()
+ @Volatile private var urutanBerikut=0L
+ @Volatile private var urutanTertulis=0L
+ // Snapshot terakhir yang diterima antrean dalam proses ini.
+ // muat membaca ini lebih dulu sehingga tidak perlu memblokir
+ // utas pemanggil menunggu executor dan tidak membaca nilai
+ // disk lama yang lalu menimpa snapshot antre yang lebih baru.
+ @Volatile private var terakhirDiterima:Pengaturan?=null
+ private val pelaksana=Executors.newSingleThreadExecutor{runnable->
+  Thread(runnable,"ballerworks-pengaturan").apply{isDaemon=true}}
  /**
   * Muat per-kunci (P1-8): satu kunci bertipe salah/rusak hanya kunci
   * itu yang kembali bawaan; kunci lain tidak ikut hilang dan tidak
   * tertimpa default saat simpan berikutnya.
   */
  fun muat(ctx:Context):Pengaturan{
+  // Snapshot antre terakhir adalah nilai otoritatif dalam proses
+  // ini walau commit-nya belum selesai; membacanya tidak
+  // memblokir utas utama (bug v0.21 flush/tunggu sampai 3 detik
+  // di ON_PAUSE dan muat ulang). Proses baru membaca disk.
+  terakhirDiterima?.let{return it}
   val p=ctx.getSharedPreferences(BERKAS,Context.MODE_PRIVATE)
   val b=Pengaturan()
   fun teks(k:String,d:String)=try{p.getString(k,d)?:d}catch(e:Exception){d}
@@ -86,6 +181,7 @@ object PenyimpananPengaturan{
    tema=teks("tema",b.tema),
    tanggalOtomatis=bool("tanggalOtomatis",b.tanggalOtomatis),
    getar=bool("getar",b.getar),
+   autoUpdate=bool("autoUpdate",b.autoUpdate),
    tolBawah=angka("tolBawah",b.tolBawah),tolAtas=angka("tolAtas",b.tolAtas),
    gfGap=angka("gfGap",b.gfGap),gfPad=angka("gfPad",b.gfPad),
    gfRadius=angka("gfRadius",b.gfRadius),gfBg=teks("gfBg",b.gfBg),
@@ -102,18 +198,96 @@ object PenyimpananPengaturan{
    gfTimbul=bool("gfTimbul",b.gfTimbul),
    gfBayanganOn=bool("gfBayanganOn",b.gfBayanganOn),
    gfBayanganWarna=teks("gfBayanganWarna",b.gfBayanganWarna),
-   gfBayanganSet=bool("gfBayanganSet",b.gfBayanganSet),
+   gfBayanganSet=bool("gfBayanganSet",b.gfBayanganSet),gfBayanganLembut=angka("gfBayanganLembut",b.gfBayanganLembut),
    gfLatarOn=bool("gfLatarOn",b.gfLatarOn),
    gfLatarWarna=teks("gfLatarWarna",b.gfLatarWarna),
-   gfPolaFav=teks("gfPolaFav","")
+   gfPolaFav=teks("gfPolaFav",""),
+   gfPetunjukSembunyi=bool("gfPetunjukSembunyi",b.gfPetunjukSembunyi),
+   gfTeksFont=teks("gfTeksFont",b.gfTeksFont),
+   gfTeksX=desimal("gfTeksX",b.gfTeksX),
+   gfTeksY=desimal("gfTeksY",b.gfTeksY),
+   gfPolaKustomFav=teks("gfPolaKustomFav","")
   ).ternormalisasi()
  }
- fun simpan(ctx:Context,p:Pengaturan){
+ /**
+  * Antrekan snapshot untuk ditulis executor tunggal. Tidak
+  * memblokir pemanggil dan commit tidak berjalan di utas utama.
+  * Snapshot yang lebih lama dari antrean terbaru dilewati saat
+  * gilirannya tiba karena snapshot penuh yang lebih baru sudah
+  * menggantikannya, kecuali [wajib] untuk flush.
+  */
+ private fun antre(ctx:Context,p:Pengaturan,
+  wajib:Boolean,
+  onHasil:((Boolean)->Unit)?=null){
+  val konteksAplikasi=ctx.applicationContext
   val n=p.ternormalisasi()
+  synchronized(kunciAntrean){
+   val urutan=++urutanBerikut
+   terakhirDiterima=n
+   pelaksana.execute{
+    var hasil=false
+    try{
+     if(wajib||urutan>=urutanBerikut){
+      // Commit gagal diulang paling banyak dua kali di executor
+      // yang sama supaya urutan snapshot tidak pernah berubah.
+      // urutanTertulis hanya naik bila commit benar-benar sukses;
+      // kegagalan tetap terlihat oleh flush dan tunggu antrean.
+      hasil=tulisDenganRetry(3){tulis(konteksAplikasi,n)}
+      if(hasil&&urutan>urutanTertulis)urutanTertulis=urutan}
+     else hasil=true // dilewati: snapshot lebih baru antre
+    }catch(e:Exception){
+     // Gagal tulis autosave tidak boleh mematikan aplikasi atau
+     // executor; snapshot berikutnya tetap antre dan ditulis.
+    }finally{
+     // Hasil tulis dilaporkan ke pemanggil supaya kegagalan
+     // autosave bisa diberitahukan ke pengguna, bukan diam
+     // (temuan audit v0.20). Snapshot yang dilewati karena
+     // snapshot lebih baru antre dihitung sukses: snapshot
+     // baru itu melaporkan hasilnya sendiri sesudah ini.
+     try{onHasil?.invoke(hasil)}catch(e:Exception){}}}}}
+ /**
+  * Simpan asinkron berurutan; aman dipanggil dari utas utama.
+  * [onHasil] dipanggil di utas executor sesudah commit selesai
+  * atau gagal sesudah retry; false berarti autosave gagal dan
+  * pemanggil wajib memberitahukan pengguna.
+  */
+ fun simpan(ctx:Context,p:Pengaturan,
+  onHasil:((Boolean)->Unit)?=null){
+  antre(ctx,p,wajib=false,onHasil=onHasil)}
+ /**
+  * Antrekan snapshot ini sebagai tulis wajib lalu laporkan
+  * hasilnya lewat [onHasil] di utas executor. Tidak pernah
+  * memblokir pemanggil: flush ON_PAUSE/ON_STOP lama menunggu
+  * latch sampai 3 detik di utas utama (bug v0.21). Urutan
+  * commit tetap sama dengan urutan antre karena executor
+  * tunggal, dan snapshot ini juga menjadi terakhirDiterima
+  * sehingga muat ulang dalam proses tidak kembali ke nilai lama.
+  */
+ fun flushAsync(ctx:Context,p:Pengaturan,
+  onHasil:(Boolean)->Unit){
+  antre(ctx,p,wajib=true,onHasil=onHasil)}
+ /**
+  * Laporkan lewat [onHasil] apakah semua tulisan yang sudah
+  * antre sebelum panggilan ini benar-benar tertulis, tanpa
+  * menulis snapshot baru dan tanpa memblokir pemanggil.
+  * [onHasil] berjalan di utas executor, kecuali antrean sudah
+  * tuntas saat dipanggil maka ia berjalan di utas pemanggil.
+  */
+ fun tungguAntreanAsync(onHasil:(Boolean)->Unit){
+  val target=synchronized(kunciAntrean){
+   if(urutanBerikut<=urutanTertulis)0L
+   else{val t=urutanBerikut
+    pelaksana.execute{
+     try{onHasil(urutanTertulis>=t)}catch(e:Exception){}}
+    t}}
+  if(target==0L)onHasil(true)}
+ private fun tulis(ctx:Context,n:Pengaturan):Boolean=
+
   ctx.getSharedPreferences(BERKAS,Context.MODE_PRIVATE).edit()
    .putString("tema",n.tema)
    .putBoolean("tanggalOtomatis",n.tanggalOtomatis)
    .putBoolean("getar",n.getar)
+   .putBoolean("autoUpdate",n.autoUpdate)
    .putInt("tolBawah",n.tolBawah).putInt("tolAtas",n.tolAtas)
    .putInt("gfGap",n.gfGap).putInt("gfPad",n.gfPad)
    .putInt("gfRadius",n.gfRadius).putString("gfBg",n.gfBg)
@@ -129,27 +303,39 @@ object PenyimpananPengaturan{
    .putBoolean("gfTimbul",n.gfTimbul)
    .putBoolean("gfBayanganOn",n.gfBayanganOn)
    .putString("gfBayanganWarna",n.gfBayanganWarna)
-   .putBoolean("gfBayanganSet",n.gfBayanganSet)
+   .putBoolean("gfBayanganSet",n.gfBayanganSet).putInt("gfBayanganLembut",n.gfBayanganLembut)
    .putBoolean("gfLatarOn",n.gfLatarOn)
    .putString("gfLatarWarna",n.gfLatarWarna)
    .putString("gfPolaFav",n.gfPolaFav)
-   .apply()
- }
+   .putBoolean("gfPetunjukSembunyi",n.gfPetunjukSembunyi)
+   .putString("gfTeksFont",n.gfTeksFont)
+   .putFloat("gfTeksX",n.gfTeksX).putFloat("gfTeksY",n.gfTeksY)
+   .putString("gfPolaKustomFav",n.gfPolaKustomFav)
+   .commit()
 }
 
 /**
  * Draft entry Laporan persisten (P1-6, cermin simpanDraft v5.12):
- * nilai kolom, Akhir Pekan, tanggal+manual, mesin, shift. Catatan
- * SENGAJA tidak disimpan (v5.12 tidak memulihkan catatan draft).
+ * nilai kolom, Akhir Pekan, tanggal+manual, mesin, shift, dan
+ * Catatan yang dikembalikan pada v0.13 ikut pola draft yang sama
+ * supaya tidak hilang saat aplikasi ditutup.
  */
 data class DraftLaporan(
  val nilai:String="",            // 10 kolom dipisah |
  val akhirPekan:Boolean=false,
  val tanggalMillis:Long=0L,val tanggalManual:Boolean=false,
- val mesin:String="",val shift:Int=1,val caseSig:String?=null)
+ val mesin:String="",val shift:Int=1,val caseSig:String?=null,
+ val catatan:String="",
+ /** Urutan simpan dalam proses untuk menolak tulisan IO lama. */
+ val urutan:Long=0L)
+
+/** Tulisan draft lama tidak boleh menimpa flush yang lebih baru. */
+fun bolehTulisDraft(urutan:Long,urutanTerakhir:Long):Boolean=
+ urutan<=0L||urutan>=urutanTerakhir
 
 object PenyimpananDraft{
  private const val BERKAS="ballerworks"
+ private var urutanTerakhir=0L
  fun muat(ctx:Context):DraftLaporan?{
   val p=ctx.getSharedPreferences(BERKAS,Context.MODE_PRIVATE)
   if(!p.contains("draftNilai"))return null
@@ -162,9 +348,33 @@ object PenyimpananDraft{
    tanggalManual=bool("draftTanggalManual",false),
    mesin=teks("draftMesin",teks("mesinTerakhir","")),
    shift=(try{p.getInt("draftShift",1)}catch(e:Exception){1}).coerceIn(1,3),
-   caseSig=try{p.getString("draftCaseSig",null)}catch(e:Exception){null})
+   caseSig=try{p.getString("draftCaseSig",null)}catch(e:Exception){null},
+   catatan=teks("draftCatatan",""))
  }
- fun simpan(ctx:Context,d:DraftLaporan){
+ /**
+  * Simpan sinkron dan aman dipanggil dari IO. Tulisan berurutan
+  * lebih lama dari yang sudah tersimpan ditolak sehingga flush
+  * terakhir tidak ditimpa debounce lama yang terlambat selesai.
+  */
+ fun simpan(ctx:Context,d:DraftLaporan):Boolean{
+  synchronized(this){
+   if(!bolehTulisDraft(d.urutan,urutanTerakhir))return true
+   if(d.urutan>urutanTerakhir)urutanTerakhir=d.urutan
+   return simpanTerkunci(ctx,d)}}
+ /**
+  * Flush sinkron untuk ON_STOP. Pemanggil memberi nomor urutan baru
+  * dari penghitung bersama, sehingga debounce lama yang selesai
+  * sesudahnya ditolak oleh bolehTulisDraft.
+  */
+ fun flush(ctx:Context,d:DraftLaporan):Boolean{
+  synchronized(this){
+   if(!bolehTulisDraft(d.urutan,urutanTerakhir))return true
+   if(d.urutan>urutanTerakhir)urutanTerakhir=d.urutan
+   // Commit gagal dicoba sekali lagi sinkron di dalam kunci yang
+   // sama; gerbang urutan tetap menolak debounce lama sesudahnya.
+   return tulisDenganRetry(2){simpanTerkunci(ctx,d)}}}
+ private fun simpanTerkunci(ctx:Context,d:DraftLaporan):Boolean=
+
   ctx.getSharedPreferences(BERKAS,Context.MODE_PRIVATE).edit()
    .putString("draftNilai",d.nilai)
    .putBoolean("draftAkhirPekan",d.akhirPekan)
@@ -174,8 +384,8 @@ object PenyimpananDraft{
    .putString("mesinTerakhir",d.mesin)
    .putInt("draftShift",d.shift)
    .putString("draftCaseSig",d.caseSig)
-   .apply()
- }
+   .putString("draftCatatan",d.catatan)
+   .commit()
  fun mesinTerakhir(ctx:Context):String=
   try{ctx.getSharedPreferences(BERKAS,Context.MODE_PRIVATE)
    .getString("mesinTerakhir","")?:""}catch(e:Exception){""}
