@@ -1,7 +1,7 @@
 name: Native v0.221 Build Test Render
 on:
   push:
-    branches: [feature/premium-preview-native-v0221]
+    branches: [feature/premium-preview-native-v0221, feature/modern-premium-dual-theme-preview]
     paths:
       - .github/workflows/native-v0221.yml
       - .github/workflows/v0221-delta.part00
