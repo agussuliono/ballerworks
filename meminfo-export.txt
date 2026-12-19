@@ -1,0 +1,30 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 50913 Realtime: 50913
+
+** MEMINFO in pid 1982 [id.ballerworks.spike] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap   104177   104116        0        0   107488   113924   108174     1577
+  Dalvik Heap     2064     1896        0        0     9936     7307     3654     3653
+ Dalvik Other     3303     3264        0        0     4012                           
+        Stack     1016     1016        0        0     1020                           
+       Ashmem       14        0        0        0      548                           
+    Other dev        7        0        4        0      308                           
+     .so mmap     3569      260      700        0    38816                           
+    .jar mmap     2223        0        8        0    33976                           
+    .apk mmap      255        0        0        0     1688                           
+    .ttf mmap      118        0        0        0      504                           
+    .dex mmap       12        0        0        0      752                           
+    .oat mmap       37        0        0        0     1720                           
+    .art mmap     6218     5704       32        0    27140                           
+   Other mmap      111        8       40        0     1436                           
+      Unknown    21694    21688        0        0    22280                           
+        TOTAL   144818   137952      784        0   251624   121231   111828     5230
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     7632                          37076
+         Native Heap:   104116                         107488
+                Code:      968                          77528

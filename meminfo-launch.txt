@@ -1,0 +1,30 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 28554 Realtime: 28554
+
+** MEMINFO in pid 1982 [id.ballerworks.spike] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    40426    40364        0        0    43792    47864    41993     1247
+  Dalvik Heap     3145     2972        0        0    11252     7147     3606     3541
+ Dalvik Other     3367     3356        0        0     4036                           
+        Stack      896      896        0        0      900                           
+       Ashmem       14        0        0        0      548                           
+    Other dev        7        0        4        0      308                           
+     .so mmap     2739      248      192        0    36008                           
+    .jar mmap     2232        0       12        0    33656                           
+    .apk mmap      233        0        0        0     1560                           
+    .ttf mmap      118        0        0        0      504                           
+    .dex mmap       12        0        0        0      752                           
+    .oat mmap       37        0        0        0     1720                           
+    .art mmap     6117     5648        0        0    26920                           
+   Other mmap      111        8       40        0     1436                           
+      Unknown    21694    21688        0        0    22280                           
+        TOTAL    81148    75180      248        0   185672    55011    45599     4788
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     8620                          38172
+         Native Heap:    40364                          43792
+                Code:      468                          74216
