@@ -1,0 +1,4 @@
+double-tap 200ms diff=0.635
+double-tap lagi diff-vs-asli=0.033
+single-tap diff=0.033
+double-tap 650ms diff=0.000
