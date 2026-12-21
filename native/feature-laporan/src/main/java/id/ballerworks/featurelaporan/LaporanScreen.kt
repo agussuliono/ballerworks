@@ -688,6 +688,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
  val adaIsi=nilai.values.any{it.isNotBlank()}||catatan.isNotBlank()
  val bisaKirim=hasil.status=="valid"&&mesin.isNotBlank()
  fun mintaKirim(){
+   if(!bisaKirim){aktif=null;sesiDialog++;konfirmasiWA=true;return}
   if(hasil.status=="valid"&&mesin.isNotBlank()){
    aktif=null;sesiDialog++;konfirmasiWA=true}}
  val kurangiGerak=durasiGerak(1)==0
@@ -1841,7 +1842,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
        TombolDock("Kirim ke WA",36.dp,12.5.sp,FontWeight.SemiBold,
-        bisaKirim,Modifier.weight(1f).padding(horizontal=2.dp)){
+        true,Modifier.weight(1f).padding(horizontal=2.dp)){
         mintaKirim()}
        TombolDock("Reset",36.dp,12.5.sp,FontWeight.Bold,
         adaIsi||akhirPekan||tanggalManual,
@@ -2118,11 +2119,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
          type="text/plain";putExtra(Intent.EXTRA_TEXT,isi)
          setPackage("com.whatsapp")}
         val berhasil=try{ctx.startActivity(kirim);true}
-         catch(e:Exception){
+         catch(e:Exception){try{ctx.startActivity(Intent(kirim).setPackage("com.whatsapp.w4b"));true}catch(e3:Exception){
           try{ctx.startActivity(Intent.createChooser(
            Intent(Intent.ACTION_SEND).apply{type="text/plain"
             putExtra(Intent.EXTRA_TEXT,isi)},"Kirim hasil"));true}
-          catch(e2:Exception){false}}
+          catch(e2:Exception){false}}}
         if(berhasil){
          // Jeda anti-dobel hanya mengunci kiriman yang intent-nya
          // benar-benar berhasil dibuka.
