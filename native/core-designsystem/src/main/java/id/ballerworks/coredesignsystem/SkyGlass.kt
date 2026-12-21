@@ -258,7 +258,7 @@ object SkyGlass{
  val OrbNavyGridFoto=Color(0xFF12161C);val OrbKacaGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF232A35),Color(0xFF12161C)));val OrbAktifGridFotoBrush=Brush.horizontalGradient(listOf(Color(0xFF2DD4BF),Color(0xFF22C7E8)))
  val SpektrumGridFoto=listOf(Color(0xFFFF3B30),Color(0xFFFF9500),Color(0xFFFFCC00),Color(0xFF34C759),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF007AFF),Color(0xFF7C3AED),Color(0xFFF472B6),Color(0xFFFF3B30))
  // Gelap G7
- val LatarGelap=Color(0xFF050914);val BgDalamGelap=Color(0xFF050914)
+ val LatarGelap=Color(0xFF050912);val BgDalamGelap=Color(0xFF050912)
  val BgGradCGelap=Color(0xFF1E2A44)
  // v0.18: semua permukaan rounded OPAK. Fill tembus cahaya
  // ter-blend ganda pada persegi dalam hasil dekomposisi
@@ -267,7 +267,7 @@ object SkyGlass{
  // hasil blend token lama di atas latar/kartu, dibekukan opak.
  val PermukaanGelap=Color(0xFF0B1220)
  val Permukaan2Gelap=Color(0xFF111C30)
- val KacaGelap=Color(0xD80B1220);val KacaGelapPekat=Color(0xFF0B1220);val AksenUtamaGelap=Color(0xFF22D3EE);val TeksDiAksenGelap=Color(0xFF050914)
+ val KacaGelap=Color(0x990C1526);val KacaGelapPekat=Color(0xFF0C1628);val AksenUtamaGelap=Color(0xFFE7F0FD);val AksenPerakGelap=Color(0xFFE7F0FD);val AksenPerakGradAkhir=Color(0xFFC6DAF4);val StatusSiapGelap=Color(0xFF84D6C4);val StatusBelumGelap=Color(0xFFDEC79B);val AuroraSafir=Color(0x572258B2);val AuroraTeal=Color(0x3D147A86);val AuroraPeriwinkle=Color(0x2E4A56AE);val TeksDiAksenGelap=Color(0xFF061020)
  val KacaHasilGelap=Color(0xD80B1220)
  // Preview 1 garis kartu v0.21 pilihan Mas: semua kartu dan
  // panel tanpa garis tepi terang. Token tepi di bawah kini
@@ -281,10 +281,10 @@ object SkyGlass{
  // Nama token lama dipertahankan demi kompatibilitas
  // pemanggil feature dan app. Nilai tetap OPAK (alpha 1)
  // supaya persegi dalam blend ganda v0.18 tidak hidup lagi.
- val TepiGelap=Color(0xFF1E2A44)
+ val TepiGelap=Color(0x21BCD8FF)
  val TepiKuatGelap=Color(0xFF475569)
- val SorotGelap=Color(0xFF2B3E63)
- val TeksGelapTema=Color(0xFFF1F5F9);val RedupGelap=Color(0xFF94A3B8)
+ val SorotGelap=Color(0x75D2E8FF)
+ val TeksGelapTema=Color(0xFFF4F8FF);val RedupGelap=Color(0xFF93A8C7)
  val Cyan=Color(0xFF22D3EE);val Teal=Color(0xFF2DD4BF)
  val Lime=Color(0xFFA3E635);val LimeMuda=Color(0xFFD9F99D)
  val OkGelap=Color(0xFF3ECF8E);val PeriksaGelap=Color(0xFFFF8C1A)
@@ -730,7 +730,7 @@ object SkyGlass{
   TepiKacaTerangA,TepiKacaTerangB))
  fun brushTepiKaca(gelap:Boolean)=
   if(gelap)TepiKacaGelapBrush else TepiKacaTerangBrush
- val SorotAtasGelap=Color(0xFF2E5A6E)
+ val SorotAtasGelap=Color(0x42E8F2FF)
  val SorotAtasTerang=Color.White
  // Permukaan premium satu arah cahaya dari atas.
  // Brush permukaan dibuat sekali per tema dan dipakai ulang semua
@@ -921,7 +921,7 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
   Canvas(Modifier.fillMaxSize()){
    val w=size.width;val h=size.height
    drawRect(Brush.verticalGradient(
-    0f to if(gelap)Color(0xFF050914) else Color(0xFFEEF0FC),
+    0f to if(gelap)Color(0xFF050912) else Color(0xFFEEF0FC),
     0.45f to if(gelap)SkyGlass.LatarGelap else SkyGlass.LatarTerang,
     1f to if(gelap)Color(0xFF08101F) else Color(0xFFE2F2F0)))
    // Vignette bawah sangat samar untuk kedalaman tanpa ramai.
@@ -944,10 +944,12 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
       0.55f to warna.copy(alpha=warna.alpha*0.45f),
       1f to Color.Transparent,
       center=pusat,radius=radius))
-   val daftar=listOfNotNull(
-    buat(Offset(w*0.02f,h*0.08f),w*1.05f,
-     if(gelap)Color(0xFF2563EB).copy(alpha=0.16f)
-     else SkyGlass.Ungu.copy(alpha=0.38f)),
+   val daftar=if(gelap)listOfNotNull(
+    buat(Offset(w*0.02f,h*0.08f),w*1.05f,SkyGlass.AuroraSafir),
+    buat(Offset(w*1.02f,h*0.06f),w*0.95f,SkyGlass.AuroraTeal),
+    buat(Offset(w*0.50f,h*1.02f),w*1.12f,SkyGlass.AuroraPeriwinkle))
+   else listOfNotNull(
+    buat(Offset(w*0.02f,h*0.08f),w*1.05f,SkyGlass.Ungu.copy(alpha=0.38f)),
     buat(Offset(if(gelap)w*-0.08f else w*1.04f,
      if(gelap)h*0.42f else h*0.50f),w*0.86f,
      if(gelap)SkyGlass.Cyan.copy(alpha=0.12f)
