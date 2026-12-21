@@ -33,15 +33,16 @@ class KartuSkyGlassV018Test{
   // Token permukaan non-kaca tetap opak.
   val token=listOf(
    SkyGlass.PermukaanGelap,SkyGlass.Permukaan2Gelap,
-   SkyGlass.TepiGelap,SkyGlass.TepiKuatGelap,
+   SkyGlass.TepiKuatGelap,
    SkyGlass.PermukaanTerang,SkyGlass.Permukaan2Terang,
    SkyGlass.TepiTerang,SkyGlass.TepiKartuTerang,
    SkyGlass.PanelGelap,SkyGlass.PanelTerang,
    SkyGlass.PanelIkonBgGelap,SkyGlass.PilAktif,
    SkyGlass.DockGelap,SkyGlass.DockTerang,
    SkyGlass.tepiKartu(true),SkyGlass.tepiKartu(false),
-   SkyGlass.tepi(true),SkyGlass.tepi(false))
-  token.forEach{assertEquals(1f,it.alpha)}}
+   SkyGlass.tepi(false))
+  token.forEach{assertEquals(1f,it.alpha)}
+  assertEquals(0x21/255f,SkyGlass.TepiGelap.alpha,0.001f)}
 
  private fun luminansi(r:Float,g:Float,b:Float):Double{
   fun lin(c:Float):Double{
