@@ -154,8 +154,8 @@ class TemaV022Test{
   assertTrue(angkaGelap[1].blue>angkaGelap[1].green&&
    angkaGelap[1].green>angkaGelap[1].red)
   assertTrue(angkaGelap[2].blue>angkaGelap[2].green&&angkaGelap[2].green>angkaGelap[2].red)
-  assertTrue(angkaTerang[0].blue>angkaTerang[0].red&&
-   angkaTerang[0].red>angkaTerang[0].green)
+  assertTrue(angkaTerang[0].blue>angkaTerang[0].green&&
+   angkaTerang[0].green>angkaTerang[0].red)
   assertTrue(angkaTerang[1].blue>angkaTerang[1].green&&
    angkaTerang[1].green>angkaTerang[1].red)
   assertTrue(angkaTerang[2].blue>angkaTerang[2].green&&
