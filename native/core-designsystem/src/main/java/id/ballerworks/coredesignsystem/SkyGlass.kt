@@ -60,8 +60,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.selected
@@ -234,29 +234,36 @@ object SkyGlass{
 // (v0.9: lingkaran radius 1,4x lebar menutupi seluruh layar hijau.)
 @Composable fun LatarSkyGlass(gelap:Boolean,modifier:Modifier=Modifier,isi:@Composable BoxScope.()->Unit){
  Box(modifier){
-  Canvas(Modifier.fillMaxSize()){
+  Spacer(Modifier.fillMaxSize().drawWithCache{
    val w=size.width;val h=size.height
    // Arah 160deg CSS: dx=sin160, dy=-cos160 (ke kanan-bawah).
    val dx=0.342f;val dy=0.940f
    val panjang=kotlin.math.abs(w*dx)+kotlin.math.abs(h*dy)
    val cx=w/2f;val cy=h/2f
-   drawRect(Brush.linearGradient(
+   val latarBrush=Brush.linearGradient(
     0f to if(gelap)SkyGlass.BgDalamGelap else SkyGlass.LatarTerang,
     0.55f to if(gelap)SkyGlass.LatarGelap else SkyGlass.BgGradBTerang,
     1f to if(gelap)SkyGlass.BgGradCGelap else SkyGlass.BgGradCTerang,
     start=Offset(cx-dx*panjang/2f,cy-dy*panjang/2f),
-    end=Offset(cx+dx*panjang/2f,cy+dy*panjang/2f)))
-   fun glow(pusatX:Float,warna:Color,alpha:Float){
-    val rx=w*0.78f;val ry=h*0.52f
+    end=Offset(cx+dx*panjang/2f,cy+dy*panjang/2f))
+   val glowKiri=Brush.radialGradient(
+    0f to (if(gelap)SkyGlass.Cyan else SkyGlass.Ungu).copy(alpha=0.46f),
+    0.68f to Color.Transparent,center=Offset.Zero,radius=1f)
+   val glowKanan=Brush.radialGradient(
+    0f to (if(gelap)SkyGlass.Lime else SkyGlass.BiruLangit).copy(alpha=0.36f),
+    0.68f to Color.Transparent,center=Offset.Zero,radius=1f)
+   val rx=w*0.78f;val ry=h*0.52f
+   onDrawBehind{
+    drawRect(latarBrush)
     with(drawContext.canvas){
-     save();translate(pusatX,0f);scale(rx,ry)
-     drawCircle(Brush.radialGradient(
-      0f to warna.copy(alpha=alpha),0.68f to Color.Transparent,
-      center=Offset.Zero,radius=1f),radius=1f,center=Offset.Zero)
-     restore()}}
-   glow(0f,if(gelap)SkyGlass.Cyan else SkyGlass.Ungu,0.46f)
-   glow(w,if(gelap)SkyGlass.Lime else SkyGlass.BiruLangit,0.36f)
-  }
+     save();translate(0f,0f);scale(rx,ry)
+     drawCircle(glowKiri,radius=1f,center=Offset.Zero)
+     restore()
+     save();translate(w,0f);scale(rx,ry)
+     drawCircle(glowKanan,radius=1f,center=Offset.Zero)
+     restore()}
+   }
+  })
   isi()
  }
 }
@@ -437,13 +444,15 @@ fun Modifier.telanGestur():Modifier=this
   with(drawContext.canvas){save();scale(skala,skala);drawPath(path,warna);restore()}}
 }
 @Composable fun IkonChevron(warna:Color,ukuran:Dp=18.dp,kiri:Boolean=false,tebal:Float=2.6f){
+ val p=remember{Path()}
  Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val p=Path()
+  val s=size.width/24f;p.reset()
   if(kiri){p.moveTo(15f*s,4.5f*s);p.lineTo(7.5f*s,12f*s);p.lineTo(15f*s,19.5f*s)}
   else{p.moveTo(9f*s,4.5f*s);p.lineTo(16.5f*s,12f*s);p.lineTo(9f*s,19.5f*s)}
   drawPath(p,warna,style=Stroke(tebal*s,cap=StrokeCap.Round,join=StrokeJoin.Round))}}
 @Composable fun IkonTutup(warna:Color,ukuran:Dp=20.dp){
+ val p=remember{Path()}
  Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val p=Path()
+  val s=size.width/24f;p.reset()
   p.moveTo(6f*s,6f*s);p.lineTo(18f*s,18f*s);p.moveTo(18f*s,6f*s);p.lineTo(6f*s,18f*s)
   drawPath(p,warna,style=Stroke(2.2f*s,cap=StrokeCap.Round))}}
