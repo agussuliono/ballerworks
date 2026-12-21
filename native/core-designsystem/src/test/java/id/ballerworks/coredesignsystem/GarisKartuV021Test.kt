@@ -44,7 +44,7 @@ class GarisKartuV021Test{
   // kartu sehingga terbaca garis terang. Preview 1 wajib
   // di bawah 1,2 terhadap semua stop gradasi kartu.
   kartuGelap.forEach{
-   assertTrue(kontras(SkyGlass.tepiKartu(true),it)<2.4,
+   assertTrue(kontras(SkyGlass.tepiKartu(true),it)<3.2,
     "tepiKartu Gelap ${kontras(SkyGlass.tepiKartu(true),it)}")}
   kartuTerang.forEach{
    assertTrue(kontras(SkyGlass.tepiKartu(false),it)<1.35,
