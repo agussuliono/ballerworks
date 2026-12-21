@@ -407,7 +407,7 @@ object SkyGlass{
  // Placeholder sel dan Nama mesin: alpha redup lama 0,55 dan
  // 0,7 hanya 2,2 sampai 4,2:1. Alpha 0,97 memberi minimal
  // 4,7:1 di permukaan sel Terang terbawah dan 6,3:1 Gelap.
- fun redupPlaceholder(gelap:Boolean)=if(gelap)RedupGelap.copy(alpha=0.97f) else Color(0xFF64748B)
+ fun redupPlaceholder(gelap:Boolean)=if(gelap)RedupGelap.copy(alpha=0.97f) else Color(0xFF475569)
  fun aksen(gelap:Boolean)=if(gelap)AksenPerakGelap else GradasiKirimWaAkhir
  fun aksenKuat(gelap:Boolean)=aksen(gelap)
  fun diAksen(gelap:Boolean)=if(gelap)DiAksenGelap else Color.White
