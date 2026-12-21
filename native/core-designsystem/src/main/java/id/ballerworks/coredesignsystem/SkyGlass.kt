@@ -464,9 +464,9 @@ object SkyGlass{
  val AngkaHasilVioletGelap=Color(0xFFE7F0FD)
  val AngkaHasilCyanGelap=Color(0xFFC6DAF4)
  val AngkaHasilMintGelap=Color(0xFF93A8C7)
- val AngkaHasilVioletTerang=Color(0xFF8B5CF6)
- val AngkaHasilCyanTerang=Color(0xFF06B6D4)
- val AngkaHasilMintTerang=Color(0xFF22C7E8)
+ val AngkaHasilVioletTerang=Color(0xFF334155)
+ val AngkaHasilCyanTerang=Color(0xFF475569)
+ val AngkaHasilMintTerang=Color(0xFF64748B)
  private val AngkaHasilGelapBrush=Brush.horizontalGradient(
   0f to AngkaHasilVioletGelap,0.45f to AngkaHasilCyanGelap,
   1f to AngkaHasilMintGelap)
