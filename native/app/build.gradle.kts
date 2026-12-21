@@ -1,6 +1,6 @@
 plugins{alias(libs.plugins.android.application);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
 android{namespace="id.ballerworks.app";compileSdk=34
- defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=247;versionName="1.0.13"}
+ defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=248;versionName="1.0.14"}
  buildFeatures{compose=true}
  // Tanda tangan tetap dari secret CI supaya auto update tidak
  // ditolak Android. Tanpa secret build lokal tetap debug bawaan.
@@ -12,7 +12,10 @@ android{namespace="id.ballerworks.app";compileSdk=34
    keyAlias=System.getenv("BALLERWORKS_KEY_ALIAS")
    keyPassword=System.getenv("BALLERWORKS_KEY_PASSWORD")}}
  // Ukuran kecil: R8 + shrink resources juga di debug.
- buildTypes{debug{isMinifyEnabled=true;isShrinkResources=true
+ buildTypes{release{isMinifyEnabled=true;isShrinkResources=true;isDebuggable=false
+  if(!berkasKunci.isNullOrBlank())signingConfig=signingConfigs.getByName("tetap")
+  proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")}
+ debug{isMinifyEnabled=true;isShrinkResources=true
   if(!berkasKunci.isNullOrBlank())
    signingConfig=signingConfigs.getByName("tetap")
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),
