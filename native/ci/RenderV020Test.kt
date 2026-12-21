@@ -514,7 +514,7 @@ class RenderV020Test{
    Thread.sleep(400); maju(400) }
   check(ada("Foto 1 dari $jumlah")&&!ada("Memuat foto")){
    "editor tidak tercapai"}
-  tungguAda("Simpan, ekspor HD 4096","editor tidak tercapai")
+  tungguAda("Selesai, ekspor HD 4096","editor tidak tercapai")
   maju(900) }
  private fun pilihDanSelesai(jumlah:Int){
   for(i in 1..jumlah){ klik("Foto $i"); maju(200) }
@@ -741,7 +741,7 @@ class RenderV020Test{
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
   simpan("81-grid-editor-gelap")
-  klik("Simpan, ekspor HD 4096")
+  klik("Selesai, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
