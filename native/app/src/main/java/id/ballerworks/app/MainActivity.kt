@@ -834,39 +834,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
    // Satu kartu kaca untuk semua baris, tanpa garis tepi
    // dan tanpa pemisah garis antar baris: pemisahnya
    // jarak lega tiap baris.
-   Text("Tampilan",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
+   Text("Produksi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
    Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
-    Column(Modifier.padding(vertical=16.dp)){
-     JudulBarisPengaturan(gelap,"Tema"){warna->
-      IkonTema(warna,20.dp)}
-     Spacer(Modifier.height(14.dp))
-     KontrolTemaGeser(gelap,pengaturan.tema){k->
-      ubah(pengaturan.copy(tema=k))}}
-    Row(Modifier.padding(vertical=14.dp),
-     verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     ChipIkonPengaturan(gelap){warna->
-      IkonKalender(warna,20.dp)}
-     Text("Tanggal Otomatis",color=teks,fontSize=15.sp,
-      lineHeight=20.sp,fontWeight=FontWeight.Bold,
-      modifier=Modifier.weight(1f))
-     SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
-      "Tanggal otomatis",pengaturan.getar,
-      ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
-      mint=true)}
-    Row(Modifier.padding(vertical=14.dp),
-     verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     ChipIkonPengaturan(gelap){warna->
-      IkonGetar(warna,20.dp)}
-     Text("Getar",color=teks,fontSize=15.sp,
-      lineHeight=20.sp,fontWeight=FontWeight.Bold,
-      modifier=Modifier.weight(1f))
-     SaklarBallerWorks(pengaturan.getar,gelap,"Getar halus",
-      pengaturan.getar,
-      ubah={ubah(pengaturan.copy(getar=it))},mint=true)}
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
     Column(Modifier.padding(vertical=16.dp)){
      JudulBarisPengaturan(gelap,"Toleransi Flexlink"){warna->
       IkonToleransi(warna,20.dp)}
@@ -932,8 +902,45 @@ private class PemilikSiklusLayar:LifecycleOwner{
         onFokusHilang={terapkan(tolBawah,tolAtas,true)},
         warnaTeks=SkyGlass.toleransiAngka(gelap),
         warnaAlas=SkyGlass.toleransiAlas(gelap))}}}
-    // Pembaruan di kartu yang sama: versi sekarang, saklar
-    // mint cek otomatis, dan tombol Cek Update.
+   }
+   Spacer(Modifier.height(18.dp))
+   Text("Tampilan",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
+   Spacer(Modifier.height(8.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
+    Column(Modifier.padding(vertical=16.dp)){
+     JudulBarisPengaturan(gelap,"Tema"){warna->
+      IkonTema(warna,20.dp)}
+     Spacer(Modifier.height(14.dp))
+     KontrolTemaGeser(gelap,pengaturan.tema){k->
+      ubah(pengaturan.copy(tema=k))}}
+    Row(Modifier.padding(vertical=14.dp),
+     verticalAlignment=Alignment.CenterVertically,
+     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     ChipIkonPengaturan(gelap){warna->
+      IkonKalender(warna,20.dp)}
+     Text("Tanggal Otomatis",color=teks,fontSize=15.sp,
+      lineHeight=20.sp,fontWeight=FontWeight.Bold,
+      modifier=Modifier.weight(1f))
+     SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
+      "Tanggal otomatis",pengaturan.getar,
+      ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
+      mint=true)}
+    Row(Modifier.padding(vertical=14.dp),
+     verticalAlignment=Alignment.CenterVertically,
+     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     ChipIkonPengaturan(gelap){warna->
+      IkonGetar(warna,20.dp)}
+     Text("Getar",color=teks,fontSize=15.sp,
+      lineHeight=20.sp,fontWeight=FontWeight.Bold,
+      modifier=Modifier.weight(1f))
+     SaklarBallerWorks(pengaturan.getar,gelap,"Getar halus",
+      pengaturan.getar,
+      ubah={ubah(pengaturan.copy(getar=it))},mint=true)}
+   }
+   Spacer(Modifier.height(18.dp))
+   Text("Aplikasi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
+   Spacer(Modifier.height(8.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
     SeksiUpdate(gelap,pengaturan){ubah(it)}
     // Tentang paling bawah, redup.
     Row(Modifier.padding(vertical=14.dp),
@@ -948,4 +955,8 @@ private class PemilikSiklusLayar:LifecycleOwner{
      val ctxTentang=LocalContext.current
      Text("Versi ${UpdateApp.versiTerpasang(ctxTentang)}",
       color=SkyGlass.redup(gelap),fontSize=12.5.sp,
-      lineHeight=18.sp)}}}}}
+      lineHeight=18.sp)}
+   }
+   Spacer(Modifier.height(18.dp))
+  }}
+

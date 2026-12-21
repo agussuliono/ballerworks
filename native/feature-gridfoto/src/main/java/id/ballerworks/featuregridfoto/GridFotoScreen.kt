@@ -1163,10 +1163,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
      .padding(horizontal=12.dp)
-     .semantics{contentDescription="Simpan, ekspor HD 4096"
+     .semantics{contentDescription="Selesai, ekspor HD 4096"
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
-     Text("SIMPAN",
+     Text("Selesai",
       color=if(gelap)SkyGlass.MintGridFoto else Color.White,
       fontSize=14.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
@@ -1202,17 +1202,6 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=16.sp,
       maxLines=1,overflow=TextOverflow.Ellipsis)}
     if(langkah=="editor"){
-     val sumberPetunjuk=remember{MutableInteractionSource()}
-     Box(Modifier.size(44.dp)
-      .clip(RoundedCornerShape(999.dp))
-      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
-      .tekanSkala(sumberPetunjuk,0.96f)
-      .clickable(sumberPetunjuk,indication=null,
-       enabled=!sibuk){petunjukTerbuka=true}
-      .semantics{contentDescription="Petunjuk gestur"
-       if(sibuk)disabled()},
-      contentAlignment=Alignment.Center){
-      IkonGF(JenisIkonGF.BANTUAN,SkyGlass.aksen(gelap),24.dp)}
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
     if(langkah=="pratinjau"){
      val sumberKeluar=remember{MutableInteractionSource()}
@@ -1796,7 +1785,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      listOf(Triple("tata","Pola","Tata letak"),
       Triple("foto","Tata Letak","Tata Letak"),
       Triple("teks","Teks","Teks"),
-      Triple("selesai","Selesai","Selesai, tutup sheet"))
+      Triple("selesai","Tutup","Tutup sheet"))
       .forEach{(k,l,deskripsi)->
        val aktifTab=sheetTerbuka&&when(k){
         "tata"->tab=="tata"&&subTata!="foto"
@@ -2024,7 +2013,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .clickable(sumberSelesai,indication=null){
        manajerFokus.clearFocus()
        sheetTerbuka=false;sheetExpanded=false}
-      .semantics{contentDescription="Selesai, tutup sheet"},
+      .semantics{contentDescription="Tutup sheet"},
       contentAlignment=Alignment.Center){
       IkonGF(JenisIkonGF.CENTANG,
        if(gelap)SkyGlass.NavyGridFoto else Color.White,22.dp)}}}

@@ -921,9 +921,9 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
   Canvas(Modifier.fillMaxSize()){
    val w=size.width;val h=size.height
    drawRect(Brush.verticalGradient(
-    0f to if(gelap)Color(0xFF0A0630) else Color(0xFFEEF0FC),
+    0f to if(gelap)Color(0xFF090B0E) else Color(0xFFEEF0FC),
     0.45f to if(gelap)SkyGlass.LatarGelap else SkyGlass.LatarTerang,
-    1f to if(gelap)Color(0xFF1E1250) else Color(0xFFE2F2F0)))
+    1f to if(gelap)Color(0xFF0D1117) else Color(0xFFE2F2F0)))
    // Vignette bawah sangat samar untuk kedalaman tanpa ramai.
    drawRect(Brush.verticalGradient(
     0.62f to Color.Transparent,
@@ -946,18 +946,18 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
       center=pusat,radius=radius))
    val daftar=listOfNotNull(
     buat(Offset(w*0.02f,h*0.08f),w*1.05f,
-     if(gelap)SkyGlass.Ungu.copy(alpha=0.26f)
+     if(gelap)SkyGlass.Cyan.copy(alpha=0.10f)
      else SkyGlass.Ungu.copy(alpha=0.38f)),
     buat(Offset(if(gelap)w*-0.08f else w*1.04f,
      if(gelap)h*0.42f else h*0.50f),w*0.86f,
-     if(gelap)SkyGlass.Cyan.copy(alpha=0.39f)
+     if(gelap)SkyGlass.Cyan.copy(alpha=0.14f)
      else Color(0xFF22D3EE).copy(alpha=0.44f)),
     buat(Offset(if(gelap)w*1.02f else w*-0.06f,
      if(gelap)h*0.06f else h*0.48f),w*0.68f,
-     if(gelap)SkyGlass.Cyan.copy(alpha=0.21f)
+     if(gelap)SkyGlass.Cyan.copy(alpha=0.08f)
      else Color(0xFF818CF8).copy(alpha=0.40f)),
     buat(Offset(w*0.50f,h*0.01f),w*0.80f,
-     if(gelap)SkyGlass.Ungu.copy(alpha=0.30f)
+     if(gelap)SkyGlass.Cyan.copy(alpha=0.06f)
      else SkyGlass.Ungu.copy(alpha=0.10f)),
     if(gelap)null else buat(Offset(w*0.98f,h*0.03f),w*0.60f,
      SkyGlass.Ungu.copy(alpha=0.40f)),
