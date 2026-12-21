@@ -70,13 +70,13 @@ jobs:
           BALLERWORKS_KEY_PASSWORD: ${{ secrets.BALLERWORKS_KEY_PASSWORD }}
         run: |
           set -eo pipefail
-          gradle :app:assembleDebug --no-daemon
-          APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          gradle :app:assembleRelease --no-daemon
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           test -f "$APK"
           TAG_NAME="${GITHUB_REF_NAME:-dev}"
           OUT="BallerWorks-${TAG_NAME}.apk"
           cp "$APK" "../$OUT"
-          sha256sum "../$OUT" > ../apk-sha256.txt
+          sha256sum "../$OUT" > "../$OUT.sha256"; echo "SHA_OUT=$OUT.sha256" >> "$GITHUB_ENV"
           echo "APK_OUT=$OUT" >> "$GITHUB_ENV"
 
       - name: Render Roborazzi
@@ -93,7 +93,7 @@ jobs:
           name: ballerworks-${{ github.ref_name }}
           path: |
             ${{ env.APK_OUT }}
-            apk-sha256.txt
+            ${{ env.SHA_OUT }}
             render-out/**
             native/app/build/test-results/testDebugUnitTest/**
           if-no-files-found: warn
@@ -106,6 +106,6 @@ jobs:
           set -eo pipefail
           TAG="$GITHUB_REF_NAME"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            "$APK_OUT" apk-sha256.txt \
+            "$APK_OUT" "$SHA_OUT" \
             --title "BallerWorks ${TAG#native-v}" \
             --generate-notes
