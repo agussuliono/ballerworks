@@ -282,7 +282,7 @@ object SkyGlass{
  // pemanggil feature dan app. Nilai tetap OPAK (alpha 1)
  // supaya persegi dalam blend ganda v0.18 tidak hidup lagi.
  val TepiGelap=Color(0xFF1E2A44)
- val TepiKuatGelap=Color(0xFF1E2A44)
+ val TepiKuatGelap=Color(0xFF475569)
  val SorotGelap=Color(0xFF2B3E63)
  val TeksGelapTema=Color(0xFFF1F5F9);val RedupGelap=Color(0xFF94A3B8)
  val Cyan=Color(0xFF22D3EE);val Teal=Color(0xFF2DD4BF)
@@ -430,7 +430,7 @@ object SkyGlass{
  // garis terang; aktif memakai aksen Aurora soft setipis
  // LebarGarisAktif, galat memakai warn.
  fun tepiSel(gelap:Boolean)=
-  if(gelap)Color(0xFF16294A) else Color(0xFFE3EAF3)
+  if(gelap)Color(0xFF1E2A44) else Color(0xFFE3EAF3)
  // Garis satu-satunya yang boleh terlihat: aktif/fokus.
  val LebarGarisAktif=1.dp
  fun tepiAktif(gelap:Boolean)=aksen(gelap)

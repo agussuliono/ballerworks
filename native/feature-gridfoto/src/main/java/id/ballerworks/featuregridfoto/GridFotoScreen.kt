@@ -1157,7 +1157,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .shadow(6.dp,RoundedCornerShape(999.dp))
      .clip(RoundedCornerShape(999.dp))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(if(gelap)SkyGlass.OrbKacaGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
+     .background(SkyGlass.brushTombolUtama(gelap))
      .border(1.dp,SkyGlass.MintGridFoto,RoundedCornerShape(999.dp))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
@@ -1167,7 +1167,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
      Text("Selesai",
-      color=if(gelap)SkyGlass.MintGridFoto else Color.White,
+      color=Color(0xFF0B1220),
       fontSize=14.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
@@ -1334,12 +1334,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      Box(Modifier.weight(1.45f).heightIn(min=56.dp)
       .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
       .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-      .background(if(gelap)Brush.horizontalGradient(listOf(SkyGlass.MintGridFoto,SkyGlass.CyanGridFoto)) else SkyGlass.brushTombolUtama(gelap))
+      .background(SkyGlass.brushTombolUtama(gelap))
       .tekanSkala(sumberWa,0.985f)
       .clickable(sumberWa,indication=null){kirimWa()}
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
-      Text("Kirim WA",color=Color.White,
+      Text("Kirim WA",color=Color(0xFF0B1220),
        fontSize=15.sp,lineHeight=20.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
@@ -1412,7 +1412,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        if(!memuatFoto)Box(Modifier.fillMaxWidth().heightIn(min=52.dp)
         .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
         .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-        .background(if(gelap)Brush.horizontalGradient(listOf(SkyGlass.MintGridFoto,SkyGlass.CyanGridFoto)) else SkyGlass.brushTombolUtama(gelap))
+        .background(SkyGlass.brushTombolUtama(gelap))
         .tekanSkala(sumberTambah,0.985f)
         .clickable(sumberTambah,indication=null,
          enabled=!sibuk){bukaGaleri(ModeGaleri.AWAL)}
@@ -3086,7 +3086,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      androidx.compose.ui.graphics.TransformOrigin(0.5f,0.5f)}
    .shadow(5.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-   .background(if(gelap)Brush.horizontalGradient(listOf(SkyGlass.MintGridFoto,SkyGlass.CyanGridFoto)) else SkyGlass.brushTombolUtama(gelap))
+   .background(SkyGlass.brushTombolUtama(gelap))
    .border(1.dp,SkyGlass.aksen(gelap).copy(alpha=0.35f),
     RoundedCornerShape(SkyGlass.RadiusKartu)))
   Row(Modifier.fillMaxSize()){
