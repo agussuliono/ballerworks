@@ -37,7 +37,7 @@ class AuroraGlassV019Test{
    SkyGlass.KartuAuroraTerangBawah)
   (gelap+terang).forEach{
    assertTrue(it.alpha in 0.84f..0.91f)}
-  assertEquals(androidx.compose.ui.graphics.Color(0xFF67E8F9),
+  assertEquals(androidx.compose.ui.graphics.Color(0x42E8F2FF),
    SkyGlass.SekatKilatGelap)
   assertEquals(androidx.compose.ui.graphics.Color(0xFF8B5CF6),
    SkyGlass.SekatKilatTerang)
