@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pintasan_laporan">Laporan</string>
+    <string name="pintasan_laporan_panjang">Buka Laporan</string>
+    <string name="pintasan_grid_foto">Grid Foto</string>
+    <string name="pintasan_grid_foto_panjang">Buka Grid Foto</string>
+</resources>

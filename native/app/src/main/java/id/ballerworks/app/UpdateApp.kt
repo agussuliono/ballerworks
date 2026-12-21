@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -18,10 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -30,8 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import id.ballerworks.coredesignsystem.KartuSkyGlass
+import id.ballerworks.coredata.Pengaturan
+import id.ballerworks.coredesignsystem.IkonPembaruan
+import id.ballerworks.coredesignsystem.SaklarBallerWorks
 import id.ballerworks.coredesignsystem.SkyGlass
+import id.ballerworks.coredesignsystem.permukaanRata
 import id.ballerworks.coredesignsystem.tekanSkala
 import org.json.JSONArray
 import java.io.File
@@ -42,6 +42,10 @@ import java.net.URL
 import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.concurrent.Executors
+
+// Bentuk tetap dipakai bersama supaya tidak dialokasikan ulang
+// tiap rekomposisi; tampilannya sama persis dengan bentuk lama.
+private val BentukRadiusKartu=RoundedCornerShape(SkyGlass.RadiusKartu)
 
 // Auto update: cek GitHub Releases agussuliono/ballerworks,
 // unduh APK, verifikasi SHA-256 + paket + versionCode + tanda tangan,
@@ -54,6 +58,28 @@ sealed interface HasilCek{
  data class Tersedia(val info:InfoUpdate):HasilCek
  data class Gagal(val pesan:String):HasilCek}
 
+/**
+ * Penggabung cek update yang sedang berjalan. Pemanggil yang
+ * datang saat cek berjalan ikut menunggu hasil cek yang sama
+ * alih-alih menerima null dan kehilangan hasilnya (bug v0.21:
+ * cek otomatis level App masih berjalan saat Pengaturan dibuka,
+ * cek SeksiUpdate dibuang, hasil cek pertama masuk callback
+ * kosong App, dan update tersedia tidak pernah tampil).
+ * Aman dari banyak utas; selesai mengembalikan semua callback
+ * yang menunggu tepat sekali.
+ */
+internal class GabunganCekUpdate<T>{
+ private val menunggu=mutableListOf<(T)->Unit>()
+ /** True bila pemanggil memulai cek baru, false bila ikut cek berjalan. */
+ @Synchronized fun daftar(cb:(T)->Unit):Boolean{
+  val mulaiBaru=menunggu.isEmpty()
+  menunggu.add(cb)
+  return mulaiBaru}
+ /** Ambil semua callback menunggu dan kosongkan untuk cek berikutnya. */
+ @Synchronized fun selesai():List<(T)->Unit>{
+  val hasil=menunggu.toList();menunggu.clear();return hasil}
+ @Synchronized fun berjalan():Boolean=menunggu.isNotEmpty()}
+
 object UpdateApp{
  private const val API=
   "https://api.github.com/repos/agussuliono/ballerworks/releases?per_page=10"
@@ -61,6 +87,11 @@ object UpdateApp{
   "https://github.com/agussuliono/ballerworks/releases/download/"
  private const val MAKS=150L*1024*1024
  private val io=Executors.newSingleThreadExecutor()
+ // Cek otomatis dipicu level App dan SeksiUpdate; pemanggil
+ // kedua saat cek berjalan ikut hasil cek yang sama lewat
+ // penggabung ini, bukan dibuang dan bukan menggandakan
+ // permintaan jaringan.
+ private val gabunganCek=GabunganCekUpdate<HasilCek>()
  private val main=Handler(Looper.getMainLooper())
 
  @Suppress("DEPRECATION")
@@ -101,61 +132,103 @@ object UpdateApp{
 
  fun cek(ctx:Context,paksa:Boolean,cb:(HasilCek?)->Unit){
   val prefs=ctx.getSharedPreferences("update",Context.MODE_PRIVATE)
-  if(!paksa&&System.currentTimeMillis()-prefs.getLong("cek_terakhir",0)
+  // Cek yang sedang berjalan selalu diikuti hasilnya, termasuk
+  // pemanggil otomatis yang sebenarnya kena throttle: hasilnya
+  // segar dan membuangnya adalah bug v0.21. Throttle hanya
+  // menolak memulai cek baru.
+  if(!gabunganCek.berjalan()&&!paksa&&
+   System.currentTimeMillis()-prefs.getLong("cek_terakhir",0)
    <24L*3600*1000){cb(null);return}
+  if(!gabunganCek.daftar{hasil->cb(hasil)})return
   io.execute{
+   var koneksiCek:HttpURLConnection?=null
    val hasil:HasilCek=try{
-    val conn=buka(API);wajib200(conn)
+    val conn=buka(API);koneksiCek=conn;wajib200(conn)
     val rilis=JSONArray(bacaTeks(conn,512*1024))
-    var ketemu:HasilCek?=null
+    val terpasang=versiTerpasang(ctx)
+    var terbaik:InfoUpdate?=null
+    var adaRilisNative=false
     for(i in 0 until rilis.length()){
      val r=rilis.getJSONObject(i)
      if(r.optBoolean("draft")||r.optBoolean("prerelease"))continue
      val tag=r.optString("tag_name")
+     // Aset tepat saja. Nama berkas dan tag wajib menyebut versi
+     // yang sama persis supaya APK lain di rilis yang sama dan
+     // aset debug atau arsitektur lain tidak pernah terpilih.
+          // Versi dua atau tiga bagian: native-v0.19 dan
+     // native-v0.19.1 sama-sama diterima, nama aset mengikuti.
+     val versiTag=Regex("(\\d+\\.\\d+(?:\\.\\d+)?)").find(tag)
+      ?.groupValues?.get(1)?:continue
      val aset=r.optJSONArray("assets")?:continue
+     val namaTepat="BallerWorks-$versiTag.apk"
+     val namaLama="BallerWorks-native-v$versiTag.apk"
      var apk:org.json.JSONObject?=null;var urlSha:String?=null
-     val shaPerNama=mutableMapOf<String,String>()
      for(j in 0 until aset.length()){
       val a=aset.getJSONObject(j);val nama=a.optString("name")
-      if(nama.endsWith(".apk.sha256",true))
-       shaPerNama[nama.removeSuffix(".sha256")]=
-        a.optString("browser_download_url")}
-     for(j in 0 until aset.length()){
-      val a=aset.getJSONObject(j);val nama=a.optString("name")
-      if(nama.endsWith(".apk",true)&&!nama.contains("debug",true)){
-       apk=a;urlSha=shaPerNama[nama]}}
-     val a=apk?:continue;val namaApk=a.optString("name")
-     if(!tag.contains("native",true)&&!namaApk.contains("native",true))continue
+      if(nama==namaTepat||nama==namaLama)apk=a
+      if(nama=="$namaTepat.sha256"||nama=="$namaLama.sha256")
+       urlSha=a.optString("browser_download_url")}
+     val a=apk?:continue
+     adaRilisNative=true
      val urlApk=a.optString("browser_download_url")
      if(!urlApk.startsWith(AWALAN))continue
-     ketemu=if(!lebihBaru(tag,versiTerpasang(ctx)))
-      HasilCek.Terbaru(versiTerpasang(ctx))
-     else HasilCek.Tersedia(InfoUpdate(tag,namaApk,urlApk,a.optLong("size"),
-      urlSha?.takeIf{it.startsWith(AWALAN)},
-      a.optString("digest").removePrefix("sha256:").lowercase()
-       .takeIf{it.matches(Regex("[0-9a-f]{64}"))}))
-     break}
-    ketemu?:HasilCek.Gagal("Belum ada rilis native di GitHub")
+     if(urlSha!=null&&!urlSha.startsWith(AWALAN))continue
+     val digest=a.optString("digest").removePrefix("sha256:")
+      .lowercase().takeIf{it.matches(Regex("[0-9a-f]{64}"))}
+     // SHA wajib. Rilis tanpa digest GitHub dan tanpa berkas
+     // sha256 pendamping tidak ditawarkan untuk diunduh.
+     if(digest==null&&urlSha==null)continue
+     if(a.optLong("size")<=0L||a.optLong("size")>MAKS)continue
+     val calon=InfoUpdate(tag,a.optString("name"),urlApk,a.optLong("size"),
+      urlSha,digest)
+     // Hasil terbaru dipilih dari versi tertinggi di semua rilis
+     // yang diperiksa bukan sekadar rilis pertama dari GitHub.
+     if(terbaik==null||lebihBaru(calon.tag,terbaik!!.tag))
+      terbaik=calon}
+    val pilih=terbaik
+    when{
+     pilih==null&&adaRilisNative->
+      HasilCek.Gagal("Rilis native belum punya SHA-256 wajib")
+     pilih==null->HasilCek.Gagal("Belum ada rilis native di GitHub")
+     !lebihBaru(pilih.tag,terpasang)->HasilCek.Terbaru(terpasang)
+     else->HasilCek.Tersedia(pilih)}
    }catch(e:Exception){HasilCek.Gagal(pesanGagal(e))}
+   finally{koneksiCek?.disconnect()}
    // Throttle 24 jam hanya untuk hasil Terbaru: update tersedia
    // tidak boleh hilang dari perhatian selama sehari (P2-6).
    if(hasil is HasilCek.Terbaru)
     prefs.edit().putLong("cek_terakhir",System.currentTimeMillis()).apply()
-   main.post{cb(hasil)}}}
+   val penerima=gabunganCek.selesai()
+   main.post{penerima.forEach{
+    try{it(hasil)}catch(e:Exception){}}}}}
 
  fun unduh(ctx:Context,info:InfoUpdate,progres:(Int)->Unit,
   cb:(File?,String?)->Unit){
   io.execute{
    var part:File?=null
+   var koneksiApk:HttpURLConnection?=null
    try{
-    val shaHarap:String?=info.urlSha?.let{u->
-     val c=buka(u);wajib200(c)
-     if(c.url.host !in setOf("github.com",
-       "objects.githubusercontent.com",
-       "release-assets.githubusercontent.com"))
-      throw IOException("Alamat SHA tidak dikenal")
-     Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()}
-     ?:info.digest
+    // SHA wajib sebelum satu byte APK diunduh. Bila digest
+    // GitHub dan berkas pendamping sama-sama ada keduanya wajib
+    // sama persis dan salah satunya tidak boleh kosong atau rusak.
+    val shaBerkas:String?=info.urlSha?.let{u->
+     val c=buka(u)
+     // Validasi host akhir tetap sesudah wajib200 karena redirect
+     // akhir baru terbukti sesudah responseCode dibaca.
+     try{wajib200(c)
+      if(c.url.host !in setOf("github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"))
+       throw IOException("Alamat SHA tidak dikenal")
+      Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()
+       ?:throw IOException("Berkas SHA-256 tidak sah")}
+     finally{c.disconnect()}}
+    val shaDigest=info.digest?.lowercase()
+     ?.takeIf{it.matches(Regex("[0-9a-f]{64}"))}
+    if(shaBerkas!=null&&shaDigest!=null&&shaBerkas!=shaDigest)
+     throw IOException("SHA-256 rilis tidak konsisten")
+    val shaHarap=shaBerkas?:shaDigest
+     ?:throw IOException("SHA-256 wajib tidak tersedia")
     val dir=File(ctx.cacheDir,"updates").apply{mkdirs()}
     // Nama aset disanitasi: basename pola aman saja.
     val namaAman=File(info.namaApk).name
@@ -163,7 +236,7 @@ object UpdateApp{
     require(namaAman.endsWith(".apk",true)){"Nama APK tidak sah"}
     part=File(dir,namaAman+".part")
     val tujuan=File(dir,namaAman)
-    val conn=buka(info.urlApk);wajib200(conn)
+    val conn=buka(info.urlApk);koneksiApk=conn;wajib200(conn)
     if(conn.url.host !in setOf("github.com",
       "objects.githubusercontent.com","release-assets.githubusercontent.com"))
      throw IOException("Alamat unduhan tidak dikenal")
@@ -178,14 +251,14 @@ object UpdateApp{
        if(p!=persenTerakhir){persenTerakhir=p;main.post{progres(p)}}}}}}
     if(info.ukuran>0&&total!=info.ukuran)
      throw IOException("Unduhan tidak utuh")
-    if(shaHarap!=null){
-     val sha=md.digest().joinToString(""){"%02x".format(it)}
-     if(sha!=shaHarap)throw IOException("SHA-256 tidak cocok, unduhan dibuang")}
+    val sha=md.digest().joinToString(""){"%02x".format(it)}
+    if(sha!=shaHarap)throw IOException("SHA-256 tidak cocok, unduhan dibuang")
     verifikasiArsip(ctx,part)
     if(!part.renameTo(tujuan))throw IOException("Gagal menyimpan APK")
     main.post{cb(tujuan,null)}
    }catch(e:Exception){part?.delete()
-    main.post{cb(null,pesanGagal(e))}}}}
+    main.post{cb(null,pesanGagal(e))}}
+   finally{koneksiApk?.disconnect()}}}
 
  @Suppress("DEPRECATION")
  private fun verifikasiArsip(ctx:Context,apk:File){
@@ -230,81 +303,111 @@ object UpdateApp{
   catch(e:Exception){}}
 }
 
-@Composable fun SeksiUpdate(gelap:Boolean,jarak:Dp=10.dp){
+// Baris Pembaruan Tema C v0.21 di dalam satu kartu kaca
+// Pengaturan (tanpa kartu dan garis tepi sendiri): ikon
+// satu keluarga, versi sekarang, saklar mint cek otomatis
+// tersimpan, dan tombol Cek Update tanpa garis tepi.
+// Logika update tidak berubah: cek otomatis diam-diam,
+// pemberitahuan hanya bila versi baru, Unduh dan Instal
+// tombol terpisah, persen unduh kecil, galat singkat
+// inline hanya saat gagal.
+@Composable fun SeksiUpdate(gelap:Boolean,
+ pengaturan:Pengaturan,ubah:(Pengaturan)->Unit){
  val ctx=LocalContext.current
- var status by remember{mutableStateOf(
-  "Versi terpasang v${UpdateApp.versiTerpasang(ctx)}.")}
  var info by remember{mutableStateOf<InfoUpdate?>(null)}
  var apkSiap by remember{mutableStateOf<File?>(null)}
- var sibuk by remember{mutableStateOf(false)}
- fun instal(apk:File){
+ var sibukCek by remember{mutableStateOf(false)}
+ var persen by remember{mutableStateOf<Int?>(null)}
+ var galat by remember{mutableStateOf<String?>(null)}
+ var statusTerbaru by remember{mutableStateOf<String?>(null)}
+ fun instal(){
+  val apk=apkSiap?:return
   if(!UpdateApp.instal(ctx,apk)){
-   status="Izinkan BallerWorks memasang aplikasi, lalu ketuk Instal lagi."
+   galat="Izinkan instal aplikasi"
    UpdateApp.bukaIzinInstal(ctx)}}
- fun unduhLaluInstal(){
-  apkSiap?.let{instal(it);return}
+ fun unduh(){
   val i=info?:return
-  sibuk=true;status="Mengunduh ${i.tag}… 0%"
-  UpdateApp.unduh(ctx,i,{p->status="Mengunduh ${i.tag}… $p%"}){f,err->
-   sibuk=false
-   if(f!=null){apkSiap=f
-    status="Unduhan terverifikasi. Ketuk Instal untuk memasang."
-    instal(f)}
-   else status="Gagal unduh: $err. Aplikasi lama tetap utuh."}}
+  if(persen!=null)return
+  galat=null;persen=0
+  UpdateApp.unduh(ctx,i,{p->persen=p}){f,err->
+   persen=null
+   if(f!=null)apkSiap=f else galat=err}}
  fun cek(paksa:Boolean){
-  if(sibuk)return
-  sibuk=true;if(paksa)status="Memeriksa update…"
+  if(sibukCek||persen!=null)return
+  sibukCek=true;if(paksa){galat=null;statusTerbaru=null}
   UpdateApp.cek(ctx,paksa){hasil->
-   sibuk=false
+   sibukCek=false
    when(hasil){
-    null->Unit
-    is HasilCek.Terbaru->status="Sudah versi terbaru (v${hasil.versi})."
     is HasilCek.Tersedia->{info=hasil.info;apkSiap=null
-     val mb=hasil.info.ukuran/1024.0/1024.0
-     status="Update ${hasil.info.tag} tersedia ("+
-      (if(mb<1)"${(hasil.info.ukuran/1024).coerceAtLeast(1)} KB"
-       else "%.1f MB".format(mb))+")."+
-      if(hasil.info.urlSha==null&&hasil.info.digest==null)
-       " Verifikasi SHA tidak tersedia; tanda tangan tetap diperiksa."
-      else ""}
-    is HasilCek.Gagal->if(paksa)status="Gagal memeriksa: ${hasil.pesan}."}}}
- LaunchedEffect(Unit){cek(false)}
- Spacer(Modifier.height(jarak))
- KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-  padding=PaddingValues(13.dp)){
-  Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=14.sp,
-   lineHeight=20.sp,fontWeight=FontWeight.Bold)
-  Spacer(Modifier.height(8.dp))
-  Text(status,color=SkyGlass.redup(gelap),fontSize=13.sp,
-   lineHeight=21.125.sp,
-   modifier=Modifier.semantics{
-    liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})
-  if(sibuk){Spacer(Modifier.height(8.dp))
-   LinearProgressIndicator(Modifier.fillMaxWidth(),
-    color=SkyGlass.aksen(gelap))}
-  Spacer(Modifier.height(8.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     statusTerbaru=null;galat=null}
+    is HasilCek.Terbaru->{info=null;apkSiap=null;galat=null
+     statusTerbaru="Sudah versi terbaru v${hasil.versi}"}
+    is HasilCek.Gagal->if(paksa)galat=hasil.pesan
+    else->Unit}}}
+ LaunchedEffect(pengaturan.autoUpdate){
+  if(pengaturan.autoUpdate)cek(false)}
+ Column(Modifier.padding(vertical=16.dp)){
+  Row(verticalAlignment=Alignment.CenterVertically,
+   horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   Box(Modifier.size(38.dp).clip(BentukRadiusKartu)
+    .background(SkyGlass.pengaturanIkonBg(gelap)),
+    contentAlignment=Alignment.Center){
+    IkonPembaruan(SkyGlass.pengaturanIkon(gelap),20.dp)}
+   Column(Modifier.weight(1f)){
+    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=15.sp,
+     lineHeight=20.sp,fontWeight=FontWeight.Bold)
+    Text("Versi ${UpdateApp.versiTerpasang(ctx)} · Cek otomatis",
+     color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp)
+    if(statusTerbaru!=null)
+     Text(statusTerbaru?:"",
+      color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp,
+      fontWeight=FontWeight.Bold,
+      modifier=Modifier.semantics{
+       liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})
+    if(info!=null&&apkSiap==null)
+     Text("Versi baru ${info?.tag}",
+      color=SkyGlass.aksen(gelap),fontSize=12.5.sp,lineHeight=17.sp,
+      fontWeight=FontWeight.Bold,
+      modifier=Modifier.semantics{
+       liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})}
+   SaklarBallerWorks(pengaturan.autoUpdate,gelap,
+    "Cek update otomatis",pengaturan.getar,
+    ubah={ubah(pengaturan.copy(autoUpdate=it))},mint=true)}
+  Spacer(Modifier.height(12.dp))
+  // Tombol mulai tepi isi kartu supaya Cek Update dan
+  // Unduh/Instal tetap muat berdampingan di layar sempit.
+  Row(
+   verticalAlignment=Alignment.CenterVertically,
+   horizontalArrangement=Arrangement.spacedBy(8.dp)){
    @Composable fun TombolUpdate(label:String,utama:Boolean,
-    aksi:()->Unit){
+    aktif:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
-    Box(Modifier.heightIn(min=44.dp)
-     .alpha(if(sibuk)0.45f else 1f)
-     .clip(RoundedCornerShape(8.dp))
-     .background(if(utama)SkyGlass.aksen(gelap)
-      else if(gelap)SkyGlass.PermukaanGelap
-      else SkyGlass.PermukaanTerang)
-     .border(1.dp,if(utama)Color.Transparent
-      else SkyGlass.tepi(gelap),RoundedCornerShape(8.dp))
+    Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+     .alpha(if(aktif)1f else 0.45f)
+     // Pil tanpa garis tepi Tema C: alas cekung untuk
+     // Cek Update, aksen untuk Unduh/Instal.
+     .permukaanRata(999.dp,if(utama)SkyGlass.aksen(gelap)
+      else SkyGlass.temaTrek(gelap))
      .tekanSkala(sumber)
-     .clickable(sumber,indication=null,enabled=!sibuk){aksi()}
-     .padding(horizontal=16.dp)
+     .clickable(sumber,indication=null,enabled=aktif){aksi()}
+     .padding(horizontal=18.dp,vertical=10.dp)
      .semantics{contentDescription=label},
      contentAlignment=Alignment.Center){
      Text(label,fontSize=13.sp,lineHeight=19.5.sp,
-      fontWeight=FontWeight.Bold,
+      fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
+      overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+      textAlign=androidx.compose.ui.text.style.TextAlign.Center,
       color=if(utama)SkyGlass.diAksen(gelap)
        else SkyGlass.teks(gelap))}}
-   TombolUpdate("Cek Update",false){cek(true)}
-   if(info!=null)TombolUpdate(
-    if(apkSiap!=null)"Instal" else "Unduh & Instal",true){
-    unduhLaluInstal()}}}}
+   TombolUpdate("Cek Update",false,!sibukCek&&persen==null){cek(true)}
+   if(apkSiap!=null)TombolUpdate("Instal",true,true){instal()}
+   else if(info!=null)
+    TombolUpdate("Unduh",true,persen==null){unduh()}
+   if(persen!=null)Text("$persen%",
+    color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=16.sp)
+   }
+  if(galat!=null)Text(galat?:"",
+   color=SkyGlass.warn(gelap),fontSize=12.sp,lineHeight=16.sp,
+   fontWeight=FontWeight.SemiBold,
+   modifier=Modifier.padding(top=8.dp).semantics{
+    liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})}}

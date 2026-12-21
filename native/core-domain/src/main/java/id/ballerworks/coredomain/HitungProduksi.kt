@@ -84,10 +84,14 @@ object HitungProduksi{
   val aktual=if(input.akhirPekan)(input.balAktual?:0)*Konversi.PRES_PER_BAL+(input.presAktual?:0) else 0
   val tampil=nettoPres+aktual
   val selisih=input.counterFlexlink?.let{tampil-it}
-  val lo=min(input.tolBawah,input.tolAtas);val hi=max(input.tolBawah,input.tolAtas)
+  // Toleransi tidak ditukar diam-diam di domain. Nilai tersimpan
+  // dinormalisasi di Pengaturan dan masukan terbalik dari pemanggil
+  // lain menghasilkan rentang kosong sehingga status Periksa.
+  val lo=input.tolBawah;val hi=input.tolAtas
   val statusFlex=when{selisih==null->"Belum diisi";selisih in lo..hi->"Cocok";else->"Periksa"}
-  return HasilLaporan(palet,uraianHasil(input.sisa,total),nettoPres,nettoPres*Konversi.PACK_PER_PRES,
-   floor(nettoPres.toDouble()/Konversi.PRES_PER_CASE).toInt(),tampil,selisih,statusFlex,
+  val uraian=uraianHasil(input.sisa,total)
+  return HasilLaporan(palet,uraian,nettoPres,nettoPres*Konversi.PACK_PER_PRES,
+   uraian.palet*Konversi.CASE_PER_PALET+uraian.case,tampil,selisih,statusFlex,
    paletSiap=paletSiap,caseOtomatis=caseOtomatis)
  }
 
@@ -194,6 +198,40 @@ object HitungProduksi{
   return NilaiKolom(galat="Isi dengan angka saja")
  }
  fun nilaiKolomJumlah(s:String):Int?=parseKolomJumlah(s).nilai
+
+ /**
+  * Pindah Bal/Pres dua arah Akhir Pekan. Isi mentah dipindah apa
+  * adanya sehingga ekspresi seperti 2+1 tetap ekspresi di kolom
+  * tujuan dan kolom sumber dikosongkan. Sumber kosong tidak
+  * menimpa tujuan yang sudah terisi supaya nilai lama tidak
+  * hilang. Hasil berurutan totalBal totalPres balAktual
+  * presAktual.
+  */
+ fun pindahBalPresAkhirPekan(totalBal:String,totalPres:String,
+  balAktual:String,presAktual:String,nyala:Boolean):List<String>{
+  if(nyala){
+   val balBaru=if(totalBal.isEmpty())balAktual else totalBal
+   val presBaru=if(totalPres.isEmpty())presAktual else totalPres
+   val totalBalBaru=if(totalBal.isEmpty())totalBal else ""
+   val totalPresBaru=if(totalPres.isEmpty())totalPres else ""
+   return listOf(totalBalBaru,totalPresBaru,balBaru,presBaru)}
+  val totalBalBaru=if(balAktual.isEmpty())totalBal else balAktual
+  val totalPresBaru=if(presAktual.isEmpty())totalPres else presAktual
+  val balBaru=if(balAktual.isEmpty())balAktual else ""
+  val presBaru=if(presAktual.isEmpty())presAktual else ""
+  return listOf(totalBalBaru,totalPresBaru,balBaru,presBaru)}
+
+ /**
+  * Bentuk total ekspresi persis bentukTotalEkspresi v5.12: ekspresi
+  * sah tampil sebagai totalnya saat kolom tidak aktif (13+5 jadi
+  * 18) sedangkan isi mentah tetap disimpan apa adanya sehingga
+  * kolom yang disentuh lagi menampilkan ekspresi aslinya.
+  * Ekspresi belum sah (mis. tanda tambah di ujung) tampil mentah.
+  */
+ fun bentukTotalEkspresi(s:String):String{
+  if(!s.contains("+"))return s
+  return nilaiKolomJumlah(s)?.toString()?:s
+ }
 
  fun fmt(n:Int):String{
   val neg=n<0; val d=abs(n).toString(); val sb=StringBuilder()
