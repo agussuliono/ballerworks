@@ -294,7 +294,7 @@ jobs:
           wajib 'SekatKilat(gelap,Modifier.height(54.dp),vertikal=true)' native/feature-laporan/src/main/java/id/ballerworks/featurelaporan/LaporanScreen.kt
           wajib 'val SekatKilatGelap=Color(0xFF67E8F9)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           if grep -rn 'sorotDiagonal' native/core-designsystem/src/main native/feature-laporan/src/main --include='*.kt'; then echo 'SISA SOROT DIAGONAL KARTU ATAS'; exit 1; fi
-          wajib 'val RadiusKartu=12.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val RadiusKartu=18.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusSel=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusTombol=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val BayanganLembutTerang=Color(0xFF8B7FE0)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
