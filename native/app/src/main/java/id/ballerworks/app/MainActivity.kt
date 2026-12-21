@@ -3,7 +3,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -17,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -69,8 +67,9 @@ class MainActivity:ComponentActivity(){
  DisposableEffect(Unit){
   val siklus=(ctx as? ComponentActivity)?.lifecycle
   val pengamat=LifecycleEventObserver{_,peristiwa->
-   if(peristiwa==Lifecycle.Event.ON_STOP)
-    PenyimpananPengaturan.simpan(ctx,pengaturanTerbaru)}
+   if(peristiwa==Lifecycle.Event.ON_STOP&&pengaturanKotor){
+    PenyimpananPengaturan.simpan(ctx,pengaturanTerbaru)
+    pengaturanKotor=false}}
   siklus?.addObserver(pengamat)
   onDispose{siklus?.removeObserver(pengamat)}}
  val tema=pengaturan.tema
@@ -97,10 +96,8 @@ class MainActivity:ComponentActivity(){
   LaunchedEffect(Unit){
    delay(if(kurangi)300 else 1500);splash=false}
   LatarSkyGlass(gelap,Modifier.fillMaxSize()){
-   val blurLatar by animateDpAsState(if(panel)3.dp else 0.dp,
-    tween(durasiGerak(360),easing=SkyGlass.Kurva),label="blurPanel")
-   Box(Modifier.fillMaxSize().then(
-    if(blurLatar>0.dp)Modifier.blur(blurLatar) else Modifier)){
+   // Full-screen blur dihapus demi performa 60fps; scrim gelap menangani pemisahan laci.
+   Box(Modifier.fillMaxSize()){
     // Semua layar tetap terkomposisi: state editor Grid Foto dan
     // draft Laporan tidak hilang saat pindah layar (P1-5). Layar
     // nonaktif disembunyikan dari sentuh + TalkBack.
@@ -316,10 +313,15 @@ class MainActivity:ComponentActivity(){
       gelap,Modifier.weight(1f),tinggi=44.dp,ukuranFont=16.sp,
       tebal=FontWeight.Bold,rataTengah=true,
       keyboard=KeyboardType.Number,
-      deskripsi="Toleransi Flexlink atas")}}
+      deskripsi="Toleransi Flexlink atas")}
+    Spacer(Modifier.height(6.dp))
+    Text("Rentang nilai: -999 hingga 999.",
+     color=SkyGlass.redup(gelap),fontSize=12.sp,
+     lineHeight=18.sp)}
    SeksiUpdate(gelap,jarakKartu)
    SeksiPengaturan(gelap,"Tentang",jarakKartu,jarakIsi=4.dp){
-    Text("BallerWorks — laporan produksi Baller & Stamp. Versi aplikasi v0.10-native, tampilan v5.12.",
+    val ctxTentang=LocalContext.current
+    Text("BallerWorks — laporan produksi Baller & Stamp. Versi aplikasi v${UpdateApp.versiTerpasang(ctxTentang)}, tampilan v5.12.",
      color=SkyGlass.redup(gelap),fontSize=13.sp,
      lineHeight=21.125.sp)}}}}
 @Composable private fun SeksiPengaturan(gelap:Boolean,judul:String,
