@@ -407,7 +407,7 @@ object SkyGlass{
  // Placeholder sel dan Nama mesin: alpha redup lama 0,55 dan
  // 0,7 hanya 2,2 sampai 4,2:1. Alpha 0,97 memberi minimal
  // 4,7:1 di permukaan sel Terang terbawah dan 6,3:1 Gelap.
- fun redupPlaceholder(gelap:Boolean)=redup(gelap).copy(alpha=0.97f)
+ fun redupPlaceholder(gelap:Boolean)=if(gelap)RedupGelap.copy(alpha=0.97f) else Color(0xFF64748B)
  fun aksen(gelap:Boolean)=if(gelap)AksenPerakGelap else GradasiKirimWaAkhir
  fun aksenKuat(gelap:Boolean)=aksen(gelap)
  fun diAksen(gelap:Boolean)=if(gelap)DiAksenGelap else Color.White
@@ -597,9 +597,7 @@ object SkyGlass{
  private val TombolUtamaGelapBrush=Brush.horizontalGradient(
   0f to Color(0xFFE7F0FD),1f to Color(0xFFC6DAF4))
  private val TombolUtamaTerangBrush=Brush.horizontalGradient(
-  0f to Color(0xFF94A3B8),0.36f to Color(0xFFE2E8F0),
-  0.59f to Color(0xFFF8FAFC),0.78f to Color(0xFFCBD5E1),
-  1f to Color(0xFF94A3B8))
+  0f to Color(0xFFF5F9FF),1f to Color(0xFFC6DAF4))
  val GlowTombolUtama=Color(0xFFE7F0FD).copy(alpha=0.35f)
  fun brushTombolUtama(gelap:Boolean)=
   if(gelap)TombolUtamaGelapBrush else TombolUtamaTerangBrush

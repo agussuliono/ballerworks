@@ -1657,7 +1657,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
        modifier=Modifier.padding(top=6.dp))
      if(modeIsi)Spacer(Modifier.height(8.dp))
-     else Spacer(Modifier.height(12.dp))
+     else Spacer(Modifier.height(6.dp))
      // Angka v0.24: satu brush Violet Cyan
      // dan satu glow tipis yang sama untuk semua angka kartu
      // Hasil Produksi, Netto Pres tidak lebih terang.
@@ -1712,7 +1712,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
      if(modeIsi)Spacer(Modifier.height(8.dp))
-     else Spacer(Modifier.height(12.dp))
+     else Spacer(Modifier.height(6.dp))
      SekatKilat(gelap,
       Modifier.fillMaxWidth().padding(bottom=8.dp))
      Row(Modifier.fillMaxWidth(),
@@ -1789,7 +1789,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box(modifier.heightIn(min=44.dp)
         // Nonaktif tetap terbaca: alpha hanya turun sedikit,
         // bukan 0,45 yang membuat Kirim WA sulit dibaca.
-        .alpha(if(aktifTombol)1f else 0.72f)
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.35f else 0.72f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)

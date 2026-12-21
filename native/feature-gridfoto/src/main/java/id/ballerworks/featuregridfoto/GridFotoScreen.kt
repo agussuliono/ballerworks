@@ -1827,7 +1827,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,21.dp)
           "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
           "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
-          else->IkonGF(JenisIkonGF.CENTANG,warnaIkon,21.dp)}}
+          else->Text("×",color=warnaIkon,fontSize=21.sp,fontWeight=FontWeight.Bold)}}
         Text(l,color=warnaLabel,fontSize=10.5.sp,lineHeight=13.sp,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.ExtraBold
@@ -2015,8 +2015,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        sheetTerbuka=false;sheetExpanded=false}
       .semantics{contentDescription="Tutup sheet"},
       contentAlignment=Alignment.Center){
-      IkonGF(JenisIkonGF.CENTANG,
-       if(gelap)SkyGlass.NavyGridFoto else Color.White,22.dp)}}}
+      Text("×",color=if(gelap)SkyGlass.NavyGridFoto else SkyGlass.TeksTerang,fontSize=22.sp,fontWeight=FontWeight.Bold)}}}
    // Isi tab berganti berurutan tanpa tumpang tindih: isi
    // lama memudar keluar 70ms lebih dulu dan isi baru baru
    // memudar masuk sesudahnya selama 170ms. Fade masuk dan
@@ -2791,7 +2790,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // semantik sel sudah menyebut mode yang sama.
   if(terpilih&&!adalahSumber)Box(
    Modifier.align(Alignment.TopStart)
-    .padding(6.dp)
+    .offset(y=(-20).dp)
+    .padding(start=6.dp)
     .clip(RoundedCornerShape(999.dp))
     .background(Color.Black.copy(alpha=0.62f))
     .border(1.dp,SkyGlass.aksen(gelap).copy(alpha=0.8f),
