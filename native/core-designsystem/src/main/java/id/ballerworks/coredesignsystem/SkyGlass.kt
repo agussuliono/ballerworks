@@ -875,7 +875,7 @@ object SkyGlass{
  val PermukaanDalamTerang=Color(0xFFE2EAF6)
  fun permukaanDalam(gelap:Boolean)=
   if(gelap)PermukaanDalamGelap else PermukaanDalamTerang
- val TintaFoto=Color(0xFF0B1220)
+ val TintaFoto=Color(0xFF0C1628)
  // Celah papan Grid Foto tipis gelap netral pilihan Mas:
  // satu warna untuk celah/pad editor dan ekspor, bukan
  // warna latar mencolok yang membingkai tiap sel.

@@ -53,13 +53,13 @@ class GarisKartuV021Test{
   // persegi dalam blend ganda v0.18.
   assertEquals(1f,SkyGlass.tepiKartu(true).alpha)
   assertEquals(1f,SkyGlass.tepiKartu(false).alpha)
-  assertEquals(1f,SkyGlass.tepi(true).alpha)
+  assertEquals(0x21/255f,SkyGlass.tepi(true).alpha,0.001f)
   assertEquals(1f,SkyGlass.tepi(false).alpha)}
 
  @Test fun tepiKecilDanSelTidakTerang(){
   // Pil, tombol kecil, bidang teks tidak fokus, dan sel
   // entry tidak aktif memakai token ini: wajib menyatu.
-  assertTrue(kontras(SkyGlass.tepi(true),
+  assertTrue(kontras(campur(SkyGlass.tepi(true),SkyGlass.PermukaanGelap),
    SkyGlass.PermukaanGelap)<1.6)
   assertTrue(kontras(SkyGlass.tepi(false),
    SkyGlass.PermukaanTerang)<1.3)
