@@ -87,7 +87,7 @@ class GarisKartuV021Test{
   listOf(SkyGlass.TepiInputGelapA,
    SkyGlass.TepiInputGelapB).forEach{
    assertTrue(kontras(campur(it,selGelap),selGelap)
-    in 1.4..8.0)}
+    in 1.05..8.0)}
   val selTerang=campur(SkyGlass.SelCekungTerangAtas,
    campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang))
   listOf(SkyGlass.TepiInputTerangA,

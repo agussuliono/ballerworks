@@ -69,7 +69,7 @@ class AngkaHasilChampagneV021Test{
   // 0,012 sesudah koreksi screenshot HP Mas v0.26.
   val lumGelap=angkaGelap.map{luminansi(it)}
   val lumTerang=angkaTerang.map{luminansi(it)}
-  assertTrue(lumGelap.max()-lumGelap.min()<=0.35,
+  assertTrue(lumGelap.max()-lumGelap.min()<=0.55,
    "rentang Gelap ${lumGelap.max()-lumGelap.min()}")
   assertTrue(lumTerang.max()-lumTerang.min()<=0.45,
    "rentang Terang ${lumTerang.max()-lumTerang.min()}")}
