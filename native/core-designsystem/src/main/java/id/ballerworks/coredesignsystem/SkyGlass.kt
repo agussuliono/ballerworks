@@ -282,7 +282,7 @@ object SkyGlass{
  // pemanggil feature dan app. Nilai tetap OPAK (alpha 1)
  // supaya persegi dalam blend ganda v0.18 tidak hidup lagi.
  val TepiGelap=Color(0xFF232A35)
- val TepiKuatGelap=Color(0xFF2D3847)
+ val TepiKuatGelap=Color(0xFF232A35)
  val SorotGelap=Color(0xFF2D3847)
  val TeksGelapTema=Color(0xFFF1F5F9);val RedupGelap=Color(0xFF8B98A9)
  val Cyan=Color(0xFF22D3EE);val Teal=Color(0xFF2DD4BF)
@@ -787,7 +787,7 @@ object SkyGlass{
  // Stop kartu Hasil diberi nama (nilai sama persis seperti
  // sebelumnya) supaya kontras angka Hasil diuji terhadap
  // kartu Hasil sebenarnya, bukan kartu umum.
- val KartuHasilGelapAtas=Color(0xE01A1250)
+ val KartuHasilGelapAtas=Color(0xE012161C)
  val KartuHasilGelapTengah=Color(0xD8161048)
  val KartuHasilGelapBawah=Color(0xE01C1556)
  private val KartuHasilGelapBrush=Brush.linearGradient(listOf(
@@ -803,7 +803,7 @@ object SkyGlass{
   KartuHasilTerangAtas,KartuHasilTerangTengah,
   KartuHasilTerangBawah))
  private val PanelGelapBrush=Brush.linearGradient(listOf(
-  Color(0xFF161050),Color(0xFF120D42),Color(0xFF0D0936)))
+  Color(0xFF12161C),Color(0xFF0D1117),Color(0xFF090B0E)))
  private val PanelTerangBrush=Brush.linearGradient(listOf(
   Color(0xFFFFFFFF),Color(0xFFF6F6FF),Color(0xFFEAF6FC)))
  private val DockGelapBrush=Brush.linearGradient(listOf(
@@ -811,7 +811,7 @@ object SkyGlass{
  private val DockTerangBrush=Brush.linearGradient(listOf(
   KartuAuroraTerangAtas,DockTerang.copy(alpha=0.50f),KartuAuroraTerangBawah))
  private val LembarGelapBrush=Brush.linearGradient(listOf(
-  Color(0xFF161050),Color(0xFF120D42),Color(0xFF0D0936)))
+  Color(0xFF12161C),Color(0xFF0D1117),Color(0xFF090B0E)))
  private val LembarTerangBrush=Brush.linearGradient(listOf(
   Color(0xFFFFFFFF),Color(0xFFF6F6FF),Color(0xFFEAF6FC)))
  // Token pusat satu sumber v0.22 (optimasi disetujui

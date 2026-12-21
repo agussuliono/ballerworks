@@ -1219,7 +1219,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      Box(Modifier.heightIn(min=44.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
-      .background(if(gelap)SkyGlass.KacaGelapPekat else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
+      .background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelapPekat,SkyGlass.KacaGelapPekat)) else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
       .tekanSkala(sumberKeluar)
       .clickable(sumberKeluar,indication=null,
        enabled=!sibuk){keluarKeLaporan(false)}
@@ -1789,7 +1789,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // bar dock. Ikon aktif navy di atas mint supaya terlihat.
    Column(Modifier.padding(horizontal=20.dp)
     .padding(bottom=navBawahDp+4.dp,top=2.dp)){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)SkyGlass.KacaGelap else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelap,SkyGlass.KacaGelap)) else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
      .height((tinggiDockDp-navBawahDp-6.dp).coerceAtLeast(54.dp)),
      horizontalArrangement=Arrangement.SpaceEvenly,
      verticalAlignment=Alignment.CenterVertically){

@@ -55,7 +55,7 @@ class TemaV022Test{
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
   assertEquals(Color(0xFF090B0E),SkyGlass.LatarGelap)
-  assertEquals(Color(0xE0161050),SkyGlass.KartuAuroraGelapAtas)
+  assertEquals(Color(0xE012161C),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    assertTrue(luminansi(it)>luminansi(SkyGlass.LatarGelap))
    assertTrue(kontras(it,SkyGlass.LatarGelap)>1.0,
@@ -63,7 +63,7 @@ class TemaV022Test{
    // Biru dominan sapphire, bukan teal/hijau lama.
    // Stop bawah v0.26 35327E violet sapphire:
    // biru 126 di atas merah 53 di atas hijau 50.
-   assertTrue(it.blue>it.green&&it.blue>it.red)}
+   assertTrue(it.blue>=it.green&&it.green>=it.red)}
   // Pearl: latar mutiara terang, kartu putih ke pearl.
   assertEquals(Color(0xFFD6DFF8),SkyGlass.LatarTerang)
   assertEquals(Color(0xE6FFFFFF),SkyGlass.KartuAuroraTerangAtas)
