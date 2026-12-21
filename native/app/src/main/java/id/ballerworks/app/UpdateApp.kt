@@ -105,8 +105,9 @@ object UpdateApp{
    <24L*3600*1000){cb(null);return}
   io.execute{
    val hasil:HasilCek=try{
-    val conn=buka(API);wajib200(conn)
-    val rilis=JSONArray(bacaTeks(conn,512*1024))
+    val conn=buka(API)
+    val rilis=try{wajib200(conn);JSONArray(bacaTeks(conn,512*1024))}
+     finally{conn.disconnect()}
     var ketemu:HasilCek?=null
     for(i in 0 until rilis.length()){
      val r=rilis.getJSONObject(i)
@@ -149,12 +150,14 @@ object UpdateApp{
    var part:File?=null
    try{
     val shaHarap:String?=info.urlSha?.let{u->
-     val c=buka(u);wajib200(c)
+     val c=buka(u)
+     try{wajib200(c)
      if(c.url.host !in setOf("github.com",
        "objects.githubusercontent.com",
        "release-assets.githubusercontent.com"))
       throw IOException("Alamat SHA tidak dikenal")
-     Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()}
+     Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()
+     }finally{c.disconnect()}}
      ?:info.digest
     val dir=File(ctx.cacheDir,"updates").apply{mkdirs()}
     // Nama aset disanitasi: basename pola aman saja.
@@ -163,12 +166,13 @@ object UpdateApp{
     require(namaAman.endsWith(".apk",true)){"Nama APK tidak sah"}
     part=File(dir,namaAman+".part")
     val tujuan=File(dir,namaAman)
-    val conn=buka(info.urlApk);wajib200(conn)
+    val md=MessageDigest.getInstance("SHA-256")
+    var total=0L;var persenTerakhir=-1
+    val conn=buka(info.urlApk)
+    try{wajib200(conn)
     if(conn.url.host !in setOf("github.com",
       "objects.githubusercontent.com","release-assets.githubusercontent.com"))
      throw IOException("Alamat unduhan tidak dikenal")
-    val md=MessageDigest.getInstance("SHA-256")
-    var total=0L;var persenTerakhir=-1
     conn.inputStream.use{s->part.outputStream().use{o->
      val buf=ByteArray(64*1024)
      while(true){val n=s.read(buf);if(n<0)break
@@ -176,6 +180,7 @@ object UpdateApp{
       md.update(buf,0,n);o.write(buf,0,n)
       if(info.ukuran>0){val p=(total*100/info.ukuran).toInt().coerceIn(0,100)
        if(p!=persenTerakhir){persenTerakhir=p;main.post{progres(p)}}}}}}
+    }finally{conn.disconnect()}
     if(info.ukuran>0&&total!=info.ukuran)
      throw IOException("Unduhan tidak utuh")
     if(shaHarap!=null){
