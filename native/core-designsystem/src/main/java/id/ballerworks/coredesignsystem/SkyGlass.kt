@@ -258,7 +258,7 @@ object SkyGlass{
  val OrbNavyGridFoto=Color(0xFF102A52);val OrbKacaGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF1B3A68),Color(0xFF0D2752)));val OrbAktifGridFotoBrush=Brush.horizontalGradient(listOf(Color(0xFF2DD4BF),Color(0xFF22C7E8)))
  val SpektrumGridFoto=listOf(Color(0xFFFF3B30),Color(0xFFFF9500),Color(0xFFFFCC00),Color(0xFF34C759),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF007AFF),Color(0xFF7C3AED),Color(0xFFF472B6),Color(0xFFFF3B30))
  // Gelap G7
- val LatarGelap=Color(0xFF0A0630);val BgDalamGelap=Color(0xFF05031A)
+ val LatarGelap=Color(0xFF090B0E);val BgDalamGelap=Color(0xFF05031A)
  val BgGradCGelap=Color(0xFF16335E)
  // v0.18: semua permukaan rounded OPAK. Fill tembus cahaya
  // ter-blend ganda pada persegi dalam hasil dekomposisi
@@ -267,7 +267,7 @@ object SkyGlass{
  // hasil blend token lama di atas latar/kartu, dibekukan opak.
  val PermukaanGelap=Color(0xFF12264A)
  val Permukaan2Gelap=Color(0xFF18315E)
- val KacaGelap=Color(0xC40E0B3E)
+ val KacaGelap=Color(0xD812161C);val KacaGelapPekat=Color(0xFF12161C);val AksenUtamaGelap=Color(0xFF22D3EE);val TeksDiAksenGelap=Color(0xFF090B0E)
  val KacaHasilGelap=Color(0xB8130D46)
  // Preview 1 garis kartu v0.21 pilihan Mas: semua kartu dan
  // panel tanpa garis tepi terang. Token tepi di bawah kini
@@ -281,10 +281,10 @@ object SkyGlass{
  // Nama token lama dipertahankan demi kompatibilitas
  // pemanggil feature dan app. Nilai tetap OPAK (alpha 1)
  // supaya persegi dalam blend ganda v0.18 tidak hidup lagi.
- val TepiGelap=Color(0xFF16294A)
+ val TepiGelap=Color(0xFF232A35)
  val TepiKuatGelap=Color(0xFF1E2A52)
- val SorotGelap=Color(0xFF2C4A73)
- val TeksGelapTema=Color(0xFFF5F3FF);val RedupGelap=Color(0xFF94A3B8)
+ val SorotGelap=Color(0xFF2D3847)
+ val TeksGelapTema=Color(0xFFF1F5F9);val RedupGelap=Color(0xFF8B98A9)
  val Cyan=Color(0xFF22D3EE);val Teal=Color(0xFF2DD4BF)
  val Lime=Color(0xFFA3E635);val LimeMuda=Color(0xFFD9F99D)
  val OkGelap=Color(0xFF3ECF8E);val PeriksaGelap=Color(0xFFFF8C1A)

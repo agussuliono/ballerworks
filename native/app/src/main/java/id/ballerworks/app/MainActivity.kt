@@ -470,7 +470,7 @@ internal fun pecahanTransisiSplash(progres:Float,
 
 /**
  * Port persis SplashView.java dari sumber WebView lama.
- * Geometri dan warna dan easing dan durasi 2400ms sama.
+ * Geometri dan warna dan easing dan durasi 1100ms sama.
  * Tema mengikuti pilihan aplikasi bukan mode sistem semata.
  * Satu Animatable linier menggerakkan seluruh gambar di fase
  * gambar saja sehingga tidak ada rekomposisi tiap frame dan
@@ -487,9 +487,9 @@ internal fun pecahanTransisiSplash(progres:Float,
  LaunchedEffect(kurangi){
   if(kurangi){progres.snapTo(1f)
    if(gelap!=gelapSistem)
-    latarHematGerak.animateTo(1f,tween(300))
+    latarHematGerak.snapTo(1f)
    else delay(400)}
-  else progres.animateTo(1f,tween(2400,easing=LinearEasing))
+  else progres.animateTo(1f,tween(1100,easing=LinearEasing))
   selesai()}
  val logo=ImageBitmap.imageResource(R.drawable.splash_logo)
  val catTeks=remember{android.graphics.Paint(
