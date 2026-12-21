@@ -183,7 +183,7 @@ fun hexWarna(w:Color):String="#%06X".format(w.toArgb() and 0xFFFFFF)
   if(System.currentTimeMillis()-kirimTerakhir<4000)return
   kirimTerakhir=System.currentTimeMillis()
   val uri=FileProvider.getUriForFile(ctx,
-   "id.ballerworks.native.fileprovider",f)
+   "${ctx.packageName}.fileprovider",f)
   fun intentWa(paket:String?)=Intent(Intent.ACTION_SEND).apply{
    type="image/jpeg";putExtra(Intent.EXTRA_STREAM,uri)
    clipData=android.content.ClipData.newUri(
