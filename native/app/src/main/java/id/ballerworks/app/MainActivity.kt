@@ -879,8 +879,8 @@ private class PemilikSiklusLayar:LifecycleOwner{
        // Terang, padanan putih Gelap).
        BidangTeksBallerWorks(tolBawah,{v->
          tolBawah=saring(v);terapkan(tolBawah,tolAtas,false)},
-        gelap,Modifier.fillMaxWidth(),tinggi=48.dp,
-        radius=12.dp,ukuranFont=24.sp,
+        gelap,Modifier.fillMaxWidth(),tinggi=44.dp,
+        radius=12.dp,ukuranFont=20.sp,
         tebal=FontWeight.ExtraBold,rataTengah=true,
         keyboard=KeyboardType.Number,
         deskripsi="Toleransi Flexlink bawah",
@@ -894,8 +894,8 @@ private class PemilikSiklusLayar:LifecycleOwner{
        Spacer(Modifier.height(6.dp))
        BidangTeksBallerWorks(tolAtas,{v->
          tolAtas=saring(v);terapkan(tolBawah,tolAtas,false)},
-        gelap,Modifier.fillMaxWidth(),tinggi=48.dp,
-        radius=12.dp,ukuranFont=24.sp,
+        gelap,Modifier.fillMaxWidth(),tinggi=44.dp,
+        radius=12.dp,ukuranFont=20.sp,
         tebal=FontWeight.ExtraBold,rataTengah=true,
         keyboard=KeyboardType.Number,
         deskripsi="Toleransi Flexlink atas",
@@ -918,9 +918,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      horizontalArrangement=Arrangement.spacedBy(12.dp)){
      ChipIkonPengaturan(gelap){warna->
       IkonKalender(warna,20.dp)}
-     Text("Tanggal Otomatis",color=teks,fontSize=15.sp,
-      lineHeight=20.sp,fontWeight=FontWeight.Bold,
-      modifier=Modifier.weight(1f))
+     Text("Tanggal Otomatis",color=teks,fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},

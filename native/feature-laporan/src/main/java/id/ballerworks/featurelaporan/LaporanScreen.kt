@@ -1433,7 +1433,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         galatTampil(kunci)?.let{GalatKolom("$label: $it")}}
       }
       Spacer(Modifier.height(4.dp))
-      if(modeIsi)Spacer(Modifier.height(8.dp))
+      if(modeIsi)Spacer(Modifier.height(4.dp))
       Column{
        Row(horizontalArrangement=Arrangement.spacedBy(6.dp),
         verticalAlignment=Alignment.CenterVertically){
@@ -1492,7 +1492,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          IkonChevron(SkyGlass.warn(gelap),14.dp)}}
       }
       Spacer(Modifier.height(4.dp))
-      if(modeIsi)Spacer(Modifier.weight(1f))
+      if(modeIsi)Spacer(Modifier.height(6.dp))
       Column{
        SekatKilat(gelap,Modifier.fillMaxWidth())
        Spacer(Modifier.height(4.dp))
@@ -1657,7 +1657,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh — hasil muncul otomatis."},
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
        modifier=Modifier.padding(top=6.dp))
-     if(modeIsi)Spacer(Modifier.weight(1f))
+     if(modeIsi)Spacer(Modifier.height(6.dp))
      else Spacer(Modifier.height(6.dp))
      // Angka v0.24: satu brush Violet Cyan
      // dan satu glow tipis yang sama untuk semua angka kartu
@@ -1712,7 +1712,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        style=TextStyle(fontFeatureSettings="tnum",
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
-     if(modeIsi)Spacer(Modifier.weight(1f))
+     if(modeIsi)Spacer(Modifier.height(6.dp))
      else Spacer(Modifier.height(6.dp))
      SekatKilat(gelap,
       Modifier.fillMaxWidth().padding(bottom=8.dp))
