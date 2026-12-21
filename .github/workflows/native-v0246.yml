@@ -629,3 +629,10 @@ jobs:
           git -c user.name="BallerWorks CI" -c user.email="ci@ballerworks.local" commit -m "Bukti CI native v0.246 (run ${GITHUB_RUN_ID})" || echo "nothing to commit"
           git push -f origin evidence/native-v0246
 
+
+      - name: Publish GitHub Release native-v1.0.12
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create native-v1.0.12 BallerWorks-Native-v0.246-debug.apk apk-sha256.txt --repo agussuliono/ballerworks --title "BallerWorks 1.0.12" --notes "BallerWorks 1.0.12 v0.246 Counter Case Palet kali 30 ditambah Case" --latest || gh release upload native-v1.0.12 BallerWorks-Native-v0.246-debug.apk apk-sha256.txt --repo agussuliono/ballerworks --clobber
