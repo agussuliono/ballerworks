@@ -958,5 +958,4 @@ private class PemilikSiklusLayar:LifecycleOwner{
       lineHeight=18.sp)}
    }
    Spacer(Modifier.height(18.dp))
-  }}
-
+  }}}
