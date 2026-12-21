@@ -1491,7 +1491,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          IkonChevron(SkyGlass.warn(gelap),14.dp)}}
       }
       Spacer(Modifier.height(4.dp))
-      if(modeIsi)Spacer(Modifier.weight(1f))
+      if(modeIsi)Spacer(Modifier.height(8.dp))
       Column{
        SekatKilat(gelap,Modifier.fillMaxWidth())
        Spacer(Modifier.height(4.dp))
@@ -1656,7 +1656,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh — hasil muncul otomatis."},
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
        modifier=Modifier.padding(top=6.dp))
-     if(modeIsi)Spacer(Modifier.weight(1f))
+     if(modeIsi)Spacer(Modifier.height(8.dp))
      else Spacer(Modifier.height(12.dp))
      // Angka v0.24: satu brush Violet Cyan
      // dan satu glow tipis yang sama untuk semua angka kartu
@@ -1711,7 +1711,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        style=TextStyle(fontFeatureSettings="tnum",
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
-     if(modeIsi)Spacer(Modifier.weight(1f))
+     if(modeIsi)Spacer(Modifier.height(8.dp))
      else Spacer(Modifier.height(12.dp))
      SekatKilat(gelap,
       Modifier.fillMaxWidth().padding(bottom=8.dp))
@@ -2458,8 +2458,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
          softWrap=true,overflow=TextOverflow.Visible,
          modifier=Modifier.weight(bobotB[i+1].coerceAtLeast(0.01f))
           .padding(horizontal=4.dp))
-        else Text(if(v==null)"" else fr(v),
-         color=SkyGlass.rincianPutih(gelap),
+        else Text(if(v==null)"–" else fr(v),
+         color=if(v==null)SkyGlass.redup(gelap) else SkyGlass.rincianPutih(gelap),
          fontSize=if(gaya=="sisa")16.sp else 17.sp,
          lineHeight=21.sp,textAlign=TextAlign.Center,maxLines=2,
          softWrap=true,overflow=TextOverflow.Visible,
@@ -2488,7 +2488,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // sama Counter Case: ketiganya brushAngkaHasil.
       listOf(Triple("Counter Case",hasil.counterCase,20.sp),
        Triple("Output Palet",dPalet,22.sp),
-       Triple("Konversi ke Pack (bagian Palet)",dPalet*24000,
+       Triple("Konversi Palet",dPalet*24000,
         20.sp))
        .forEachIndexed{i,(l,v,ukuran)->
         Row(Modifier.weight(1f)){

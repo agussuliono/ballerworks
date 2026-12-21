@@ -1179,7 +1179,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     horizontalArrangement=Arrangement.spacedBy(8.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
     Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
-     .alpha(if(sibuk)0.72f else 1f)
+     .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
      .tekanSkala(sumberKembali)
      .clickable(sumberKembali,indication=null,
       enabled=!sibuk){
@@ -1191,7 +1191,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        else->"Kembali ke Pilih Foto"}
       if(sibuk)disabled()},
      contentAlignment=Alignment.Center){
-     IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=2.6f)}
+     IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=1.9f)}
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
       color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
@@ -1205,7 +1205,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      val sumberPetunjuk=remember{MutableInteractionSource()}
      Box(Modifier.size(44.dp)
       .clip(RoundedCornerShape(999.dp))
-      .alpha(if(sibuk)0.72f else 1f)
+      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
       .tekanSkala(sumberPetunjuk,0.96f)
       .clickable(sumberPetunjuk,indication=null,
        enabled=!sibuk){petunjukTerbuka=true}
@@ -1219,7 +1219,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      Box(Modifier.heightIn(min=44.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
-      .background(if(gelap)Brush.horizontalGradient(listOf(SkyGlass.MintGridFoto,SkyGlass.CyanGridFoto)) else SkyGlass.brushTombolUtama(gelap))
+      .background(if(gelap)SkyGlass.KacaGelapPekat else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
       .tekanSkala(sumberKeluar)
       .clickable(sumberKeluar,indication=null,
        enabled=!sibuk){keluarKeLaporan(false)}
@@ -1789,12 +1789,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // bar dock. Ikon aktif navy di atas mint supaya terlihat.
    Column(Modifier.padding(horizontal=20.dp)
     .padding(bottom=navBawahDp+4.dp,top=2.dp)){
-    Row(Modifier.fillMaxWidth()
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)SkyGlass.KacaGelap else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
      .height((tinggiDockDp-navBawahDp-6.dp).coerceAtLeast(54.dp)),
      horizontalArrangement=Arrangement.SpaceEvenly,
      verticalAlignment=Alignment.CenterVertically){
      listOf(Triple("tata","Pola","Tata letak"),
-      Triple("foto","Foto","Foto"),
+      Triple("foto","Tata Letak","Tata Letak"),
       Triple("teks","Teks","Teks"),
       Triple("selesai","Selesai","Selesai, tutup sheet"))
       .forEach{(k,l,deskripsi)->
@@ -1809,7 +1809,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        val warnaLabel=if(aktifTab)SkyGlass.MintGridFoto
         else SkyGlass.teks(gelap).copy(alpha=0.92f)
        Column(Modifier.weight(1f).fillMaxHeight()
-        .alpha(if(sibuk)0.72f else 1f)
+        .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
         .tekanSkala(sumberTab,0.96f)
         .selectable(aktifTab,sumberTab,indication=null,
          role=Role.Tab,enabled=!sibuk){
@@ -2801,7 +2801,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // Indikator Pas/Penuh kecil dan jelas pada foto terpilih;
   // semantik sel sudah menyebut mode yang sama.
   if(terpilih&&!adalahSumber)Box(
-   Modifier.align(Alignment.BottomStart)
+   Modifier.align(Alignment.TopStart)
     .padding(6.dp)
     .clip(RoundedCornerShape(999.dp))
     .background(Color.Black.copy(alpha=0.62f))
@@ -3550,7 +3550,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.fillMaxSize()
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
-  .padding(end=6.dp,bottom=4.dp),
+  .padding(end=6.dp,bottom=24.dp),
   verticalArrangement=Arrangement.spacedBy(8.dp)){
  when(subKini){
  "foto"->SheetFoto(gelap,jumlah,terpilih,selTerpilih,sibuk,
@@ -3571,7 +3571,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      // Kartu luar pola tegas 4dp atas pilihan Mas 2026-12-19
      // menggantikan RadiusKartu 12dp hanya di kartu pola ini.
      Column(Modifier.weight(1f)
-      .alpha(if(sibuk)0.72f else 1f)
+      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
       .clip(RoundedCornerShape(4.dp))
       .then(if(pola==p)Modifier.background(warnaOpakBlend(
        SkyGlass.aksen(gelap).copy(alpha=0.12f),
@@ -3712,7 +3712,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  onSetup:(Pengaturan)->Unit,onFlush:()->Unit={},
  onPosisi:(Float,Float)->Unit,onBebas:()->Unit={}){
  Row(Modifier.fillMaxWidth()
-  .alpha(if(sibuk)0.72f else 1f),
+  .graphicsLayer{alpha=if(sibuk)0.72f else 1f},
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(8.dp)){
   Box(Modifier.weight(1f)){
@@ -3774,7 +3774,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  @Composable fun BarisSaklar(label:String,nyala:Boolean,
   ubah:(Boolean)->Unit){
   Row(verticalAlignment=Alignment.CenterVertically,
-   modifier=Modifier.alpha(if(sibuk)0.72f else 1f)){
+   modifier=Modifier.graphicsLayer{alpha=if(sibuk)0.72f else 1f}){
    Text(label,color=SkyGlass.teks(gelap),fontSize=14.sp,
     modifier=Modifier.weight(1f))
    Box{
@@ -3812,7 +3812,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     jenis:JenisIkonGF,nyala:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
     Row(Modifier.weight(1f).heightIn(min=44.dp)
-     .alpha(if(sibuk)0.72f else 1f)
+     .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
      .clip(RoundedCornerShape(999.dp))
      .background(if(nyala)SkyGlass.OrbAktifGridFotoBrush
       else if(gelap)SkyGlass.OrbKacaGridFotoBrush
@@ -3890,7 +3890,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        kotlin.math.abs(teksY-y)<0.06f
       val sumber=remember(x,y){MutableInteractionSource()}
       Box(Modifier.size(44.dp)
-       .alpha(if(sibuk)0.72f else 1f)
+       .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
        .clip(RoundedCornerShape(999.dp))
        .background(if(aktifTitik)SkyGlass.OrbAktifGridFotoBrush
         else if(gelap)SkyGlass.OrbKacaGridFotoBrush
@@ -3910,7 +3910,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
         .background(if(aktifTitik)SkyGlass.NavyGridFoto
          else SkyGlass.MintGridFoto))}}}}}
   Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
-   .alpha(if(sibuk)0.72f else 1f)
+   .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
    .clip(RoundedCornerShape(999.dp))
    .background(if(modeBebas)SkyGlass.OrbAktifGridFotoBrush
     else if(gelap)SkyGlass.OrbKacaGridFotoBrush
@@ -3934,7 +3934,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    modifier=Modifier.semantics{
     liveRegion=LiveRegionMode.Polite})
   Box(Modifier.fillMaxWidth().heightIn(min=44.dp)
-   .alpha(if(sibuk)0.72f else 1f)
+   .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
    .border(1.dp,SkyGlass.tepiKartu(gelap),
     RoundedCornerShape(SkyGlass.RadiusKartu))

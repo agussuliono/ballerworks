@@ -826,7 +826,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .clickable(sumberKembali,indication=null){kembali()}
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
-     IkonChevron(SkyGlass.aksen(gelap),22.dp,kiri=true,tebal=2.6f)}
+     IkonChevron(SkyGlass.aksen(gelap),22.dp,kiri=true,tebal=1.9f)}
     Text("Pengaturan",color=teks,fontSize=20.sp,lineHeight=28.sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})}
@@ -834,6 +834,8 @@ private class PemilikSiklusLayar:LifecycleOwner{
    // Satu kartu kaca untuk semua baris, tanpa garis tepi
    // dan tanpa pemisah garis antar baris: pemisahnya
    // jarak lega tiap baris.
+   Text("Tampilan",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
+   Spacer(Modifier.height(8.dp))
    KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
     padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
     Column(Modifier.padding(vertical=16.dp)){
@@ -907,7 +909,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
        // Terang, padanan putih Gelap).
        BidangTeksBallerWorks(tolBawah,{v->
          tolBawah=saring(v);terapkan(tolBawah,tolAtas,false)},
-        gelap,Modifier.fillMaxWidth(),tinggi=58.dp,
+        gelap,Modifier.fillMaxWidth(),tinggi=48.dp,
         radius=12.dp,ukuranFont=24.sp,
         tebal=FontWeight.ExtraBold,rataTengah=true,
         keyboard=KeyboardType.Number,
@@ -922,7 +924,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
        Spacer(Modifier.height(6.dp))
        BidangTeksBallerWorks(tolAtas,{v->
          tolAtas=saring(v);terapkan(tolBawah,tolAtas,false)},
-        gelap,Modifier.fillMaxWidth(),tinggi=58.dp,
+        gelap,Modifier.fillMaxWidth(),tinggi=48.dp,
         radius=12.dp,ukuranFont=24.sp,
         tebal=FontWeight.ExtraBold,rataTengah=true,
         keyboard=KeyboardType.Number,

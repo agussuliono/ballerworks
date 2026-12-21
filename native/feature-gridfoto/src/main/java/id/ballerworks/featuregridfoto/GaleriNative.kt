@@ -211,6 +211,8 @@ private val cacheThumb=object:LruCache<String,Bitmap>(12*1024*1024){
 /** Kosongkan cache thumbnail sebelum ekspor HD supaya puncak
  * memori ekspor tidak menanggung cache galeri 12MB. */
 fun bersihkanCacheThumb(){cacheThumb.evictAll()}
+/** Dipanggil sistem saat memori menipis. */
+fun onTrimMemoryGaleri(level:Int){if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)bersihkanCacheThumb()}
 private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):Bitmap?{
  val kunci="${foto.uri}|${foto.diubah}|$ukuran"
  cacheThumb.get(kunci)?.let{return it}
@@ -399,6 +401,8 @@ private val izinThumb=Semaphore(4)
   }catch(e:CancellationException){throw e}
   catch(e:Exception){keadaan="error"}}
  val scope=rememberCoroutineScope()
+ val ctxTrim=androidx.compose.ui.platform.LocalContext.current
+ DisposableEffect(ctxTrim){val cb=object:android.content.ComponentCallbacks2{override fun onTrimMemory(level:Int){onTrimMemoryGaleri(level)};override fun onConfigurationChanged(c:android.content.res.Configuration){};override fun onLowMemory(){bersihkanCacheThumb()}};ctxTrim.registerComponentCallbacks(cb);onDispose{ctxTrim.unregisterComponentCallbacks(cb)}}
 
  // Panel album/urutan modal bagi TalkBack: latar dihapus dari
  // pohon semantik selama panel terbuka, fokus masuk ke panel.
@@ -444,8 +448,7 @@ private val izinThumb=Semaphore(4)
    verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.weight(1f).heightIn(min=44.dp)
     .clip(BentukRadiusKartu)
-    .background(SkyGlass.permukaanSel(gelap))
-    .border(1.dp,garis,BentukRadiusKartu)
+     .background(SkyGlass.permukaanSel(gelap))
     .clickable(enabled=!panelTerbuka){
      fokusCariOtomatis=false;cariFolder=""
      panelUrutan=false;panelFolder=true}
@@ -465,7 +468,7 @@ private val izinThumb=Semaphore(4)
      // Nilai animasi hanya dibaca di graphicsLayer (fase gambar).
      Box(Modifier.graphicsLayer{
       rotationZ=90f+180f*putaranChevronFolder.value}){
-      IkonChevron(aksen,20.dp,tebal=3f)}}}
+      IkonChevron(aksen,20.dp,tebal=1.9f)}}}
    Box(Modifier.size(44.dp).clip(BentukRadiusKartu)
     .background(SkyGlass.permukaanSel(gelap))
     .border(1.dp,garis,BentukRadiusKartu)
