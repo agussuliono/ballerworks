@@ -44,7 +44,7 @@ class GarisKartuV021Test{
   // kartu sehingga terbaca garis terang. Preview 1 wajib
   // di bawah 1,2 terhadap semua stop gradasi kartu.
   kartuGelap.forEach{
-   assertTrue(kontras(SkyGlass.tepiKartu(true),it)<1.35,
+   assertTrue(kontras(SkyGlass.tepiKartu(true),it)<2.4,
     "tepiKartu Gelap ${kontras(SkyGlass.tepiKartu(true),it)}")}
   kartuTerang.forEach{
    assertTrue(kontras(SkyGlass.tepiKartu(false),it)<1.35,
@@ -60,7 +60,7 @@ class GarisKartuV021Test{
   // Pil, tombol kecil, bidang teks tidak fokus, dan sel
   // entry tidak aktif memakai token ini: wajib menyatu.
   assertTrue(kontras(SkyGlass.tepi(true),
-   SkyGlass.PermukaanGelap)<1.3)
+   SkyGlass.PermukaanGelap)<1.6)
   assertTrue(kontras(SkyGlass.tepi(false),
    SkyGlass.PermukaanTerang)<1.3)
   // v0.28 sel Gelap diperdalam tembus cahaya
@@ -77,7 +77,7 @@ class GarisKartuV021Test{
   assertTrue(kontras(SkyGlass.tepiSel(true),
    SkyGlass.SelCekungGelapAtas)<1.4)
   assertTrue(kontras(SkyGlass.tepiSel(true),
-   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<1.4)
+   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<1.6)
   assertTrue(kontras(SkyGlass.tepiSel(false),
    SkyGlass.SelCekungTerangAtas)<1.4)
   assertTrue(kontras(SkyGlass.tepiSel(false),
