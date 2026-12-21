@@ -1795,7 +1795,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        val sumberTab=remember(k){MutableInteractionSource()}
        val warnaIkon=if(aktifTab)SkyGlass.NavyGridFoto
         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap)
-       val warnaLabel=if(aktifTab)SkyGlass.MintGridFoto
+       val warnaLabel=if(aktifTab&&gelap)SkyGlass.MintGridFoto else if(aktifTab)SkyGlass.teks(gelap)
         else SkyGlass.teks(gelap).copy(alpha=0.92f)
        Column(Modifier.weight(1f).fillMaxHeight()
         .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
@@ -1820,7 +1820,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          .clip(RoundedCornerShape(999.dp))
          .background(if(aktifTab)SkyGlass.OrbAktifGridFotoBrush
           else if(gelap)SkyGlass.OrbKacaGridFotoBrush else barBg)
-         .border(1.dp,SkyGlass.MintGridFoto.copy(alpha=if(aktifTab)1f else 0.65f),
+         .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=if(aktifTab)1f else 0.65f),
           RoundedCornerShape(999.dp)),
          contentAlignment=Alignment.Center){
          when(k){
@@ -3724,7 +3724,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     .clip(RoundedCornerShape(999.dp))
     .background(if(gelap)SkyGlass.OrbKacaGridFotoBrush
      else SkyGlass.permukaanSel(gelap))
-    .border(1.dp,SkyGlass.MintGridFoto.copy(alpha=0.7f),
+    .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
      RoundedCornerShape(999.dp))
     .tekanSkala(sumber,0.94f)
     .clickable(sumber,indication=null,enabled=bisa){
@@ -3733,10 +3733,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      onFlush()}
     .semantics{contentDescription=label;if(!bisa)disabled()},
     contentAlignment=Alignment.Center){
-    IkonGF(jenis,SkyGlass.MintGridFoto,18.dp)}}
+    IkonGF(jenis,if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),18.dp)}}
   Stepper("Kurangi ukuran teks",JenisIkonGF.KURANG,-1f)
   Text(formatUkuranTeks(setup.gfTeksUkuran),
-   color=SkyGlass.MintGridFoto,fontSize=15.sp,lineHeight=19.sp,
+   color=if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),fontSize=15.sp,lineHeight=19.sp,
    fontWeight=FontWeight.ExtraBold,
    modifier=Modifier.widthIn(min=30.dp)
     .semantics{contentDescription=
@@ -3806,7 +3806,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      .background(if(nyala)SkyGlass.OrbAktifGridFotoBrush
       else if(gelap)SkyGlass.OrbKacaGridFotoBrush
       else SkyGlass.permukaanSel(gelap))
-     .border(1.dp,SkyGlass.MintGridFoto.copy(alpha=0.7f),
+     .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
       RoundedCornerShape(999.dp))
      .tekanSkala(sumber,0.97f)
      .clickable(sumber,indication=null,enabled=!sibuk){aksi()}
@@ -3815,7 +3815,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.Center){
      IkonGF(jenis,if(nyala)SkyGlass.NavyGridFoto
-      else SkyGlass.MintGridFoto,17.dp)
+      else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),17.dp)
      Spacer(Modifier.width(5.dp))
      Text(label,color=if(nyala)SkyGlass.NavyGridFoto
       else SkyGlass.teks(gelap),fontSize=12.5.sp,
@@ -3904,7 +3904,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    .background(if(modeBebas)SkyGlass.OrbAktifGridFotoBrush
     else if(gelap)SkyGlass.OrbKacaGridFotoBrush
     else SkyGlass.permukaanSel(gelap))
-   .border(1.dp,SkyGlass.MintGridFoto.copy(alpha=0.7f),
+   .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
     RoundedCornerShape(999.dp))
    .clickable(enabled=!sibuk){modeBebas=true;onBebas()}
    .semantics{contentDescription="Posisi bebas"
