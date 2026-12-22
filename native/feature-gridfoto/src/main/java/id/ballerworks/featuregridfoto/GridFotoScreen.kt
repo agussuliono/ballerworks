@@ -3703,7 +3703,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Row(Modifier.fillMaxWidth()
   .padding(end=16.dp).graphicsLayer{alpha=if(sibuk)0.72f else 1f},
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(12.dp)){
+  horizontalArrangement=Arrangement.spacedBy(13.dp)){
   Box(Modifier.weight(1f)){
    BidangTeksBallerWorks(setup.gfTeks,
     {onSetup(setup.copy(gfTeks=it.take(40)))},gelap,
