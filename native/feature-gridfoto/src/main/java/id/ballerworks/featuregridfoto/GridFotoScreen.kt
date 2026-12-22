@@ -1327,7 +1327,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(12.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp);Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp);Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth(),
      horizontalArrangement=Arrangement.spacedBy(22.dp)){
      val sumberWa=remember{MutableInteractionSource()}
@@ -1987,7 +1987,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     .semantics{contentDescription=
      "Gagang sheet, seret untuk perluas atau tutup"}){
     Box(Modifier.align(Alignment.CenterHorizontally)
-     .padding(top=4.dp)
+     .padding(top=8.dp)
      .width(44.dp).height(4.dp)
      .clip(RoundedCornerShape(999.dp))
      .background(SkyGlass.redup(gelap).copy(alpha=0.45f)))
