@@ -3078,7 +3078,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   .background(SkyGlass.permukaanSel(gelap))
   .border(1.dp,SkyGlass.tepiKartu(gelap),
    RoundedCornerShape(SkyGlass.RadiusKartu)).padding(4.dp)){
-  val lebarItem=(maxWidth-8.dp)/opsi.size.coerceAtLeast(1) // Layout 102: kurangi padding 4dp dua sisi
+  val lebarItem=maxWidth/opsi.size.coerceAtLeast(1) // Layout 102: maxWidth sudah di dalam padding 4dp
   Box(Modifier.width(lebarItem).fillMaxHeight()
    .graphicsLayer{
     translationX=posisi.value*lebarItem.toPx()

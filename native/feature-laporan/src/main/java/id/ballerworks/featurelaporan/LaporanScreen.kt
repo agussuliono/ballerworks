@@ -1421,7 +1421,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         LabelBaris("Sisa Awal")
         Box(Modifier.weight(1f)){
          BarisBobot(bobotSisaState,6.dp,true){
-          Box(Modifier.fillMaxWidth().height(52.dp).graphicsLayer{alpha=0.55f}.permukaanSelCekung(gelap,SkyGlass.tepiSel(gelap)).semantics{contentDescription="Palet Sisa Awal: 0"},contentAlignment=Alignment.Center){if(bobotSisa[0]*satuanGridDp>=28f)Text("0",color=SkyGlass.redupPlaceholder(gelap),fontSize=17.sp,fontWeight=FontWeight.Bold)} // Layout 102: sel Palet Sisa Awal tidak kosong
+          if(bobotSisa[0]*satuanGridDp>=28f)Box(Modifier.fillMaxWidth().height(52.dp).graphicsLayer{alpha=0.55f}.permukaanSelCekung(gelap,SkyGlass.tepiSel(gelap)).semantics{contentDescription="Palet Sisa Awal: 0"},contentAlignment=Alignment.Center){Text("0",color=SkyGlass.redupPlaceholder(gelap),fontSize=17.sp,fontWeight=FontWeight.Bold)}else Spacer(Modifier.fillMaxWidth().height(52.dp)) // Layout 102: sel Palet Sisa Awal tidak kosong, tanpa sliver saat menyusut
           Sel(Kolom("sisaCase","Case Sisa Awal"),
            lebarTargetDp=bobotSisa[1]*satuanGridDp)
           Sel(Kolom("sisaBal","Bal Sisa Awal"),

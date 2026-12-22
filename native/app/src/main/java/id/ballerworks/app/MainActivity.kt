@@ -759,12 +759,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
   .clip(BentukRadiusKartu)
   .background(SkyGlass.temaTrek(gelap))
   .padding(4.dp)){
-  val lebarSegmen=(maxWidth-8.dp)/3 // Layout 102: kurangi padding 4dp dua sisi agar kotak tab Sistem tidak keluar viewport
+  val lebarSegmen=maxWidth/3 // Layout 102: maxWidth sudah di dalam padding 4dp
   // Kenop di bawah pilihan: hanya translationX dan
   // bayangan halus, tanpa garis tepi.
   Box(Modifier.width(lebarSegmen).fillMaxHeight()
    .graphicsLayer{
-    translationX=geserState.value*lebarSegmen.toPx()
+    translationX=geserState.value.coerceIn(0f,2f)*lebarSegmen.toPx()
     shadowElevation=with(densitas){3.dp.toPx()}
     shape=BentukRadiusKartu;clip=false
     ambientShadowColor=SkyGlass.bayanganKartu(gelap)
