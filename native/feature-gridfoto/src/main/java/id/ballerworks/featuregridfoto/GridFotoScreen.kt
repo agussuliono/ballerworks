@@ -3242,7 +3242,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     .clip(RoundedCornerShape(999.dp))
     .background(SkyGlass.PermukaanGelap)
     .border(3.dp,if(aktif)SkyGlass.MintGridFoto else SkyGlass.redup(gelap),
-     RoundedCornerShape(999.dp)),contentAlignment=Alignment.Center){Box(Modifier.size(6.dp).clip(RoundedCornerShape(999.dp)).background(Color.White))}}
+     RoundedCornerShape(999.dp)),contentAlignment=Alignment.Center){Box(Modifier.size(6.dp).clip(RoundedCornerShape(999.dp)).background(Color.White))}}}
  if(rapat){
   Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
    .alpha(if(aktif)1f else 0.72f),
