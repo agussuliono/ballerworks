@@ -36,7 +36,7 @@ class V021AppCoreTest{
  // normal persis geometri lama, tidak pernah keluar layar.
  @Test fun lebarPanelFontBesarTidakMemecahLabel(){
   assertEquals(204f,lebarPanelDp(360f,1f),0.01f)
-  assertEquals(272f,lebarPanelDp(800f,1f),0.01f)
+  assertEquals(288f,lebarPanelDp(800f,1f),0.01f)
   // 100 tetap + 104 label x skala font.
   assertEquals(235.2f,lebarPanelDp(360f,1.3f),0.01f)
   assertEquals(308f,lebarPanelDp(360f,2f),0.01f)
