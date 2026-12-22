@@ -1236,7 +1236,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.Center){
    CircularProgressIndicator(Modifier.size(18.dp),
-    color=SkyGlass.teksSekunder(gelap),strokeWidth=2.5.dp)
+    color=SkyGlass.redup(gelap),strokeWidth=2.5.dp)
    Spacer(Modifier.width(10.dp))
    Text("Memuat foto…",color=warnaTeks,fontSize=13.sp,
     fontWeight=FontWeight.Bold)}
@@ -1323,7 +1323,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.padding(24.dp)
        .semantics{liveRegion=LiveRegionMode.Polite})
      else CircularProgressIndicator(
-      color=SkyGlass.teksSekunder(gelap),
+      color=SkyGlass.redup(gelap),
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
@@ -1990,7 +1990,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .padding(top=4.dp)
      .width(44.dp).height(4.dp)
      .clip(RoundedCornerShape(999.dp))
-     .background(SkyGlass.teksSekunder(gelap).copy(alpha=0.45f)))
+     .background(SkyGlass.redup(gelap).copy(alpha=0.45f)))
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(18.dp)){
@@ -2000,7 +2000,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.weight(1f).semantics{heading()})
      if(bitmaps.isNotEmpty())Text("${bitmaps.size} foto",
-      color=SkyGlass.teksSekunder(gelap),fontSize=12.5.sp,
+      color=SkyGlass.redup(gelap),fontSize=12.5.sp,
       lineHeight=18.sp,fontWeight=FontWeight.ExtraBold,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
@@ -3255,7 +3255,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    Trek(Modifier.weight(1f))
    Text("${formatNilai(nilaiTampil)}"+
     if(satuan.isNotEmpty())" $satuan" else "",
-    color=SkyGlass.teksSekunder(gelap),fontSize=13.sp,lineHeight=18.sp,
+    color=SkyGlass.redup(gelap),fontSize=13.sp,lineHeight=18.sp,
     fontWeight=FontWeight.ExtraBold,maxLines=1,
     textAlign=androidx.compose.ui.text.style.TextAlign.End,
     style=TextStyle(fontFeatureSettings="tnum",
@@ -3270,7 +3270,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      modifier=Modifier.weight(1f))
     Text("${formatNilai(nilaiTampil)}"+
      if(satuan.isNotEmpty())" $satuan" else "",
-     color=SkyGlass.teksSekunder(gelap),fontSize=12.5.sp,lineHeight=18.sp,
+     color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=18.sp,
      fontWeight=FontWeight.ExtraBold,
      textAlign=androidx.compose.ui.text.style.TextAlign.End,
      style=TextStyle(fontFeatureSettings="tnum",
