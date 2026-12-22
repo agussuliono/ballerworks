@@ -688,10 +688,10 @@ private class PemilikSiklusLayar:LifecycleOwner{
    getarHalus(ctx,getar);klik()}
   .semantics(mergeDescendants=true){
    contentDescription="$label — buka $label"}
-  .padding(horizontal=16.dp,vertical=5.dp),
+  .padding(horizontal=8.dp,vertical=5.dp),
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(14.dp)){
-  Box(Modifier.size(36.dp).clip(BentukKapsul)
+  horizontalArrangement=Arrangement.spacedBy(10.dp)){
+  Box(Modifier.size(32.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
