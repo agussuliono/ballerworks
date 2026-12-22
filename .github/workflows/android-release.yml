@@ -98,6 +98,18 @@ jobs:
             native/app/build/test-results/testDebugUnitTest/**
           if-no-files-found: warn
 
+      - name: Pratinjau render 116 sementara
+        if: github.event_name == 'pull_request'
+        run: |
+          cp -r render-out /tmp/render116
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git checkout --orphan render-preview-116
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/render116/80-*.png /tmp/render116/101-*.png /tmp/render116/70-*.png /tmp/render116/136-*.png /tmp/render116/137-*.png /tmp/render116/138-*.png /tmp/render116/139-*.png .
+          git add *.png
+          git commit -m "render preview 116"
+          git push --force origin render-preview-116
       - name: Publish GitHub Release (khusus tag native-v*)
         if: startsWith(github.ref, 'refs/tags/native-v')
         env:

@@ -812,7 +812,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    .align(Alignment.TopCenter)
    .verticalScroll(rememberScrollState()).imePadding()
    .padding(horizontal=30.dp)
-   .padding(top=maxOf(18.dp,
+   .padding(top=maxOf(20.dp,
     WindowInsets.statusBars.asPaddingValues()
      .calculateTopPadding()+12.dp),
     bottom=64.dp+WindowInsets.navigationBars.asPaddingValues()

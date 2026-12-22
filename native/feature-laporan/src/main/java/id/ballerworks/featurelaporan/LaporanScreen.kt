@@ -782,7 +782,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     pegasKritis(280))}
   val progresDock=remember{derivedStateOf{1f-progresPad.value}}
   val progresPadState=remember{derivedStateOf{progresPad.value}}
-  val jarakKartu=12.dp
+  val jarakKartu=14.dp
   val skalaFont=LocalDensity.current.fontScale
   val padAtasKartu=maxOf(12.dp,
    WindowInsets.statusBars.asPaddingValues()
@@ -1869,7 +1869,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .padding(horizontal=8.dp).padding(top=16.dp,bottom=8.dp),
-      verticalArrangement=Arrangement.spacedBy(6.dp)){
+      verticalArrangement=Arrangement.spacedBy(8.dp)){
       // + tersedia semua kolom (parser sama, P2-19).
       val tombol=listOf("1","2","3","hapus","4","5","6","+",
        "7","8","9","kiri","","0","","kanan")
