@@ -1782,7 +1782,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        alpha=alphaDividerDock(progresPadState.value)})
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .padding(horizontal=16.dp).padding(top=12.dp,bottom=16.dp)){
+      .padding(horizontal=16.dp).padding(top=12.dp,bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
       @Composable fun TombolDock(label:String,tinggi:Dp,
        ukuranFont:TextUnit,tebal:FontWeight,aktifTombol:Boolean,
        modifier:Modifier,aksi:()->Unit){
@@ -1836,7 +1836,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           color=when{
            // v0.25 tombol WA Gelap diperhidup; teks putih
            // kedua tema supaya kontras tetap >=4,5:1.
-           label=="Kirim ke WA"&&aktifTombol->Color(0xFF0B1220)label=="Kirim ke WA"&&!aktifTombol->teks.copy(alpha=if(gelap)0.55f else 0.58f)
+           label=="Kirim ke WA"->if(aktifTombol)Color(0xFF0B1220) else teks.copy(alpha=if(gelap)0.55f else 0.58f)
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
