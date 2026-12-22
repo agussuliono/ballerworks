@@ -3897,7 +3897,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        Box(Modifier.size(if(aktifTitik)12.dp else 8.dp)
         .clip(RoundedCornerShape(999.dp))
         .background(if(aktifTitik)SkyGlass.NavyGridFoto
-         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.aksen(gelap))}}}}}
+         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.aksen(gelap)))}}}}}
   Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
    .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
    .clip(RoundedCornerShape(999.dp))
