@@ -1176,7 +1176,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     verticalArrangement=Arrangement.spacedBy(12.dp)){
    Row(Modifier.fillMaxWidth(),
     verticalAlignment=Alignment.CenterVertically,
-    horizontalArrangement=Arrangement.spacedBy(18.dp)){
+    horizontalArrangement=Arrangement.spacedBy(12.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
     Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
@@ -1993,7 +1993,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .background(SkyGlass.redup(gelap).copy(alpha=0.45f)))
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(18.dp)){
+     horizontalArrangement=Arrangement.spacedBy(12.dp)){
      Text(if(tab=="tata")"Tata Letak" else "Teks",
       color=warnaTeks,fontSize=17.sp,lineHeight=23.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
@@ -2249,7 +2249,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   .graphicsLayer{alpha=alphaState.value}
   .clip(RoundedCornerShape(999.dp))
   .background(Color.Black.copy(alpha=0.62f))
-  .padding(horizontal=12.dp,vertical=6.dp)
+  .padding(horizontal=12.dp,vertical=4.dp)
   .clearAndSetSemantics{}){
   Text(label,color=Color.White,fontSize=13.sp,
    fontWeight=FontWeight.ExtraBold,maxLines=1)}}
@@ -2291,7 +2291,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   .graphicsLayer{alpha=alphaState.value}
   .clip(RoundedCornerShape(999.dp))
   .background(Color.Black.copy(alpha=0.62f))
-  .padding(horizontal=12.dp,vertical=6.dp)
+  .padding(horizontal=12.dp,vertical=4.dp)
   .clearAndSetSemantics{}){
   Text(label,color=Color.White,fontSize=13.sp,
    fontWeight=FontWeight.ExtraBold,maxLines=1)}}
@@ -3241,13 +3241,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     .size(16.dp).shadow(3.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
     .background(if(aktif)SkyGlass.MintGridFoto else SkyGlass.redup(gelap))
-    .border(2.5.dp,Color.White.copy(alpha=0.95f),
+    .border(2.5.dp,Color.White.copy(alpha=0.55f),
      RoundedCornerShape(999.dp)))}}
  if(rapat){
   Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
    .alpha(if(aktif)1f else 0.72f),
    verticalAlignment=Alignment.CenterVertically,
-   horizontalArrangement=Arrangement.spacedBy(18.dp)){
+   horizontalArrangement=Arrangement.spacedBy(12.dp)){
    Text(label,color=SkyGlass.redup(gelap),fontSize=13.sp,
     lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,
     overflow=TextOverflow.Ellipsis,
@@ -3553,7 +3553,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   // (maksimal dua baris) dan indikator scroll sheet di kanan.
   polaUntuk(jumlah).chunked(6).forEach{barisPola->
    Row(Modifier.fillMaxWidth(),
-    horizontalArrangement=Arrangement.spacedBy(18.dp)){
+    horizontalArrangement=Arrangement.spacedBy(12.dp)){
     barisPola.forEach{p->
      val adalahFavorit=if(p.kunci=="custom")kustomFavorit
       else favorit==p.kunci&&!kustomFavorit
@@ -3646,7 +3646,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     "${setup.gfBarisKustom} baris untuk $jumlah foto",
     color=SkyGlass.redup(gelap),fontSize=12.sp,
     lineHeight=17.sp,fontWeight=FontWeight.SemiBold)
-   Row(horizontalArrangement=Arrangement.spacedBy(18.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
     Column(Modifier.weight(1f)){
      SliderGridFoto(gelap,"Kolom (Kustom)",
       setup.gfKolomKustom.toFloat(),
@@ -3703,7 +3703,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Row(Modifier.fillMaxWidth()
   .padding(end=16.dp).graphicsLayer{alpha=if(sibuk)0.72f else 1f},
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(18.dp)){
+  horizontalArrangement=Arrangement.spacedBy(12.dp)){
   Box(Modifier.weight(1f)){
    BidangTeksBallerWorks(setup.gfTeks,
     {onSetup(setup.copy(gfTeks=it.take(40)))},gelap,
@@ -3796,7 +3796,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   PilihanWarna(gelap,"Warna huruf",setup.gfTeksWarna,
    aktif=!sibuk){onSetup(setup.copy(gfTeksWarna=it))}
   Row(Modifier.fillMaxWidth(),
-   horizontalArrangement=Arrangement.spacedBy(18.dp)){
+   horizontalArrangement=Arrangement.spacedBy(12.dp)){
    @Composable fun RowScope.PilSetup(label:String,
     jenis:JenisIkonGF,nyala:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
