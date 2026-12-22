@@ -402,7 +402,7 @@ class MainActivity:ComponentActivity(){
       // isi terpotong. Samping 10 membuat baris 184 pada lebar
       // panel 204.
       Column(Modifier.fillMaxSize()
-       .padding(horizontal=22.dp)){
+       .padding(horizontal=14.dp)){
        Spacer(Modifier.height(30.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false}){
@@ -688,17 +688,17 @@ private class PemilikSiklusLayar:LifecycleOwner{
    getarHalus(ctx,getar);klik()}
   .semantics(mergeDescendants=true){
    contentDescription="$label — buka $label"}
-  .padding(horizontal=18.dp,vertical=14.dp),
+  .padding(horizontal=10.dp,vertical=14.dp),
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(10.dp)){
   Box(Modifier.size(32.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
-  Text(label,color=teksPanel,fontSize=17.sp,lineHeight=24.sp,
+  Text(label,color=teksPanel,fontSize=15.5.sp,lineHeight=22.sp,
    fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-  IkonChevron(teksPanel.copy(alpha=if(gelap)0.30f else 0.36f),26.dp)}}
+  IkonChevron(teksPanel.copy(alpha=if(gelap)0.30f else 0.36f),20.dp)}}
 
 // Pengaturan Tema C v0.21 pilihan Mas: premium satu kartu
 // kaca tanpa garis tepi (KartuSkyGlass Preview 1), semua
