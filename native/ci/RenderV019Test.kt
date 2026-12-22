@@ -154,9 +154,9 @@ class RenderV019Test{
   val berkas=(0 until jumlah).map{i->
    val b=Bitmap.createBitmap(800,600,Bitmap.Config.ARGB_8888)
    val c=Canvas(b); c.drawColor(warna[i%warna.size].toInt())
-   val p=Paint().apply{color=AColor.WHITE;textSize=110f
+   val p=Paint().apply{color=AColor.WHITE;textSize=88f
     isFakeBoldText=true}
-   c.drawText("FOTO ${i+1}",110f,330f,p)
+   c.drawText("FOTO ${i+1}",185f,330f,p)
    File(app.cacheDir,"contoh-v018-${i+1}.jpg").also{f->
     FileOutputStream(f).use{
      b.compress(Bitmap.CompressFormat.JPEG,90,it)}}}

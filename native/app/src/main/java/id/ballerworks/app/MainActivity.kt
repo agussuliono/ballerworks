@@ -410,7 +410,7 @@ class MainActivity:ComponentActivity(){
          else SkyGlass.PanelIkonTerang,21.dp)}
        Spacer(Modifier.weight(1f))
        HorizontalDivider(color=garis,thickness=1.dp,
-        modifier=Modifier.padding(horizontal=6.dp))
+        modifier=Modifier.padding(horizontal=18.dp))
        Spacer(Modifier.height(10.dp))
        BarisPanel(gelap,teksPanel,"Pengaturan",pengaturan.getar,
         {pengaturanPernahDibuka=true;layar=2;panel=false}){
@@ -786,12 +786,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
      Column(horizontalAlignment=Alignment.CenterHorizontally,
-      verticalArrangement=Arrangement.spacedBy(3.dp)){
+      verticalArrangement=Arrangement.spacedBy(4.dp)){
       when(k){
-       "gelap"->IkonBulan(warnaIkon,20.dp)
-       "terang"->IkonMatahari(warnaIkon,20.dp)
-       else->IkonPonsel(warnaIkon,20.dp)}
-      Text(l,fontSize=11.5.sp,lineHeight=15.sp,
+       "gelap"->IkonBulan(warnaIkon,21.dp)
+       "terang"->IkonMatahari(warnaIkon,21.dp)
+       else->IkonPonsel(warnaIkon,21.dp)}
+      Text(l,fontSize=12.sp,lineHeight=15.sp,
        fontWeight=if(aktif)FontWeight.Bold
         else FontWeight.SemiBold,
        maxLines=2,softWrap=true,
