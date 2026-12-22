@@ -1828,7 +1828,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
           "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
           else->Text("×",color=warnaIkon,fontSize=21.sp,fontWeight=FontWeight.Bold)}}
-        Text(l,color=warnaLabel,fontSize=10.5.sp,lineHeight=13.sp,
+        Text(l,color=warnaLabel,fontSize=11.sp,lineHeight=14.sp,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.ExtraBold
           else FontWeight.Medium)}}}}
@@ -3445,7 +3445,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     verticalArrangement=Arrangement.Center){
     IkonGF(jenis,if(aktifTombol)SkyGlass.aksen(gelap)
      else SkyGlass.teks(gelap).copy(alpha=0.85f),22.dp)
-    Text(label,color=SkyGlass.teks(gelap),fontSize=10.5.sp,
+    Text(label,color=SkyGlass.teks(gelap),fontSize=11.sp,
      lineHeight=13.sp,fontWeight=FontWeight.Bold,maxLines=1,
      overflow=TextOverflow.Ellipsis)}}
   Transform("Putar Kiri",JenisIkonGF.PUTAR_KIRI){
