@@ -393,7 +393,7 @@ class MainActivity:ComponentActivity(){
        isTraversalGroup=true}){
       val teksPanel=if(gelap)SkyGlass.PanelTeksGelap
        else SkyGlass.PanelTeksTerang
-      val garis=teksPanel.copy(alpha=if(gelap)0.10f else 0.09f)
+      val garis=teksPanel.copy(alpha=if(gelap)0.34f else 0.30f)
       // Distribusi jendela 80dvh: Grid Foto di atas tanpa
       // garis, pengisi fleksibel di tengah badan panel, lalu
       // satu garis tipis tepat di atas Pengaturan di bawah.
@@ -407,15 +407,15 @@ class MainActivity:ComponentActivity(){
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false}){
         IkonGrid(if(gelap)SkyGlass.PanelIkonGelap
-         else SkyGlass.PanelIkonTerang,21.dp)}
+         else SkyGlass.PanelIkonTerang,32.dp)}
        Spacer(Modifier.weight(1f))
        HorizontalDivider(color=garis,thickness=1.dp,
-        modifier=Modifier.padding(horizontal=18.dp))
+        modifier=Modifier.padding(horizontal=6.dp))
        Spacer(Modifier.height(10.dp))
        BarisPanel(gelap,teksPanel,"Pengaturan",pengaturan.getar,
         {pengaturanPernahDibuka=true;layar=2;panel=false}){
         IkonGir(if(gelap)SkyGlass.PanelIkonGelap
-         else SkyGlass.PanelIkonTerang,22.dp)}
+         else SkyGlass.PanelIkonTerang,34.dp)}
        Spacer(Modifier.height(14.dp))}}}
    // Splash tunggal di atas semua dan melepas diri sesudah
    // animasi persis sumber lama selesai.
@@ -681,24 +681,24 @@ private class PemilikSiklusLayar:LifecycleOwner{
  ikon:@Composable ()->Unit){
  val ctx=LocalContext.current
  val sumber=remember(label){MutableInteractionSource()}
- Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
+ Row(Modifier.fillMaxWidth().heightIn(min=72.dp)
   .testTag("panel-"+label.lowercase().replace(" ","-"))
   .clip(BentukRadiusKartu).tekanSkala(sumber,0.98f)
   .clickable(sumber,indication=null){
    getarHalus(ctx,getar);klik()}
   .semantics(mergeDescendants=true){
    contentDescription="$label — buka $label"}
-  .padding(horizontal=8.dp,vertical=5.dp),
+  .padding(horizontal=18.dp,vertical=14.dp),
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(10.dp)){
   Box(Modifier.size(32.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
-  Text(label,color=teksPanel,fontSize=13.5.sp,lineHeight=21.75.sp,
+  Text(label,color=teksPanel,fontSize=17.sp,lineHeight=24.sp,
    fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-  IkonChevron(teksPanel.copy(alpha=if(gelap)0.62f else 0.68f),18.dp)}}
+  IkonChevron(teksPanel.copy(alpha=if(gelap)0.30f else 0.36f),26.dp)}}
 
 // Pengaturan Tema C v0.21 pilihan Mas: premium satu kartu
 // kaca tanpa garis tepi (KartuSkyGlass Preview 1), semua
@@ -711,7 +711,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
 // dan toleransi tidak berubah dari v0.20.
 @Composable private fun ChipIkonPengaturan(gelap:Boolean,
  redup:Boolean=false,ikon:@Composable (Color)->Unit){
- Box(Modifier.size(36.dp).clip(BentukRadiusKartu)
+ Box(Modifier.size(56.dp).clip(BentukRadiusKartu)
   // Alas selalu opak, termasuk chip redup Tentang.
   .background(if(redup)SkyGlass.temaTrek(gelap)
    else SkyGlass.pengaturanIkonBg(gelap)),
@@ -755,7 +755,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
  // Sesuai Sistem tidak terpotong pada font besar.
  val skalaFont=densitas.fontScale.coerceIn(1f,1.5f)
  BoxWithConstraints(Modifier.fillMaxWidth()
-  .height((72f*skalaFont).dp)
+  .height((104f*skalaFont).dp)
   .clip(BentukRadiusKartu)
   .background(SkyGlass.temaTrek(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),BentukRadiusKartu)
   .padding(4.dp)){
@@ -788,9 +788,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
      Column(horizontalAlignment=Alignment.CenterHorizontally,
       verticalArrangement=Arrangement.spacedBy(12.dp)){
       when(k){
-       "gelap"->IkonBulan(warnaIkon,21.dp)
-       "terang"->IkonMatahari(warnaIkon,21.dp)
-       else->IkonPonsel(warnaIkon,21.dp)}
+       "gelap"->IkonBulan(warnaIkon,34.dp)
+       "terang"->IkonMatahari(warnaIkon,34.dp)
+       else->IkonPonsel(warnaIkon,34.dp)}
       Text(l,fontSize=12.sp,lineHeight=15.sp,
        fontWeight=if(aktif)FontWeight.Bold
         else FontWeight.SemiBold,
@@ -808,10 +808,10 @@ private class PemilikSiklusLayar:LifecycleOwner{
  var tolAtas by remember(pengaturan.tolAtas){
   mutableStateOf(pengaturan.tolAtas.toString())}
  Box(Modifier.fillMaxSize()){
-  Column(Modifier.widthIn(max=768.dp).fillMaxSize()
+  Column(Modifier.widthIn(max=600.dp).fillMaxSize()
    .align(Alignment.TopCenter)
    .verticalScroll(rememberScrollState()).imePadding()
-   .padding(horizontal=30.dp)
+   .padding(horizontal=48.dp)
    .padding(top=maxOf(20.dp,
     WindowInsets.statusBars.asPaddingValues()
      .calculateTopPadding()+12.dp),
@@ -827,7 +827,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
      IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=1.9f)}
-    Text("Pengaturan",color=teks,fontSize=28.sp,lineHeight=34.sp,
+    Text("Pengaturan",color=teks,fontSize=36.sp,lineHeight=42.sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})}
    Spacer(Modifier.height(20.dp))
@@ -836,9 +836,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
    // jarak lega tiap baris.
    Text("Produksi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
    Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Column(Modifier.padding(vertical=16.dp)){
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=28.dp,vertical=20.dp)){Column(Modifier.padding(vertical=16.dp)){
      JudulBarisPengaturan(gelap,"Toleransi Flexlink"){warna->
-      IkonToleransi(warna,20.dp)}
+      IkonToleransi(warna,34.dp)}
      Spacer(Modifier.height(14.dp))
      // Kosong atau tanda minus saja tidak disimpan. Saat fokus
      // hilang teks kembali ke nilai tersimpan yang sama sehingga
@@ -902,29 +902,29 @@ private class PemilikSiklusLayar:LifecycleOwner{
         warnaTeks=SkyGlass.toleransiAngka(gelap),
         warnaAlas=SkyGlass.toleransiAlas(gelap))}}}
    }
-   Spacer(Modifier.height(18.dp))
+   Spacer(Modifier.height(34.dp))
    Text("Tampilan",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
    Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Column(Modifier.padding(vertical=16.dp)){
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=28.dp,vertical=20.dp)){Column(Modifier.padding(vertical=16.dp)){
      JudulBarisPengaturan(gelap,"Tema"){warna->
-      IkonTema(warna,24.dp)}
+      IkonTema(warna,36.dp)}
      Spacer(Modifier.height(14.dp))
      KontrolTemaGeser(gelap,pengaturan.tema){k->
       ubah(pengaturan.copy(tema=k))}}
-    Row(Modifier.padding(vertical=24.dp),
+    Row(Modifier.padding(vertical=38.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(7.dp)){ChipIkonPengaturan(gelap){warna->
-      IkonKalender(warna,24.dp)}
+      IkonKalender(warna,36.dp)}
      BoxWithConstraints(Modifier.weight(1f)){val skalaFont=LocalDensity.current.fontScale;val ukuranFont=(maxWidth.value/(16f*0.62f*skalaFont)).coerceIn(4.5f,13.5f);Text("Tanggal Otomatis",color=teks,fontSize=ukuranFont.sp,lineHeight=(ukuranFont*1.3f).sp,letterSpacing=(-0.1).sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false)}
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
       mint=true)}
-    Row(Modifier.padding(vertical=24.dp),
+    Row(Modifier.padding(vertical=38.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(22.dp)){
      ChipIkonPengaturan(gelap){warna->
-      IkonGetar(warna,20.dp)}
+      IkonGetar(warna,34.dp)}
      Text("Getar",color=teks,fontSize=15.sp,
       lineHeight=20.sp,fontWeight=FontWeight.Bold,
       modifier=Modifier.weight(1f))
@@ -932,17 +932,17 @@ private class PemilikSiklusLayar:LifecycleOwner{
       pengaturan.getar,
       ubah={ubah(pengaturan.copy(getar=it))},mint=true)}
    }
-   Spacer(Modifier.height(18.dp))
+   Spacer(Modifier.height(34.dp))
    Text("Aplikasi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
    Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=32.dp,vertical=20.dp)){
     SeksiUpdate(gelap,pengaturan){ubah(it)}
     // Tentang paling bawah, redup.
-    Row(Modifier.padding(vertical=24.dp),
+    Row(Modifier.padding(vertical=38.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(22.dp)){
      ChipIkonPengaturan(gelap,redup=true){warna->
-      IkonInfo(warna,20.dp)}
+      IkonInfo(warna,34.dp)}
      Text("Tentang",color=SkyGlass.redup(gelap),
       fontSize=13.sp,lineHeight=18.sp,
       fontWeight=FontWeight.SemiBold,
@@ -952,5 +952,5 @@ private class PemilikSiklusLayar:LifecycleOwner{
       color=SkyGlass.redup(gelap),fontSize=12.5.sp,
       lineHeight=18.sp)}
    }
-   Spacer(Modifier.height(18.dp))
+   Spacer(Modifier.height(34.dp))
   }}}
