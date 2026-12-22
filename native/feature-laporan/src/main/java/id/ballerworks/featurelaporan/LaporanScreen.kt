@@ -1868,7 +1868,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        alpha=alphaDividerNumpad(progresPadState.value)})
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .padding(horizontal=8.dp).padding(top=16.dp,bottom=8.dp),
+      .padding(horizontal=12.dp).padding(top=14.dp,bottom=10.dp),
       verticalArrangement=Arrangement.spacedBy(8.dp)){
       // + tersedia semua kolom (parser sama, P2-19).
       val tombol=listOf("1","2","3","hapus","4","5","6","+",

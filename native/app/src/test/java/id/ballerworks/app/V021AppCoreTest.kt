@@ -36,12 +36,12 @@ class V021AppCoreTest{
  // normal persis geometri lama, tidak pernah keluar layar.
  @Test fun lebarPanelFontBesarTidakMemecahLabel(){
   assertEquals(204f,lebarPanelDp(360f,1f),0.01f)
-  assertEquals(272f,lebarPanelDp(800f,1f),0.01f)
-  // 100 tetap + 104 label x skala font.
-  assertEquals(235.2f,lebarPanelDp(360f,1.3f),0.01f)
-  assertEquals(308f,lebarPanelDp(360f,2f),0.01f)
+  assertEquals(288f,lebarPanelDp(800f,1f),0.01f)
+  // 84 tetap + 120 label x skala font.
+  assertEquals(240f,lebarPanelDp(360f,1.3f),0.01f)
+  assertEquals(324f,lebarPanelDp(360f,2f),0.01f)
   // Skala di atas 2 dijepit dan batas layar tetap berlaku.
-  assertEquals(308f,lebarPanelDp(360f,3f),0.01f)
+  assertEquals(324f,lebarPanelDp(360f,3f),0.01f)
   assertTrue(lebarPanelDp(320f,2f)<=304f)
   assertEquals(204f,lebarPanelDp(360f,Float.NaN),0.01f)}
  // Panel v0.237: blur dinamis dihapus, gelap scrim tetap
