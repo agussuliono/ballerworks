@@ -869,7 +869,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
       ubah(pengaturan.copy(tolBawah=b,tolAtas=a))}
      Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Top){
       Column(Modifier.weight(1f)){
-       Text("Bawah",color=SkyGlass.redup(gelap),
+       Text("Bawah",color=SkyGlass.redup(gelap),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center,
         fontSize=11.5.sp,lineHeight=15.sp,
         fontWeight=FontWeight.Bold)
        Spacer(Modifier.height(6.dp))
@@ -887,7 +887,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
         warnaTeks=SkyGlass.toleransiAngka(gelap),
         warnaAlas=SkyGlass.toleransiAlas(gelap))}
       Column(Modifier.weight(1f)){
-       Text("Atas",color=SkyGlass.redup(gelap),
+       Text("Atas",color=SkyGlass.redup(gelap),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center,
         fontSize=11.5.sp,lineHeight=15.sp,
         fontWeight=FontWeight.Bold)
        Spacer(Modifier.height(6.dp))

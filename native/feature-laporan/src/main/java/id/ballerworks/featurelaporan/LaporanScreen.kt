@@ -1603,7 +1603,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      if(modeIsi)Modifier.fillMaxWidth().tinggiAnimasi(true)
       else Modifier.fillMaxWidth(),
      hasil=true,penuh=modeIsi,
-     padding=PaddingValues(horizontal=14.dp,vertical=10.dp)){
+     padding=PaddingValues(start=14.dp,end=14.dp,top=12.dp,bottom=16.dp)){
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){
@@ -1790,7 +1790,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box(modifier.heightIn(min=44.dp)
         // Layout 107: WA belum bisa memakai brush sekunder pucat/slate, bukan biru utama,
         // alpha kaca 0,88 tetap clickable untuk membuka dialog alasan.
-        .alpha(if(aktifTombol||label=="Kirim ke WA")1f else 0.88f)
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.55f else 0.88f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
