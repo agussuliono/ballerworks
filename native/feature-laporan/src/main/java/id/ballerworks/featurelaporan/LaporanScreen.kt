@@ -1790,7 +1790,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box(modifier.heightIn(min=44.dp)
         // Layout 107: WA belum bisa memakai brush sekunder pucat/slate, bukan biru utama,
         // alpha kaca 0,88 tetap clickable untuk membuka dialog alasan.
-        .alpha(if(aktifTombol)1f else 0.88f)
+        .alpha(if(aktifTombol||label=="Kirim ke WA")1f else 0.88f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
@@ -1836,7 +1836,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           color=when{
            // v0.25 tombol WA Gelap diperhidup; teks putih
            // kedua tema supaya kontras tetap >=4,5:1.
-           label=="Kirim ke WA"&&aktifTombol->Color(0xFF0B1220)
+           label=="Kirim ke WA"&&aktifTombol->Color(0xFF0B1220)label=="Kirim ke WA"&&!aktifTombol->teks.copy(alpha=if(gelap)0.55f else 0.58f)
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
