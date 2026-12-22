@@ -3041,7 +3041,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
 @Composable private fun BoxScope.IndikatorScrollSheet(
  gelap:Boolean,state:ScrollState){
  Canvas(Modifier.align(Alignment.CenterEnd)
-  .padding(end=2.dp).fillMaxHeight().width(4.dp)){
+  .padding(end=6.dp).fillMaxHeight().width(4.dp)){
   val maks=state.maxValue
   if(maks<=0||maks==Int.MAX_VALUE)return@Canvas
   val tinggi=size.height
@@ -3345,10 +3345,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      contentAlignment=Alignment.Center){
      Box(Modifier.size(16.dp).clip(RoundedCornerShape(999.dp))
       .background(warnaHex(w))
-      .border(if(hex.equals(w,true))2.dp else 1.dp,
-       if(hex.equals(w,true))if(w.equals("#ffffff",true))Color(0xFF64748B) else Color.White
+      .border(if(hex.equals(w,true))2.dp else if(w.equals("#ffffff",true))1.5.dp else 1.dp,
+       if(w.equals("#ffffff",true))Color(0xFF64748B) else if(hex.equals(w,true))Color.White
        else SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)))}}}
-  Box(Modifier.fillMaxWidth().heightIn(min=32.dp)
+  Box(Modifier.fillMaxWidth().heightIn(min=32.dp).padding(horizontal=11.dp)
    .onSizeChanged{lebarBar=it.width}
    .semantics{contentDescription=label
     stateDescription=namaWarna(hex);if(!aktif)disabled()}
@@ -3371,7 +3371,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     .size(22.dp).shadow(3.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
     .background(warnaHex(hex,Color.White))
-    .border(2.5.dp,Color.White,RoundedCornerShape(999.dp)))}}
+    .border(2.5.dp,if(hex.equals("#ffffff",true))Color(0xFF64748B) else Color.White,RoundedCornerShape(999.dp)))}}
 }
 
 
