@@ -1782,7 +1782,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        alpha=alphaDividerDock(progresPadState.value)})
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .padding(horizontal=16.dp).padding(top=12.dp,bottom=8.dp)){
+      .padding(horizontal=16.dp).padding(top=12.dp,bottom=16.dp)){
       @Composable fun TombolDock(label:String,tinggi:Dp,
        ukuranFont:TextUnit,tebal:FontWeight,aktifTombol:Boolean,
        modifier:Modifier,aksi:()->Unit){
@@ -1790,7 +1790,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box(modifier.heightIn(min=44.dp)
         // Kirim WA belum bisa: redup alpha 0,52 (Layout 102, prioritas Gemini) tetapi tetap clickable
         // untuk membuka dialog alasan; Reset nonaktif alpha 0,72.
-        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.52f else 0.72f)
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.68f else 0.72f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
@@ -1840,7 +1840,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
-      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+      Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
        TombolDock("Kirim ke WA",36.dp,12.5.sp,FontWeight.SemiBold,
         bisaKirim,Modifier.weight(1f).padding(horizontal=2.dp)){
         mintaKirim()}

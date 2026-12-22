@@ -36,7 +36,7 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
  val pathCache=remember{Path()}
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f
-  val garis=Stroke(1.85f*s,cap=StrokeCap.Round,
+  val garis=Stroke(1.6f*s,cap=StrokeCap.Round,
    join=StrokeJoin.Round)
   fun titik(x:Float,y:Float)=Offset(x*s,y*s)
   fun jalur(vararg xy:Float):Path{
@@ -90,21 +90,21 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     drawPath(jalur(19.5f,12f,14f,6.5f,14f,17.5f,19.5f,12f),
      warna,style=garis)
     drawLine(warna,titik(12f,4.5f),titik(12f,19.5f),
-     1.85f*s,StrokeCap.Round)}
+     1.6f*s,StrokeCap.Round)}
    JenisIkonGF.BALIK_V->{
     segitigaIsi(titik(12f,4.5f),titik(6.5f,10f),
      titik(17.5f,10f))
     drawPath(jalur(12f,19.5f,6.5f,14f,17.5f,14f,12f,19.5f),
      warna,style=garis)
     drawLine(warna,titik(4.5f,12f),titik(19.5f,12f),
-     1.85f*s,StrokeCap.Round)}
+     1.6f*s,StrokeCap.Round)}
    JenisIkonGF.POLA_TAJAM->{
     // Empat sel outline tegas bersudut kecil, keluarga
     // thumbnail pola yang sama. Radius lama 2,2 pada sel 7
     // membuat ikon dock ikut terlihat bulat, jadi radius
     // diturunkan ke 0,9 dan sambungan garis dibuat miter
     // supaya bentuk empat sel terbaca di ukuran dock.
-    val garisPola=Stroke(1.85f*s,cap=StrokeCap.Butt,
+    val garisPola=Stroke(1.6f*s,cap=StrokeCap.Butt,
      join=StrokeJoin.Miter)
     listOf(4f to 4f,13f to 4f,4f to 13f,13f to 13f)
      .forEach{(x,y)->drawRoundRect(warna.copy(alpha=0.36f),titik(x,y),
@@ -132,7 +132,7 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
    JenisIkonGF.CARI->{
     drawCircle(warna,6.2f*s,titik(10.5f,10.5f),style=garis)
     drawLine(warna,titik(15.2f,15.2f),titik(20f,20f),
-     1.85f*s,StrokeCap.Round)}
+     1.6f*s,StrokeCap.Round)}
    JenisIkonGF.URUT->{
     drawPath(jalur(8f,19f,8f,6f),warna,style=garis)
     drawPath(jalur(4.8f,9.2f,8f,5.8f,11.2f,9.2f),

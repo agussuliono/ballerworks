@@ -1191,7 +1191,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        else->"Kembali ke Pilih Foto"}
       if(sibuk)disabled()},
      contentAlignment=Alignment.Center){
-     IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=1.9f)}
+     IkonChevron(if(gelap)Color(0xFF93A8C7) else Color(0xFF64748B),24.dp,kiri=true,tebal=1.6f)}
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
       color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
@@ -1281,7 +1281,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     verticalArrangement=Arrangement.Center){
     Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
-     .shadow(22.dp,RoundedCornerShape(0.dp))
+     .shadow(22.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
      .clip(RoundedCornerShape(0.dp))
      .border(1.5.dp,SkyGlass.aksen(gelap).copy(alpha=0.75f),
       RoundedCornerShape(0.dp))
@@ -1327,7 +1327,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(26.dp))
+    Spacer(Modifier.height(22.dp))
     Row(Modifier.fillMaxWidth(),
      horizontalArrangement=Arrangement.spacedBy(10.dp)){
      val sumberWa=remember{MutableInteractionSource()}
@@ -1369,7 +1369,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // graphicsLayer saja sehingga gerak sheet tidak merekomposisi
    // papan dan tidak menganimasikan ukuran layout.
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .padding(horizontal=4.dp,vertical=2.dp),
+    .padding(horizontal=12.dp,vertical=12.dp),
     contentAlignment=Alignment.Center){
     val aksiDp=0.dp
     val papan=minOf(maxWidth,
@@ -2789,9 +2789,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // Indikator Pas/Penuh kecil dan jelas pada foto terpilih;
   // semantik sel sudah menyebut mode yang sama.
   if(terpilih&&!adalahSumber)Box(
-   Modifier.align(Alignment.TopStart)
-    .offset(y=(-20).dp)
-    .padding(start=6.dp)
+   Modifier.align(Alignment.BottomEnd)
+    .padding(end=6.dp,bottom=6.dp)
+    
     .clip(RoundedCornerShape(999.dp))
     .background(Color.Black.copy(alpha=0.62f))
     .border(1.dp,SkyGlass.aksen(gelap).copy(alpha=0.8f),
@@ -2807,7 +2807,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // Gagang sudut foto terpilih gaya preview.
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
-   val tebal=2.5.dp.toPx()
+   val tebal=3.dp.toPx()
    val panjang=minOf(18.dp.toPx(),size.width/3f,size.height/3f)
    val i=tebal/2f
    val kanan=size.width-i;val bawah=size.height-i
@@ -3048,7 +3048,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   val thumb=(tinggi*tinggi/(tinggi+maks))
    .coerceAtLeast(24.dp.toPx()).coerceAtMost(tinggi)
   val y=(tinggi-thumb)*(state.value.toFloat()/maks)
-  drawRoundRect(SkyGlass.aksen(gelap).copy(alpha=0.8f),
+  drawRoundRect((if(gelap)Color(0xFF93A8C7) else Color(0xFF64748B)).copy(alpha=0.95f),
    Offset(0f,y),androidx.compose.ui.geometry.Size(
     size.width,thumb),
    androidx.compose.ui.geometry.CornerRadius(
@@ -3346,7 +3346,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      Box(Modifier.size(16.dp).clip(RoundedCornerShape(999.dp))
       .background(warnaHex(w))
       .border(if(hex.equals(w,true))2.dp else 1.dp,
-       if(hex.equals(w,true))SkyGlass.MintGridFoto
+       if(hex.equals(w,true))if(w.equals("#ffffff",true))Color(0xFF64748B) else Color.White
        else SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)))}}}
   Box(Modifier.fillMaxWidth().heightIn(min=32.dp)
    .onSizeChanged{lebarBar=it.width}
@@ -3539,7 +3539,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.fillMaxSize()
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
-  .padding(end=6.dp,bottom=24.dp),
+  .padding(end=16.dp,bottom=24.dp),
   verticalArrangement=Arrangement.spacedBy(8.dp)){
  when(subKini){
  "foto"->SheetFoto(gelap,jumlah,terpilih,selTerpilih,sibuk,
@@ -3786,7 +3786,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.fillMaxSize()
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
-  .padding(end=6.dp,bottom=4.dp),
+  .padding(end=16.dp,bottom=4.dp),
   verticalArrangement=Arrangement.spacedBy(8.dp)){
  when(subKini){
  "warna"->{
@@ -3878,7 +3878,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        kotlin.math.abs(teksX-x)<0.06f&&
        kotlin.math.abs(teksY-y)<0.06f
       val sumber=remember(x,y){MutableInteractionSource()}
-      Box(Modifier.size(44.dp)
+      Box(Modifier.size(36.dp)
        .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
        .clip(RoundedCornerShape(999.dp))
        .background(if(aktifTitik)SkyGlass.OrbAktifGridFotoBrush

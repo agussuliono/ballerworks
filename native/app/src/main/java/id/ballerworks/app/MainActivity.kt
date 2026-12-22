@@ -755,9 +755,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
  // Sesuai Sistem tidak terpotong pada font besar.
  val skalaFont=densitas.fontScale.coerceIn(1f,1.5f)
  BoxWithConstraints(Modifier.fillMaxWidth()
-  .height((64f*skalaFont).dp)
+  .height((72f*skalaFont).dp)
   .clip(BentukRadiusKartu)
-  .background(SkyGlass.temaTrek(gelap))
+  .background(SkyGlass.temaTrek(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),BentukRadiusKartu)
   .padding(4.dp)){
   val lebarSegmen=maxWidth/3 // Layout 102: maxWidth sudah di dalam padding 4dp
   // Kenop di bawah pilihan: hanya translationX dan
@@ -770,7 +770,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
     ambientShadowColor=SkyGlass.bayanganKartu(gelap)
     spotShadowColor=SkyGlass.bayanganKartu(gelap)}
    .clip(BentukRadiusKartu)
-   .background(SkyGlass.temaKenop(gelap)))
+   .background(SkyGlass.temaKenop(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),BentukRadiusKartu))
   Row(Modifier.fillMaxSize()){
    opsi.forEach{(k,l)->
     val aktif=tema==k
@@ -909,7 +909,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
     Column(Modifier.padding(vertical=16.dp)){
      JudulBarisPengaturan(gelap,"Tema"){warna->
-      IkonTema(warna,20.dp)}
+      IkonTema(warna,24.dp)}
      Spacer(Modifier.height(14.dp))
      KontrolTemaGeser(gelap,pengaturan.tema){k->
       ubah(pengaturan.copy(tema=k))}}
