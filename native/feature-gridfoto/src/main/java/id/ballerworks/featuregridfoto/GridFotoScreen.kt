@@ -1172,8 +1172,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
    Column(Modifier.fillMaxWidth().heightIn(min=56.dp)
-    .padding(horizontal=4.dp,vertical=4.dp),
-    verticalArrangement=Arrangement.spacedBy(18.dp)){
+    .padding(horizontal=12.dp,vertical=4.dp),
+    verticalArrangement=Arrangement.spacedBy(12.dp)){
    Row(Modifier.fillMaxWidth(),
     verticalAlignment=Alignment.CenterVertically,
     horizontalArrangement=Arrangement.spacedBy(18.dp)){
@@ -1236,7 +1236,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.Center){
    CircularProgressIndicator(Modifier.size(18.dp),
-    color=SkyGlass.aksen(gelap),strokeWidth=2.5.dp)
+    color=SkyGlass.redup(gelap),strokeWidth=2.5.dp)
    Spacer(Modifier.width(10.dp))
    Text("Memuat foto…",color=warnaTeks,fontSize=13.sp,
     fontWeight=FontWeight.Bold)}
@@ -1273,7 +1273,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     androidx.compose.ui.unit.IntSize.Zero)}
    val skalaZoomTerkini by rememberUpdatedState(skalaZoom)
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .navigationBarsPadding().padding(horizontal=4.dp,vertical=4.dp),
+    .navigationBarsPadding().padding(horizontal=12.dp,vertical=4.dp),
     contentAlignment=Alignment.Center){
    val papanPreview=minOf(maxWidth,
     (maxHeight-36.dp).coerceAtLeast(0.dp))
@@ -1281,10 +1281,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     verticalArrangement=Arrangement.Center){
     Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
-     .shadow(38.dp,RoundedCornerShape(0.dp))
-     .clip(RoundedCornerShape(0.dp))
+     .shadow(38.dp,RoundedCornerShape(12.dp))
+     .clip(RoundedCornerShape(12.dp))
      .border(1.5.dp,SkyGlass.aksen(gelap).copy(alpha=0.75f),
-      RoundedCornerShape(0.dp))
+      RoundedCornerShape(12.dp))
      .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
      .pointerInput(Unit){
       detectTapGestures(onDoubleTap={
@@ -1323,7 +1323,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.padding(24.dp)
        .semantics{liveRegion=LiveRegionMode.Polite})
      else CircularProgressIndicator(
-      color=SkyGlass.aksen(gelap),
+      color=SkyGlass.redup(gelap),
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
@@ -1369,7 +1369,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // graphicsLayer saja sehingga gerak sheet tidak merekomposisi
    // papan dan tidak menganimasikan ukuran layout.
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .padding(horizontal=4.dp,vertical=4.dp),
+    .padding(horizontal=12.dp,vertical=4.dp),
     contentAlignment=Alignment.Center){
     val aksiDp=0.dp
     val papan=minOf(maxWidth,
@@ -1398,11 +1398,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         translationY=fit.geserPapanY
         shadowElevation=if(sheetBergerak||sheetMenyeret)
          bayanganGerakPx else bayanganPapanPx
-        shape=RoundedCornerShape(0.dp)}
-       .clip(RoundedCornerShape(0.dp))
+        shape=RoundedCornerShape(12.dp)}
+       .clip(RoundedCornerShape(12.dp))
        .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
        .border(1.dp,SkyGlass.tepiKartu(gelap),
-        RoundedCornerShape(0.dp))
+        RoundedCornerShape(12.dp))
        .padding(32.dp),
        horizontalAlignment=Alignment.CenterHorizontally,
        verticalArrangement=Arrangement.Center){
@@ -1435,10 +1435,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        translationY=fit.geserPapanY
        shadowElevation=if(sheetBergerak||sheetMenyeret)
         bayanganGerakPx else bayanganPapanPx
-       shape=RoundedCornerShape(0.dp)}
-      .clip(RoundedCornerShape(0.dp))
+       shape=RoundedCornerShape(12.dp)}
+      .clip(RoundedCornerShape(12.dp))
       .border(1.dp,SkyGlass.tepiKartu(gelap),
-       RoundedCornerShape(0.dp))
+       RoundedCornerShape(12.dp))
       .background(SkyGlass.PapanGridNetral)
       .pointerInput(papan){
        val papanPxGestur=papan.toPx()
@@ -1990,7 +1990,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .padding(top=4.dp)
      .width(44.dp).height(4.dp)
      .clip(RoundedCornerShape(999.dp))
-     .background(SkyGlass.aksen(gelap).copy(alpha=0.55f)))
+     .background(SkyGlass.redup(gelap).copy(alpha=0.45f)))
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(18.dp)){
@@ -2000,7 +2000,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.weight(1f).semantics{heading()})
      if(bitmaps.isNotEmpty())Text("${bitmaps.size} foto",
-      color=SkyGlass.aksen(gelap),fontSize=12.5.sp,
+      color=SkyGlass.redup(gelap),fontSize=12.5.sp,
       lineHeight=18.sp,fontWeight=FontWeight.ExtraBold,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
@@ -2044,7 +2044,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Column(Modifier.fillMaxSize()
      .padding(bottom=if(sheetExpanded)28.dp
       else tinggiLayarDp*0.05f+12.dp),
-     verticalArrangement=Arrangement.spacedBy(18.dp)){
+     verticalArrangement=Arrangement.spacedBy(12.dp)){
      if(tabKini=="tata")SheetTata(gelap,bitmaps.size,pola,setup,
       subTata,{subTata=it},terpilih,
       if(terpilih in bitmaps.indices)sels[terpilih] else null,
@@ -2111,7 +2111,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
    shape=RoundedCornerShape(SkyGlass.RadiusKartu),
    title={Text("Petunjuk Gestur",fontWeight=FontWeight.ExtraBold)},
-   text={Column(verticalArrangement=Arrangement.spacedBy(18.dp)){
+   text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
     listOf("Ketuk 2×" to "Pas / Penuh",
      "Geser 1 jari" to "Pindah foto",
      "Cubit 2 jari" to "Perbesar / perkecil",
@@ -2809,7 +2809,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    val aksen=SkyGlass.aksen(gelap)
    val tebal=3.dp.toPx()
    val panjang=minOf(30.dp.toPx(),size.width/3f,size.height/3f)
-   val i=tebal/2f
+   val i=tebal/2f+6.dp.toPx()
    val kanan=size.width-i;val bawah=size.height-i;val halo=8.dp.toPx();val putih=Color.White.copy(alpha=0.92f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i+panjang,i),tebal,
     StrokeCap.Round)
@@ -3255,7 +3255,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    Trek(Modifier.weight(1f))
    Text("${formatNilai(nilaiTampil)}"+
     if(satuan.isNotEmpty())" $satuan" else "",
-    color=SkyGlass.aksen(gelap),fontSize=13.sp,lineHeight=18.sp,
+    color=SkyGlass.redup(gelap),fontSize=13.sp,lineHeight=18.sp,
     fontWeight=FontWeight.ExtraBold,maxLines=1,
     textAlign=androidx.compose.ui.text.style.TextAlign.End,
     style=TextStyle(fontFeatureSettings="tnum",
@@ -3270,7 +3270,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      modifier=Modifier.weight(1f))
     Text("${formatNilai(nilaiTampil)}"+
      if(satuan.isNotEmpty())" $satuan" else "",
-     color=SkyGlass.aksen(gelap),fontSize=12.5.sp,lineHeight=18.sp,
+     color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=18.sp,
      fontWeight=FontWeight.ExtraBold,
      textAlign=androidx.compose.ui.text.style.TextAlign.End,
      style=TextStyle(fontFeatureSettings="tnum",
@@ -3539,8 +3539,8 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.fillMaxSize()
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
-  .padding(end=16.dp,bottom=24.dp),
-  verticalArrangement=Arrangement.spacedBy(18.dp)){
+  .padding(end=16.dp,bottom=16.dp),
+  verticalArrangement=Arrangement.spacedBy(12.dp)){
  when(subKini){
  "foto"->SheetFoto(gelap,jumlah,terpilih,selTerpilih,sibuk,
   onGanti,onTambah,onHapus,onBalikUrutan,
@@ -3786,8 +3786,8 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.fillMaxSize()
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
-  .padding(end=16.dp,bottom=4.dp),
-  verticalArrangement=Arrangement.spacedBy(18.dp)){
+  .padding(end=16.dp,bottom=16.dp),
+  verticalArrangement=Arrangement.spacedBy(12.dp)){
  when(subKini){
  "warna"->{
   // Makna pil Warna: warna huruf dan latar teks saja.
