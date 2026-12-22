@@ -736,7 +736,7 @@ class RenderV020Test{
   simpan("79-subtab-sudut-terang")
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks terang gagal")
-  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x") }
+  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh") }
 
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
@@ -745,7 +745,7 @@ class RenderV020Test{
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
-  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto") }
+  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto");simpan("133-hasil-tanpa-garis-caption-siap") }
 
  @Test @Config(qualifiers="w393dp-h873dp-night-xhdpi",
   fontScale=2.0f)

@@ -712,7 +712,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // beranimasi tiap ganti tab bersamaan fade isi sehingga
  // pergantian terasa ribet dan papan ikut bergerak.
  val kurangiGerakSheet=LocalGerakKurangi.current
- val pecahanSheet=0.45f
+ val pecahanSheet=0.58f
  val tinggiSheetPx=(with(densitasAwal){
   (tinggiLayarDp*pecahanSheet).toPx()}-dockPx).coerceAtLeast(1f)
  val ciutSheetPx=with(densitasAwal){(tinggiLayarDp*0.05f).toPx()}
@@ -1283,7 +1283,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .onSizeChanged{ukuranPreview=it}
      .shadow(38.dp,RoundedCornerShape(12.dp))
      .clip(RoundedCornerShape(12.dp))
-     .border(1.5.dp,SkyGlass.aksen(gelap).copy(alpha=0.75f),
+     .border(0.dp,Color.Transparent,
       RoundedCornerShape(12.dp))
      .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
      .pointerInput(Unit){
@@ -1327,7 +1327,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(40.dp))
+    Spacer(Modifier.height(12.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp);Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth(),
      horizontalArrangement=Arrangement.spacedBy(22.dp)){
      val sumberWa=remember{MutableInteractionSource()}
@@ -2807,7 +2807,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // Gagang sudut foto terpilih gaya preview.
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
-   val tebal=3.dp.toPx()
+   val tebal=2.5.dp.toPx()
    val panjang=minOf(30.dp.toPx(),size.width/3f,size.height/3f)
    val i=tebal/2f+6.dp.toPx()
    val kanan=size.width-i;val bawah=size.height-i;val halo=8.dp.toPx();val putih=Color.White.copy(alpha=0.92f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
