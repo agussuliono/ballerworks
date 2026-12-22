@@ -46,7 +46,7 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
    while(i<xy.size){p.lineTo(xy[i]*s,xy[i+1]*s);i+=2}
    return p}
   fun segitigaIsi(a:Offset,b:Offset,c:Offset){
-   pathCache.reset();pathCache.moveTo(a.x,a.y);pathCache.lineTo(b.x,b.y);pathCache.lineTo(c.x,c.y);pathCache.close();drawPath(pathCache,warna,style=garis)}
+   pathCache.reset();pathCache.moveTo(a.x,a.y);pathCache.lineTo(b.x,b.y);pathCache.lineTo(c.x,c.y);pathCache.close();drawPath(pathCache,warna)}
   fun panahBusur(searahJarum:Boolean){
    // Busur terbuka ramping dengan kepala segitiga terisi.
    val pusat=titik(12f,12.5f);val r=7.2f*s
@@ -116,8 +116,8 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     drawPath(jalur(5f,12.5f,10f,17.5f,19f,6.5f),
      warna,style=garis)
    JenisIkonGF.DOCK_TEKS->{
-    drawRoundRect(warna.copy(alpha=0.22f),titik(4f,4f),
-     Size(16f*s,16f*s),CornerRadius(4f*s,4f*s))
+    drawRoundRect(warna,titik(4f,4f),
+     Size(16f*s,16f*s),CornerRadius(4f*s,4f*s),style=garis)
     drawPath(jalur(7f,8f,17f,8f),warna,style=garis)
     drawPath(jalur(12f,8f,12f,17f),warna,style=garis)}
    JenisIkonGF.BANTUAN->{

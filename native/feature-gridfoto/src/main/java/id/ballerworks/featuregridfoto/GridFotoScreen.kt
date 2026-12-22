@@ -1191,7 +1191,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        else->"Kembali ke Pilih Foto"}
       if(sibuk)disabled()},
      contentAlignment=Alignment.Center){
-     IkonChevron(if(gelap)Color(0xFF93A8C7) else Color(0xFF64748B),24.dp,kiri=true,tebal=1.6f)}
+     IkonChevron(if(gelap)Color(0xFFF4F8FF) else Color(0xFF334155),24.dp,kiri=true,tebal=2.2f)}
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
       color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
@@ -1327,7 +1327,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(22.dp))
+    Spacer(Modifier.height(26.dp))
     Row(Modifier.fillMaxWidth(),
      horizontalArrangement=Arrangement.spacedBy(10.dp)){
      val sumberWa=remember{MutableInteractionSource()}
@@ -1382,7 +1382,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     val panggungPx=with(densitasPanggung){maxHeight.toPx()}
     val papanAwalPx=with(densitasPanggung){papan.toPx()}
     val aksiPx=with(densitasPanggung){aksiDp.toPx()}
-    val bayanganPapanPx=with(densitasPanggung){18.dp.toPx()}
+    val bayanganPapanPx=with(densitasPanggung){24.dp.toPx()}
     val bayanganGerakPx=with(densitasPanggung){5.dp.toPx()}
     Column(horizontalAlignment=Alignment.CenterHorizontally){
      if(bitmaps.isEmpty()){
@@ -1390,7 +1390,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        .graphicsLayer{
         val imePx=kenaikanSheetPx()
         val fit=fitPapanDiAtasSheet(panggungPx,papanAwalPx,aksiPx,
-         (tinggiSheetPx+with(densitasPanggung){8.dp.toPx()}-
+         (tinggiSheetPx+with(densitasPanggung){12.dp.toPx()}-
           geserSheetPx+imePx).coerceAtLeast(0f))
         scaleX=fit.skala;scaleY=fit.skala
         transformOrigin=
@@ -1403,11 +1403,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
        .border(1.dp,SkyGlass.tepiKartu(gelap),
         RoundedCornerShape(0.dp))
-       .padding(28.dp),
+       .padding(32.dp),
        horizontalAlignment=Alignment.CenterHorizontally,
        verticalArrangement=Arrangement.Center){
        if(!memuatFoto)IkonGrid(SkyGlass.aksen(gelap),40.dp)
-       Spacer(Modifier.height(22.dp))
+       Spacer(Modifier.height(26.dp))
        val sumberTambah=remember{MutableInteractionSource()}
        if(!memuatFoto)Box(Modifier.fillMaxWidth().heightIn(min=52.dp)
         .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
@@ -1427,7 +1427,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        // sehingga papan menyusut dan tidak tertutup sheet.
        val imePx=kenaikanSheetPx()
        val fit=fitPapanDiAtasSheet(panggungPx,papanAwalPx,aksiPx,
-        (tinggiSheetPx+with(densitasPanggung){8.dp.toPx()}-
+        (tinggiSheetPx+with(densitasPanggung){12.dp.toPx()}-
          geserSheetPx+imePx).coerceAtLeast(0f))
        scaleX=fit.skala;scaleY=fit.skala
        transformOrigin=
@@ -2790,7 +2790,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // semantik sel sudah menyebut mode yang sama.
   if(terpilih&&!adalahSumber)Box(
    Modifier.align(Alignment.BottomEnd)
-    .padding(end=6.dp,bottom=6.dp)
+    .padding(end=6.dp,bottom=6.dp).shadow(10.dp,RoundedCornerShape(999.dp),clip=false)
     
     .clip(RoundedCornerShape(999.dp))
     .background(Color.Black.copy(alpha=0.62f))
@@ -2808,7 +2808,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
    val tebal=3.dp.toPx()
-   val panjang=minOf(18.dp.toPx(),size.width/3f,size.height/3f)
+   val panjang=minOf(20.dp.toPx(),size.width/3f,size.height/3f)
    val i=tebal/2f
    val kanan=size.width-i;val bawah=size.height-i
    drawLine(aksen,Offset(i,i),Offset(i+panjang,i),tebal,
@@ -3048,7 +3048,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   val thumb=(tinggi*tinggi/(tinggi+maks))
    .coerceAtLeast(24.dp.toPx()).coerceAtMost(tinggi)
   val y=(tinggi-thumb)*(state.value.toFloat()/maks)
-  drawRoundRect((if(gelap)Color(0xFF93A8C7) else Color(0xFF64748B)).copy(alpha=0.95f),
+  drawRoundRect(Color(0xFF94A3B8).copy(alpha=0.75f),
    Offset(0f,y),androidx.compose.ui.geometry.Size(
     size.width,thumb),
    androidx.compose.ui.geometry.CornerRadius(
@@ -3087,7 +3087,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    .shadow(5.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
    .background(SkyGlass.brushTombolUtama(gelap))
-   .border(1.dp,SkyGlass.aksen(gelap).copy(alpha=0.35f),
+   .border(1.dp,Color(0xFF94A3B8).copy(alpha=0.45f),
     RoundedCornerShape(SkyGlass.RadiusKartu)))
   Row(Modifier.fillMaxSize()){
    opsi.forEach{(k,l)->
