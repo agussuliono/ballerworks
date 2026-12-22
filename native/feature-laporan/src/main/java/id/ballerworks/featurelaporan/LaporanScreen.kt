@@ -1366,10 +1366,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
      if(modeIsi)Modifier.fillMaxWidth().tinggiAnimasi(false)
       else Modifier.fillMaxWidth(),
      penuh=modeIsi){
-     // Celah antar blok eksplisit 12 dan blok Aktual membawa
+     // Sisa tinggi dibagi antar blok (SpaceBetween) agar tidak kosong di bawah Flexlink; celah eksplisit 12, blok Aktual membawa
      // celahnya di dalam lipatan, supaya jumlah celah tidak
      // berubah saat lipatan terpasang atau dilepas.
-     Column((if(modeIsi)Modifier.fillMaxSize() else Modifier)){
+     Column((if(modeIsi)Modifier.fillMaxSize() else Modifier),verticalArrangement=Arrangement.SpaceBetween){
       val kunciSisa=listOf("sisaCase","sisaBal","sisaPres")
       val kunciTotal=listOf("totalCase","totalBal","totalPres")
       val idxSisa=kunciSisa.indexOf(aktif).let{if(it<0)-1 else it+1}
@@ -1788,8 +1788,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
        modifier:Modifier,aksi:()->Unit){
        val sumber=remember(label){MutableInteractionSource()}
        Box(modifier.heightIn(min=44.dp)
-        // Nonaktif tetap terbaca: alpha hanya turun sedikit,
-        // bukan 0,45 yang membuat Kirim WA sulit dibaca.
+        // Kirim WA belum bisa: redup alpha 0,35 tetapi tetap clickable
+        // untuk membuka dialog alasan; Reset nonaktif alpha 0,72.
         .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.35f else 0.72f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
@@ -1797,8 +1797,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
           "Kirim ke WA, belum bisa: lengkapi laporan "+
           "dan nama mesin dulu"
          else label
-         if(!aktifTombol)disabled()}
-        .clickable(sumber,indication=null,enabled=aktifTombol){
+         if(!aktifTombol&&label!="Kirim ke WA")disabled()}
+        .clickable(sumber,indication=null,enabled=aktifTombol||label=="Kirim ke WA"){
          getarHalus(ctx,getar);aksi()},
         contentAlignment=Alignment.Center){
         Box(Modifier.fillMaxWidth().heightIn(min=tinggi)
@@ -1842,7 +1842,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
       Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
        TombolDock("Kirim ke WA",36.dp,12.5.sp,FontWeight.SemiBold,
-        true,Modifier.weight(1f).padding(horizontal=2.dp)){
+        bisaKirim,Modifier.weight(1f).padding(horizontal=2.dp)){
         mintaKirim()}
        TombolDock("Reset",36.dp,12.5.sp,FontWeight.Bold,
         adaIsi||akhirPekan||tanggalManual,
@@ -1982,7 +1982,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // di anak Column ia digabung ke node clickable dan
    // PaneTitle tidak bisa digabung (run 48737377405).
    .semantics{contentDescription="Batal"
-    paneTitle=if(untukWA)"Konfirmasi kirim WhatsApp"
+    paneTitle=if(untukWA&&!bisaKirim)"Belum bisa dikirim" else if(untukWA)"Konfirmasi kirim WhatsApp"
      else "Konfirmasi reset"},
    contentAlignment=Alignment.BottomCenter){
    Column(Modifier.fillMaxWidth().widthIn(max=768.dp)
@@ -2001,16 +2001,16 @@ private fun millisDariTanggal(t:LocalDate):Long=
     .verticalScroll(rememberScrollState())
     .padding(horizontal=16.dp).padding(top=20.dp,bottom=32.dp)
     .semantics{isTraversalGroup=true}){
-    Text(if(untukWA)"Kirim ke WhatsApp?" else "Reset form?",
+    Text(if(untukWA&&!bisaKirim)"Belum bisa dikirim" else if(untukWA)"Kirim ke WhatsApp?" else "Reset form?",
      color=teks,fontSize=18.sp,lineHeight=28.sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})
     Spacer(Modifier.height(4.dp))
     Text(if(untukWA)
-      "Periksa dulu isi pesan di bawah sebelum dikirim."
+      if(!bisaKirim)when{mesin.isBlank()&&hasil.status!="valid"->"Lengkapi laporan dan nama mesin dulu sebelum mengirim ke WhatsApp.";mesin.isBlank()->"Nama mesin belum diisi. Isi nama mesin dulu sebelum mengirim ke WhatsApp.";hasil.status=="tidak"->"Laporan belum bisa dikirim: "+hasil.pesanTidakValid;else->"Laporan belum lengkap. Isi Sisa Awal dan Total Hasil dulu sebelum mengirim ke WhatsApp."}else "Periksa dulu isi pesan di bawah sebelum dikirim."
      else "Angka yang sudah diisi akan hilang.",
      color=SkyGlass.redup(gelap),fontSize=14.sp,lineHeight=20.sp)
-    if(untukWA){
+    if(untukWA&&bisaKirim){
      // Status Flexlink selalu dinyatakan di dialog sebelum kirim.
      val selisihWA=hasil.selisihFlexlink
      val teksSelisihWA=selisihWA?.let{
@@ -2096,7 +2096,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        else SkyGlass.warn(gelap))
       .tekanSkala(sumberAksi)
       .clickable(sumberAksi,indication=null,enabled=!terkirim){
-       if(terkirim)return@clickable
+       if(untukWA&&!bisaKirim){getarHalus(ctx,getar);konfirmasiWA=false;return@clickable};if(terkirim)return@clickable
        terkirim=true;getarHalus(ctx,getar)
        if(untukWA){
         // Gerbang ulang saat kirim persis lakukanKirimWA v5.12 +
@@ -2145,10 +2145,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
         tanggal=hariIniJakartaMillis();tanggalManual=false
         caseSigRef=null}}
       .semantics{contentDescription=
-       if(untukWA)"Kirim WA" else "Reset"},
+       if(untukWA&&!bisaKirim)"Mengerti" else if(untukWA)"Kirim WA" else "Reset"},
       contentAlignment=Alignment.Center){
       Text(if(untukWA)
-        (if(hasil.statusFlexlink=="Periksa")"Tetap Kirim"
+        if(!bisaKirim)"Mengerti" else (if(hasil.statusFlexlink=="Periksa")"Tetap Kirim"
          else "Kirim WA")
        else "Reset",
        color=if(untukWA)SkyGlass.diAksen(gelap)

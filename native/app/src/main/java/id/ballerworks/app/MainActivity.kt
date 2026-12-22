@@ -915,10 +915,10 @@ private class PemilikSiklusLayar:LifecycleOwner{
       ubah(pengaturan.copy(tema=k))}}
     Row(Modifier.padding(vertical=14.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     horizontalArrangement=Arrangement.spacedBy(8.dp)){
      ChipIkonPengaturan(gelap){warna->
       IkonKalender(warna,20.dp)}
-     Text("Tanggal Otomatis",color=teks,fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
+     Text("Tanggal Otomatis",color=teks,fontSize=12.5.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
