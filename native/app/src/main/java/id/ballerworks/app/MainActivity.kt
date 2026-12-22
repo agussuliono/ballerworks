@@ -688,9 +688,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
    getarHalus(ctx,getar);klik()}
   .semantics(mergeDescendants=true){
    contentDescription="$label — buka $label"}
-  .padding(horizontal=6.dp,vertical=5.dp),
+  .padding(horizontal=16.dp,vertical=5.dp),
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  horizontalArrangement=Arrangement.spacedBy(12.dp)){
   Box(Modifier.size(34.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
@@ -698,7 +698,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
   Text(label,color=teksPanel,fontSize=14.5.sp,lineHeight=21.75.sp,
    fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-  IkonChevron(teksPanel.copy(alpha=0.55f),18.dp)}}
+  IkonChevron(teksPanel.copy(alpha=if(gelap)0.55f else 0.60f),18.dp)}}
 
 // Pengaturan Tema C v0.21 pilihan Mas: premium satu kartu
 // kaca tanpa garis tepi (KartuSkyGlass Preview 1), semua
@@ -711,7 +711,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
 // dan toleransi tidak berubah dari v0.20.
 @Composable private fun ChipIkonPengaturan(gelap:Boolean,
  redup:Boolean=false,ikon:@Composable (Color)->Unit){
- Box(Modifier.size(44.dp).clip(BentukRadiusKartu)
+ Box(Modifier.size(34.dp).clip(BentukRadiusKartu)
   // Alas selalu opak, termasuk chip redup Tentang.
   .background(if(redup)SkyGlass.temaTrek(gelap)
    else SkyGlass.pengaturanIkonBg(gelap)),
@@ -917,8 +917,8 @@ private class PemilikSiklusLayar:LifecycleOwner{
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(8.dp)){
      ChipIkonPengaturan(gelap){warna->
-      IkonKalender(warna,20.dp)}
-     Text("Tanggal Otomatis",color=teks,fontSize=15.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,modifier=Modifier.weight(1f))
+      IkonKalender(warna,24.dp)}
+     Text("Tanggal Otomatis",color=teks,fontSize=13.5.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
