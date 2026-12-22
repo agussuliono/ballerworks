@@ -41,7 +41,7 @@ class V021AppCoreTest{
   assertEquals(240f,lebarPanelDp(360f,1.3f),0.01f)
   assertEquals(324f,lebarPanelDp(360f,2f),0.01f)
   // Skala di atas 2 dijepit dan batas layar tetap berlaku.
-  assertEquals(308f,lebarPanelDp(360f,3f),0.01f)
+  assertEquals(324f,lebarPanelDp(360f,3f),0.01f)
   assertTrue(lebarPanelDp(320f,2f)<=304f)
   assertEquals(204f,lebarPanelDp(360f,Float.NaN),0.01f)}
  // Panel v0.237: blur dinamis dihapus, gelap scrim tetap
