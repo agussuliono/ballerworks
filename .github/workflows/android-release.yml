@@ -73,7 +73,7 @@ jobs:
           gradle :app:assembleRelease --no-daemon
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           test -f "$APK"
-          TAG_NAME="${GITHUB_REF_NAME:-dev}"
+          TAG_NAME="${GITHUB_REF_NAME:-dev}"; TAG_NAME="${TAG_NAME//\//-}"
           OUT="BallerWorks-${TAG_NAME}.apk"
           cp "$APK" "../$OUT"
           sha256sum "../$OUT" > "../$OUT.sha256"; echo "SHA_OUT=$OUT.sha256" >> "$GITHUB_ENV"
@@ -90,7 +90,7 @@ jobs:
       - name: Upload artifact build
         uses: actions/upload-artifact@v4
         with:
-          name: ballerworks-${{ github.ref_name }}
+          name: ballerworks-${{ github.run_number }}
           path: |
             ${{ env.APK_OUT }}
             ${{ env.SHA_OUT }}
