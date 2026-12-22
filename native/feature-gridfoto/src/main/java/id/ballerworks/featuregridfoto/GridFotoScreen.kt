@@ -3346,7 +3346,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      Box(Modifier.size(16.dp).clip(RoundedCornerShape(999.dp))
       .background(warnaHex(w))
       .border(if(hex.equals(w,true))2.dp else 1.dp,
-       if(hex.equals(w,true))Color.White
+       if(hex.equals(w,true))if(w.equals("#ffffff",true))Color(0xFF64748B) else Color.White
        else SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)))}}}
   Box(Modifier.fillMaxWidth().heightIn(min=32.dp)
    .onSizeChanged{lebarBar=it.width}
