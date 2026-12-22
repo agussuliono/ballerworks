@@ -768,7 +768,7 @@ private val izinThumb=Semaphore(4)
          contentAlignment=Alignment.Center){
          Text("${i+1}",color=diAksen,fontSize=10.sp,
           fontWeight=FontWeight.ExtraBold)}}}}}}
-   Box(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp).height(8.dp).clip(BentukKapsul).background(Color.Gray.copy(alpha=0.35f))){Box(Modifier.fillMaxWidth(if(dipilih.size<=1)1f else ((keadaanTray.firstVisibleItemIndex+1).toFloat()/dipilih.size).coerceIn(0.15f,1f)).height(8.dp).clip(BentukKapsul).background(Color.Gray))}
+   Box(Modifier.weight(1f).align(Alignment.Bottom).padding(horizontal=8.dp,vertical=8.dp).height(8.dp).clip(BentukKapsul).background(Color.Gray.copy(alpha=0.35f))){Box(Modifier.fillMaxWidth(if(dipilih.size<=1)1f else ((keadaanTray.firstVisibleItemIndex+1).toFloat()/dipilih.size).coerceIn(0.15f,1f)).height(8.dp).clip(BentukKapsul).background(Color.Gray))}
 val aktif=dipilih.isNotEmpty()
    Box(Modifier.heightIn(min=52.dp)
     .alpha(if(aktif)1f else 0.72f)
