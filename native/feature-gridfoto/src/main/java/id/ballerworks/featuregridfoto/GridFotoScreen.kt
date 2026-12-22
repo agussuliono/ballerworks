@@ -1329,9 +1329,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       strokeWidth=3.dp)}
     Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp);Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth(),
-     horizontalArrangement=Arrangement.spacedBy(22.dp)){
+     horizontalArrangement=Arrangement.spacedBy(12.dp)){
      val sumberWa=remember{MutableInteractionSource()}
-     Box(Modifier.weight(1.45f).heightIn(min=56.dp)
+     Box(Modifier.weight(1f).heightIn(min=76.dp)
       .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
       .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
       .background(SkyGlass.brushTombolUtama(gelap))
@@ -1340,12 +1340,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
       Text("Kirim WA",color=Color(0xFF0B1220),
-       fontSize=15.sp,lineHeight=20.sp,maxLines=1,
+       fontSize=19.sp,lineHeight=24.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
        modifier=Modifier.padding(horizontal=8.dp))}
      val sumberEdit=remember{MutableInteractionSource()}
-     Box(Modifier.weight(1f).heightIn(min=56.dp)
+     Box(Modifier.weight(1f).heightIn(min=76.dp)
       .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
       .background(SkyGlass.permukaanSel(gelap))
       .border(0.5.dp,SkyGlass.tepiKartu(gelap),
@@ -1355,7 +1355,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        bebasPratinjau();langkah="editor"}
       .semantics{contentDescription="Edit lagi"},
       contentAlignment=Alignment.Center){
-      Text("Edit Lagi",color=warnaTeks,fontSize=14.sp,
+      Text("Edit Lagi",color=warnaTeks,fontSize=19.sp,
        lineHeight=20.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
@@ -1815,7 +1815,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          if(sibuk)disabled()},
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.Center){
-        Box(Modifier.size(42.dp)
+        Box(Modifier.size(if(k=="selesai")26.dp else 42.dp)
          .shadow(8.dp,RoundedCornerShape(999.dp))
          .clip(RoundedCornerShape(999.dp))
          .background(if(aktifTab)SkyGlass.OrbAktifGridFotoBrush
@@ -1827,7 +1827,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,21.dp)
           "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
           "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
-          else->Text("×",color=warnaIkon,fontSize=21.sp,fontWeight=FontWeight.Bold)}}
+          else->Text("×",color=warnaIkon,fontSize=12.sp,fontWeight=FontWeight.Bold)}}
         Text(l,color=warnaLabel,fontSize=11.sp,lineHeight=14.sp,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.ExtraBold
@@ -3472,7 +3472,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    "Reset transformasi foto terpilih"
    if(!aktif)disabled()},
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(22.dp)){
+  horizontalArrangement=Arrangement.spacedBy(12.dp)){
   IkonGF(JenisIkonGF.RESET,SkyGlass.aksen(gelap),20.dp)
   Text("Reset Transformasi",color=SkyGlass.teks(gelap),
    fontSize=13.sp,fontWeight=FontWeight.ExtraBold)}
