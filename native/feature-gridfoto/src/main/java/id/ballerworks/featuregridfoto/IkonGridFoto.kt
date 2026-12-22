@@ -116,8 +116,8 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     drawPath(jalur(5f,12.5f,10f,17.5f,19f,6.5f),
      warna,style=garis)
    JenisIkonGF.DOCK_TEKS->{
-    drawRoundRect(warna.copy(alpha=0.22f),titik(4f,4f),
-     Size(16f*s,16f*s),CornerRadius(4f*s,4f*s))
+    drawRoundRect(warna,titik(4f,4f),
+     Size(16f*s,16f*s),CornerRadius(4f*s,4f*s),style=garis)
     drawPath(jalur(7f,8f,17f,8f),warna,style=garis)
     drawPath(jalur(12f,8f,12f,17f),warna,style=garis)}
    JenisIkonGF.BANTUAN->{
@@ -127,7 +127,7 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     p.moveTo(9.4f*s,8.6f*s)
     p.cubicTo(9.6f*s,6.2f*s,14.6f*s,6.2f*s,14.7f*s,8.8f*s)
     p.cubicTo(14.8f*s,11f*s,12f*s,11.4f*s,12f*s,13.6f*s)
-    drawPath(p,warna,style=garis)
+    drawPath(p,warna)
     drawCircle(warna,1.5f*s,titik(12f,17.4f))}
    JenisIkonGF.CARI->{
     drawCircle(warna,6.2f*s,titik(10.5f,10.5f),style=garis)
@@ -149,7 +149,7 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
      val y=(12.4f+r*sin(rad)).toFloat()*s
      if(i==0)p.moveTo(x,y) else p.lineTo(x,y)}
     p.close()
-    drawPath(p,warna,style=garis)}
+    drawPath(p,warna)}
    JenisIkonGF.RESET->{
     panahBusur(true)
     drawCircle(warna,1.7f*s,titik(12f,12.5f))}
