@@ -1610,7 +1610,7 @@ fun Modifier.telanSeret():Modifier=this
       if(gelap)Color(0xFF3A4656) else Color(0xFFD3DAE3),
       // Tema C v0.21: trek nyala mint khusus Pengaturan.
       if(mint)SkyGlass.saklarMint(gelap)
-      else SkyGlass.aksen(gelap),f),
+      else if(gelap)Color(0xFF64748B)else Color(0xFF475569),f),
      cornerRadius=CornerRadius(size.height/2f,size.height/2f))}){
    val densitas=LocalDensity.current
    Box(Modifier.graphicsLayer{
@@ -1650,7 +1650,7 @@ fun Modifier.telanSeret():Modifier=this
   if(kiri){p.moveTo(15f*s,4.5f*s);p.lineTo(7.5f*s,12f*s);p.lineTo(15f*s,19.5f*s)}
   else{p.moveTo(9f*s,4.5f*s);p.lineTo(16.5f*s,12f*s);p.lineTo(9f*s,19.5f*s)}
   drawPath(p,warna,style=Stroke(tebal*s,cap=StrokeCap.Round,join=StrokeJoin.Round))}}
-@Composable fun IkonTutup(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonTutup(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f;val p=Path()
   p.moveTo(6f*s,6f*s);p.lineTo(18f*s,18f*s);p.moveTo(18f*s,6f*s);p.lineTo(6f*s,18f*s)
@@ -1661,7 +1661,7 @@ fun Modifier.telanSeret():Modifier=this
 // kisi 24, garis 1,9, ujung dan sambungan membulat, tanpa
 // isian. Bulan matahari ponsel untuk tema; kalender
 // getar toleransi pembaruan info untuk baris lain.
-@Composable fun IkonBulan(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonBulan(warna:Color,ukuran:Dp=24.dp){
  val path=remember{PathParser().parsePathString(
   "M20.5 15.2A8.7 8.7 0 1 1 8.8 3.5a7.2 7.2 0 0 0 11.7 11.7z").toPath()}
  Canvas(Modifier.size(ukuran)){
@@ -1669,7 +1669,7 @@ fun Modifier.telanSeret():Modifier=this
   with(drawContext.canvas){save();scale(s,s)
    drawPath(path,warna,style=Stroke(1.6f,
     cap=StrokeCap.Round,join=StrokeJoin.Round));restore()}}}
-@Composable fun IkonMatahari(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonMatahari(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f;val garis=Stroke(1.6f*s,
    cap=StrokeCap.Round,join=StrokeJoin.Round)
@@ -1682,7 +1682,7 @@ fun Modifier.telanSeret():Modifier=this
     drawLine(warna,
      Offset((12f+dx/jauh*6.4f)*s,(12f+dy/jauh*6.4f)*s),
      Offset(x*s,y*s),strokeWidth=1.6f*s,cap=StrokeCap.Round)}}}
-@Composable fun IkonPonsel(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonPonsel(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f;val garis=Stroke(1.6f*s,
    cap=StrokeCap.Round,join=StrokeJoin.Round)
@@ -1690,7 +1690,7 @@ fun Modifier.telanSeret():Modifier=this
    CornerRadius(2.6f*s,2.6f*s),style=garis)
   drawLine(warna,Offset(10.4f*s,18.2f*s),Offset(13.6f*s,18.2f*s),
    strokeWidth=1.6f*s,cap=StrokeCap.Round)}}
-@Composable fun IkonKalender(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonKalender(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f;val garis=Stroke(1.6f*s,
    cap=StrokeCap.Round,join=StrokeJoin.Round)
@@ -1703,7 +1703,7 @@ fun Modifier.telanSeret():Modifier=this
     strokeWidth=1.6f*s,cap=StrokeCap.Round)}
   listOf(8f,12f,16f).forEach{x->
    drawCircle(warna,1.05f*s,Offset(x*s,14.6f*s))}}}
-@Composable fun IkonGetar(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonGetar(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f;val garis=Stroke(1.6f*s,
    cap=StrokeCap.Round,join=StrokeJoin.Round)
@@ -1715,7 +1715,7 @@ fun Modifier.telanSeret():Modifier=this
   listOf(2.9f,21.1f).forEach{x->
    drawLine(warna,Offset(x*s,10.2f*s),Offset(x*s,13.8f*s),
     strokeWidth=1.6f*s,cap=StrokeCap.Round)}}}
-@Composable fun IkonToleransi(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonToleransi(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f
   listOf(7f to 15.5f,12f to 8.5f,17f to 13f).forEach{(y,x)->
@@ -1724,7 +1724,7 @@ fun Modifier.telanSeret():Modifier=this
    drawCircle(warna,2.5f*s,Offset(x*s,y*s),
     style=Stroke(1.6f*s,cap=StrokeCap.Round,
      join=StrokeJoin.Round))}}}
-@Composable fun IkonPembaruan(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonPembaruan(warna:Color,ukuran:Dp=24.dp){
  val path=remember{PathParser().parsePathString(
   "M20.2 12a8.2 8.2 0 1 1-2.4-5.8M20.4 3.4v4.2h-4.2").toPath()}
  Canvas(Modifier.size(ukuran)){
@@ -1732,7 +1732,7 @@ fun Modifier.telanSeret():Modifier=this
   with(drawContext.canvas){save();scale(s,s)
    drawPath(path,warna,style=Stroke(1.6f,
     cap=StrokeCap.Round,join=StrokeJoin.Round));restore()}}}
-@Composable fun IkonInfo(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonInfo(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f
   drawCircle(warna,8.6f*s,Offset(12f*s,12f*s),
@@ -1741,7 +1741,7 @@ fun Modifier.telanSeret():Modifier=this
   drawCircle(warna,1.15f*s,Offset(12f*s,8.2f*s))
   drawLine(warna,Offset(12f*s,11.4f*s),Offset(12f*s,16.2f*s),
    strokeWidth=1.6f*s,cap=StrokeCap.Round)}}
-@Composable fun IkonTema(warna:Color,ukuran:Dp=20.dp){
+@Composable fun IkonTema(warna:Color,ukuran:Dp=24.dp){
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f
   drawCircle(warna,8.6f*s,Offset(12f*s,12f*s),

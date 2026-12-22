@@ -1199,7 +1199,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.semantics{heading()})
      if(langkah!="pratinjau")Text("Susun foto jadi kolase.",
-      color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=16.sp,
+      color=SkyGlass.redup(gelap),fontSize=13.sp,lineHeight=22.sp,
       maxLines=1,overflow=TextOverflow.Ellipsis)}
     if(langkah=="editor"){
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
@@ -1273,7 +1273,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     androidx.compose.ui.unit.IntSize.Zero)}
    val skalaZoomTerkini by rememberUpdatedState(skalaZoom)
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .navigationBarsPadding().padding(horizontal=14.dp,vertical=12.dp),
+    .navigationBarsPadding().padding(horizontal=12.dp,vertical=12.dp),
     contentAlignment=Alignment.Center){
    val papanPreview=minOf(maxWidth,
     (maxHeight-82.dp).coerceAtLeast(0.dp))
@@ -1327,7 +1327,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(26.dp))
+    Spacer(Modifier.height(22.dp))
     Row(Modifier.fillMaxWidth(),
      horizontalArrangement=Arrangement.spacedBy(10.dp)){
      val sumberWa=remember{MutableInteractionSource()}
@@ -1947,7 +1947,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       while(true){
        val peristiwa=awaitPointerEvent(PointerEventPass.Initial)
        peristiwa.changes.forEach{it.consume()}}}})
-   .padding(horizontal=14.dp)){
+   .padding(start=8.dp,end=16.dp)){
    // Kepala sheet padat minimal 52dp. Area seret meliputi gagang
    // dan kepala dan sheet mengikuti jari.
    Column(Modifier.fillMaxWidth().heightIn(min=52.dp)
@@ -2005,7 +2005,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
      val sumberSelesai=remember{MutableInteractionSource()}
-     Box(Modifier.size(44.dp)
+     Box(Modifier.size(36.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
       .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
@@ -2790,7 +2790,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // semantik sel sudah menyebut mode yang sama.
   if(terpilih&&!adalahSumber)Box(
    Modifier.align(Alignment.BottomEnd)
-    .padding(end=8.dp,bottom=8.dp).shadow(10.dp,RoundedCornerShape(999.dp),clip=false)
+    .padding(end=18.dp,bottom=18.dp).shadow(10.dp,RoundedCornerShape(999.dp),clip=false)
     
     .clip(RoundedCornerShape(999.dp))
     .background(Color.Black.copy(alpha=0.62f))
@@ -2808,9 +2808,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
    val tebal=3.dp.toPx()
-   val panjang=minOf(22.dp.toPx(),size.width/3f,size.height/3f)
+   val panjang=minOf(30.dp.toPx(),size.width/3f,size.height/3f)
    val i=tebal/2f
-   val kanan=size.width-i;val bawah=size.height-i
+   val kanan=size.width-i;val bawah=size.height-i;val halo=8.dp.toPx();val putih=Color.White.copy(alpha=0.92f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i+panjang,i),tebal,
     StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i,i+panjang),tebal,

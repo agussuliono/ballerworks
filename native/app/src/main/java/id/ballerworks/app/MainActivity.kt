@@ -711,7 +711,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
 // dan toleransi tidak berubah dari v0.20.
 @Composable private fun ChipIkonPengaturan(gelap:Boolean,
  redup:Boolean=false,ikon:@Composable (Color)->Unit){
- Box(Modifier.size(38.dp).clip(BentukRadiusKartu)
+ Box(Modifier.size(44.dp).clip(BentukRadiusKartu)
   // Alas selalu opak, termasuk chip redup Tentang.
   .background(if(redup)SkyGlass.temaTrek(gelap)
    else SkyGlass.pengaturanIkonBg(gelap)),
@@ -724,7 +724,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
  Row(verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(12.dp)){
   ChipIkonPengaturan(gelap,ikon=ikon)
-  Text(judul,color=SkyGlass.teks(gelap),fontSize=15.sp,
+  Text(judul,color=SkyGlass.teks(gelap),fontSize=16.sp,
    lineHeight=20.sp,fontWeight=FontWeight.Bold,
    modifier=Modifier.weight(1f))}}
 

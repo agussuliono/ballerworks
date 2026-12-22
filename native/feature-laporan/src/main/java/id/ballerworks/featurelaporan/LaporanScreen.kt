@@ -782,7 +782,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     pegasKritis(280))}
   val progresDock=remember{derivedStateOf{1f-progresPad.value}}
   val progresPadState=remember{derivedStateOf{progresPad.value}}
-  val jarakKartu=7.dp
+  val jarakKartu=12.dp
   val skalaFont=LocalDensity.current.fontScale
   val padAtasKartu=maxOf(12.dp,
    WindowInsets.statusBars.asPaddingValues()
@@ -952,7 +952,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    Column(Modifier.fillMaxSize()
     .verticalScroll(gulir,enabled=gulirManualHidup)
     .widthIn(max=768.dp).align(Alignment.TopCenter)
-    .padding(horizontal=13.dp)
+    .padding(horizontal=16.dp)
     .padding(top=padAtasKartu)
     // v0.237: cadangan bawah numpad dibaca di fase layout,
     // bukan komposisi, supaya animasi numpad tidak
@@ -1378,7 +1378,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // padding layar dan kartu dan label baris dan celah kolom.
       // Padding layar 16+16 dan kartu 14+14.
       val lebarIsiDp=(if(lebarLayar<768.dp)lebarLayar else 768.dp)
-       .value-60f
+       .value-66f
       // Kolom label baris tumbuh pada font besar, jadi satuan
       // grid dihitung dari lebar label yang sama supaya grid
       // tidak meluber atau label pecah di tengah kata.
@@ -1790,7 +1790,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box(modifier.heightIn(min=44.dp)
         // Kirim WA belum bisa: redup alpha 0,52 (Layout 102, prioritas Gemini) tetapi tetap clickable
         // untuk membuka dialog alasan; Reset nonaktif alpha 0,72.
-        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.68f else 0.72f)
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.88f else 0.88f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
