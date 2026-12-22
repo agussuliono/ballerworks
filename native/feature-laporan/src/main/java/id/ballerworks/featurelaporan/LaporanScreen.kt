@@ -1788,9 +1788,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
        modifier:Modifier,aksi:()->Unit){
        val sumber=remember(label){MutableInteractionSource()}
        Box(modifier.heightIn(min=44.dp)
-        // Kirim WA belum bisa: redup alpha 0,52 (Layout 102, prioritas Gemini) tetapi tetap clickable
-        // untuk membuka dialog alasan; Reset nonaktif alpha 0,72.
-        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.88f else 0.88f)
+        // Layout 107: WA belum bisa memakai brush sekunder pucat/slate, bukan biru utama,
+        // alpha kaca 0,88 tetap clickable untuk membuka dialog alasan.
+        .alpha(if(aktifTombol)1f else 0.88f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
@@ -1809,21 +1809,21 @@ private fun millisDariTanggal(t:LocalDate):Long=
          // graphicsLayer; permukaan tombol v0.53
          // tidak diubah.
          .bayanganLembutSkyGlass(gelap,
-          if(label=="Kirim ke WA")0.90f else 0.65f,11f)
+          if(label=="Kirim ke WA"&&aktifTombol)0.90f else 0.65f,11f)
          .graphicsLayer{
            // Shadow kedalaman v0.51 searah kartu dan sel.
-           shadowElevation=(if(label=="Kirim ke WA")18.dp else 9.dp).toPx()
+           shadowElevation=(if(label=="Kirim ke WA"&&aktifTombol)18.dp else 9.dp).toPx()
            shape=RoundedCornerShape(SkyGlass.RadiusTombol)
            clip=false
-           ambientShadowColor=if(label=="Kirim ke WA")
+           ambientShadowColor=if(label=="Kirim ke WA"&&aktifTombol)
             SkyGlass.GlowTombolUtama
             else SkyGlass.bayanganKartu(gelap)
-           spotShadowColor=if(label=="Kirim ke WA")
+           spotShadowColor=if(label=="Kirim ke WA"&&aktifTombol)
             SkyGlass.GlowTombolUtama
             else SkyGlass.bayanganKartu(gelap)}
          .permukaanTombolDock(gelap,
-          label=="Kirim ke WA",when{
-          label=="Kirim ke WA"->
+          label=="Kirim ke WA"&&aktifTombol,when{
+          label=="Kirim ke WA"&&aktifTombol->
            SkyGlass.brushTombolUtama(gelap)
           else->SkyGlass.brushTombolSekunder(gelap,
            label=="Lihat Rincian")}),
@@ -1836,7 +1836,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           color=when{
            // v0.25 tombol WA Gelap diperhidup; teks putih
            // kedua tema supaya kontras tetap >=4,5:1.
-           label=="Kirim ke WA"->Color(0xFF0B1220)
+           label=="Kirim ke WA"&&aktifTombol->Color(0xFF0B1220)
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
