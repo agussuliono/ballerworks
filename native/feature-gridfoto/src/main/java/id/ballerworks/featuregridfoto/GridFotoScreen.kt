@@ -1282,7 +1282,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
      .shadow(38.dp,RoundedCornerShape(0.dp))
-     .clip(RoundedCornerShape(0.dp))
+     .clip(RoundedCornerShape(12.dp))
      .border(1.5.dp,SkyGlass.aksen(gelap).copy(alpha=0.75f),
       RoundedCornerShape(0.dp))
      .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
@@ -1399,7 +1399,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         shadowElevation=if(sheetBergerak||sheetMenyeret)
          bayanganGerakPx else bayanganPapanPx
         shape=RoundedCornerShape(0.dp)}
-       .clip(RoundedCornerShape(0.dp))
+       .clip(RoundedCornerShape(12.dp))
        .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
        .border(1.dp,SkyGlass.tepiKartu(gelap),
         RoundedCornerShape(0.dp))
@@ -1436,7 +1436,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        shadowElevation=if(sheetBergerak||sheetMenyeret)
         bayanganGerakPx else bayanganPapanPx
        shape=RoundedCornerShape(0.dp)}
-      .clip(RoundedCornerShape(0.dp))
+      .clip(RoundedCornerShape(12.dp))
       .border(1.dp,SkyGlass.tepiKartu(gelap),
        RoundedCornerShape(0.dp))
       .background(SkyGlass.PapanGridNetral)
