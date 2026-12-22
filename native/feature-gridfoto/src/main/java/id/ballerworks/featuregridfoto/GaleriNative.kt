@@ -563,7 +563,7 @@ private val izinThumb=Semaphore(4)
        }catch(e:CancellationException){throw e}
        catch(e:Exception){keadaan="error"}}}}
     else->LazyVerticalGrid(GridCells.Fixed(4),
-     Modifier.fillMaxSize().padding(8.dp),state=keadaanGrid,
+     Modifier.fillMaxSize().padding(start=8.dp,top=8.dp,end=14.dp,bottom=8.dp),state=keadaanGrid, // Layout115 napas scrollbar-x
      horizontalArrangement=Arrangement.spacedBy(8.dp),
      verticalArrangement=Arrangement.spacedBy(6.dp)){
      itemsIndexed(foto,key={_,f->f.uri.toString()}){i,f->

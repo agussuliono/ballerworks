@@ -1570,15 +1570,15 @@ fun Modifier.telanSeret():Modifier=this
   Box(Modifier.fillMaxWidth().height(4.dp)
    .permukaanRata(999.dp,
     if(gelap)Color(0xFF12263F) else Color(0xFFE4EDFB)))
-  // Trek terisi berakhir sejajar pusat kenop di semua nilai.
+  // Layout115 Gemini: thumb ring aksen, interior gelap, titik putih tengah; trek berakhir sejajar pusat kenop.
   Box(Modifier.fillMaxWidth(pecahanIsi).height(4.dp)
    .permukaanRata(999.dp,warnaAktif))
   Box(Modifier.graphicsLayer{
     translationX=pusatKenopPx-setengahKenopPx}
    .size(20.dp).shadow(1.dp,BentukKapsul)
    .permukaanRata(999.dp,
-    if(aktif)warnaAktif else SkyGlass.redup(gelap),
-    Color.White,2.dp))}
+    SkyGlass.PermukaanGelap,
+    if(aktif)warnaAktif else SkyGlass.redup(gelap),3.dp),contentAlignment=Alignment.Center){Box(Modifier.size(7.dp).background(Color.White,BentukKapsul))}}
 }
 
 // Saklar Pengaturan v5.12: trek 46x26, kenop 20, geser 20, satu
