@@ -270,7 +270,7 @@ class MainActivity:ComponentActivity(){
    if(gagalAutosave.isNotEmpty()&&!splash){
     val sumberTutupAutosave=remember{MutableInteractionSource()}
     Row(Modifier.align(Alignment.TopCenter)
-     .statusBarsPadding().padding(horizontal=16.dp,vertical=8.dp)
+     .statusBarsPadding().padding(horizontal=24.dp,vertical=16.dp)
      .widthIn(max=560.dp).fillMaxWidth()
      .clip(BentukRadiusKartu)
      .background(if(gelap)SkyGlass.WarnSoftGelap
@@ -690,7 +690,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    contentDescription="$label — buka $label"}
   .padding(horizontal=16.dp,vertical=5.dp),
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(12.dp)){
+  horizontalArrangement=Arrangement.spacedBy(22.dp)){
   Box(Modifier.size(34.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
@@ -722,7 +722,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
 @Composable private fun JudulBarisPengaturan(gelap:Boolean,
  judul:String,ikon:@Composable (Color)->Unit){
  Row(verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(12.dp)){
+  horizontalArrangement=Arrangement.spacedBy(22.dp)){
   ChipIkonPengaturan(gelap,ikon=ikon)
   Text(judul,color=SkyGlass.teks(gelap),fontSize=16.sp,
    lineHeight=20.sp,fontWeight=FontWeight.Bold,
@@ -786,7 +786,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
      Column(horizontalAlignment=Alignment.CenterHorizontally,
-      verticalArrangement=Arrangement.spacedBy(4.dp)){
+      verticalArrangement=Arrangement.spacedBy(12.dp)){
       when(k){
        "gelap"->IkonBulan(warnaIkon,21.dp)
        "terang"->IkonMatahari(warnaIkon,21.dp)
@@ -811,14 +811,14 @@ private class PemilikSiklusLayar:LifecycleOwner{
   Column(Modifier.widthIn(max=768.dp).fillMaxSize()
    .align(Alignment.TopCenter)
    .verticalScroll(rememberScrollState()).imePadding()
-   .padding(horizontal=20.dp)
+   .padding(horizontal=30.dp)
    .padding(top=maxOf(18.dp,
     WindowInsets.statusBars.asPaddingValues()
      .calculateTopPadding()+12.dp),
     bottom=64.dp+WindowInsets.navigationBars.asPaddingValues()
      .calculateBottomPadding())){
    Row(verticalAlignment=Alignment.CenterVertically,
-    horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    horizontalArrangement=Arrangement.spacedBy(22.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
     Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
      .tekanSkala(sumberKembali)
@@ -827,7 +827,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
      IkonChevron(SkyGlass.aksen(gelap),22.dp,kiri=true,tebal=1.9f)}
-    Text("Pengaturan",color=teks,fontSize=20.sp,lineHeight=28.sp,
+    Text("Pengaturan",color=teks,fontSize=28.sp,lineHeight=34.sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})}
    Spacer(Modifier.height(20.dp))
@@ -867,7 +867,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
        return}
       if(akhir){tolBawah=b.toString();tolAtas=a.toString()}
       ubah(pengaturan.copy(tolBawah=b,tolAtas=a))}
-     Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     Row(horizontalArrangement=Arrangement.spacedBy(22.dp)){
       Column(Modifier.weight(1f)){
        Text("Bawah",color=SkyGlass.redup(gelap),
         fontSize=11.5.sp,lineHeight=15.sp,
@@ -911,7 +911,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      Spacer(Modifier.height(14.dp))
      KontrolTemaGeser(gelap,pengaturan.tema){k->
       ubah(pengaturan.copy(tema=k))}}
-    Row(Modifier.padding(vertical=14.dp),
+    Row(Modifier.padding(vertical=24.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(6.dp)){ChipIkonPengaturan(gelap){warna->
       IkonKalender(warna,24.dp)}
@@ -920,9 +920,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
       mint=true)}
-    Row(Modifier.padding(vertical=14.dp),
+    Row(Modifier.padding(vertical=24.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     horizontalArrangement=Arrangement.spacedBy(22.dp)){
      ChipIkonPengaturan(gelap){warna->
       IkonGetar(warna,20.dp)}
      Text("Getar",color=teks,fontSize=15.sp,
@@ -938,9 +938,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
    KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
     SeksiUpdate(gelap,pengaturan){ubah(it)}
     // Tentang paling bawah, redup.
-    Row(Modifier.padding(vertical=14.dp),
+    Row(Modifier.padding(vertical=24.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     horizontalArrangement=Arrangement.spacedBy(22.dp)){
      ChipIkonPengaturan(gelap,redup=true){warna->
       IkonInfo(warna,20.dp)}
      Text("Tentang",color=SkyGlass.redup(gelap),

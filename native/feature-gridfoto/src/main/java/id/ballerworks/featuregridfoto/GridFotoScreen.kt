@@ -1173,10 +1173,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       fontWeight=FontWeight.ExtraBold)}}
    Column(Modifier.fillMaxWidth().heightIn(min=56.dp)
     .padding(horizontal=4.dp,vertical=4.dp),
-    verticalArrangement=Arrangement.spacedBy(8.dp)){
+    verticalArrangement=Arrangement.spacedBy(18.dp)){
    Row(Modifier.fillMaxWidth(),
     verticalAlignment=Alignment.CenterVertically,
-    horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    horizontalArrangement=Arrangement.spacedBy(18.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
     Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
@@ -1232,7 +1232,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     modifier=Modifier.heightIn(min=44.dp)){
     Text("Tutup",fontWeight=FontWeight.ExtraBold)}}
   if(memuatFoto)Row(Modifier.fillMaxWidth()
-   .padding(horizontal=14.dp,vertical=8.dp),
+   .padding(horizontal=24.dp,vertical=18.dp),
    verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.Center){
    CircularProgressIndicator(Modifier.size(18.dp),
@@ -1273,15 +1273,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     androidx.compose.ui.unit.IntSize.Zero)}
    val skalaZoomTerkini by rememberUpdatedState(skalaZoom)
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .navigationBarsPadding().padding(horizontal=12.dp,vertical=12.dp),
+    .navigationBarsPadding().padding(horizontal=4.dp,vertical=4.dp),
     contentAlignment=Alignment.Center){
    val papanPreview=minOf(maxWidth,
-    (maxHeight-82.dp).coerceAtLeast(0.dp))
+    (maxHeight-36.dp).coerceAtLeast(0.dp))
    Column(horizontalAlignment=Alignment.CenterHorizontally,
     verticalArrangement=Arrangement.Center){
     Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
-     .shadow(22.dp,RoundedCornerShape(0.dp))
+     .shadow(38.dp,RoundedCornerShape(0.dp))
      .clip(RoundedCornerShape(0.dp))
      .border(1.5.dp,SkyGlass.aksen(gelap).copy(alpha=0.75f),
       RoundedCornerShape(0.dp))
@@ -1327,9 +1327,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(22.dp))
+    Spacer(Modifier.height(40.dp))
     Row(Modifier.fillMaxWidth(),
-     horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     horizontalArrangement=Arrangement.spacedBy(22.dp)){
      val sumberWa=remember{MutableInteractionSource()}
      Box(Modifier.weight(1.45f).heightIn(min=56.dp)
       .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
@@ -1369,7 +1369,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // graphicsLayer saja sehingga gerak sheet tidak merekomposisi
    // papan dan tidak menganimasikan ukuran layout.
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .padding(horizontal=12.dp,vertical=12.dp),
+    .padding(horizontal=4.dp,vertical=4.dp),
     contentAlignment=Alignment.Center){
     val aksiDp=0.dp
     val papan=minOf(maxWidth,
@@ -1993,7 +1993,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .background(SkyGlass.aksen(gelap).copy(alpha=0.55f)))
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     horizontalArrangement=Arrangement.spacedBy(18.dp)){
      Text(if(tab=="tata")"Tata Letak" else "Teks",
       color=warnaTeks,fontSize=17.sp,lineHeight=23.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
@@ -2042,9 +2042,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        slideOutHorizontally(specSheetGeserKeluar){-arah*geser8Px},
       sizeTransform=null)},label="sheetTab"){tabKini->
     Column(Modifier.fillMaxSize()
-     .padding(bottom=if(sheetExpanded)12.dp
+     .padding(bottom=if(sheetExpanded)28.dp
       else tinggiLayarDp*0.05f+12.dp),
-     verticalArrangement=Arrangement.spacedBy(8.dp)){
+     verticalArrangement=Arrangement.spacedBy(18.dp)){
      if(tabKini=="tata")SheetTata(gelap,bitmaps.size,pola,setup,
       subTata,{subTata=it},terpilih,
       if(terpilih in bitmaps.indices)sels[terpilih] else null,
@@ -2111,7 +2111,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
    shape=RoundedCornerShape(SkyGlass.RadiusKartu),
    title={Text("Petunjuk Gestur",fontWeight=FontWeight.ExtraBold)},
-   text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   text={Column(verticalArrangement=Arrangement.spacedBy(18.dp)){
     listOf("Ketuk 2×" to "Pas / Penuh",
      "Geser 1 jari" to "Pindah foto",
      "Cubit 2 jari" to "Perbesar / perkecil",
@@ -3247,7 +3247,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
    .alpha(if(aktif)1f else 0.72f),
    verticalAlignment=Alignment.CenterVertically,
-   horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   horizontalArrangement=Arrangement.spacedBy(18.dp)){
    Text(label,color=SkyGlass.redup(gelap),fontSize=13.sp,
     lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,
     overflow=TextOverflow.Ellipsis,
@@ -3330,7 +3330,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   pecahanBar=f;hexDariBar=hexBaru
   onPilih(hexBaru)}
  Column(Modifier.alpha(if(aktif)1f else 0.72f),
-  verticalArrangement=Arrangement.spacedBy(6.dp)){
+  verticalArrangement=Arrangement.spacedBy(14.dp)){
   Row(verticalAlignment=Alignment.CenterVertically){
    Text(label,color=SkyGlass.redup(gelap),fontSize=11.sp,
     lineHeight=14.sp,fontWeight=FontWeight.ExtraBold,
@@ -3425,7 +3425,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   .background(SkyGlass.permukaanSel(gelap))
   .border(1.dp,SkyGlass.tepiKartu(gelap),
    RoundedCornerShape(SkyGlass.RadiusKartu)).padding(4.dp),
-  horizontalArrangement=Arrangement.spacedBy(4.dp)){
+  horizontalArrangement=Arrangement.spacedBy(12.dp)){
   @Composable fun RowScope.Transform(label:String,
    jenis:JenisIkonGF,aktifTombol:Boolean=false,
    aksi:()->Unit){
@@ -3472,7 +3472,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    "Reset transformasi foto terpilih"
    if(!aktif)disabled()},
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(10.dp)){
+  horizontalArrangement=Arrangement.spacedBy(22.dp)){
   IkonGF(JenisIkonGF.RESET,SkyGlass.aksen(gelap),20.dp)
   Text("Reset Transformasi",color=SkyGlass.teks(gelap),
    fontSize=13.sp,fontWeight=FontWeight.ExtraBold)}
@@ -3540,7 +3540,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
   .padding(end=16.dp,bottom=24.dp),
-  verticalArrangement=Arrangement.spacedBy(8.dp)){
+  verticalArrangement=Arrangement.spacedBy(18.dp)){
  when(subKini){
  "foto"->SheetFoto(gelap,jumlah,terpilih,selTerpilih,sibuk,
   onGanti,onTambah,onHapus,onBalikUrutan,
@@ -3553,7 +3553,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   // (maksimal dua baris) dan indikator scroll sheet di kanan.
   polaUntuk(jumlah).chunked(6).forEach{barisPola->
    Row(Modifier.fillMaxWidth(),
-    horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    horizontalArrangement=Arrangement.spacedBy(18.dp)){
     barisPola.forEach{p->
      val adalahFavorit=if(p.kunci=="custom")kustomFavorit
       else favorit==p.kunci&&!kustomFavorit
@@ -3646,7 +3646,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     "${setup.gfBarisKustom} baris untuk $jumlah foto",
     color=SkyGlass.redup(gelap),fontSize=12.sp,
     lineHeight=17.sp,fontWeight=FontWeight.SemiBold)
-   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(18.dp)){
     Column(Modifier.weight(1f)){
      SliderGridFoto(gelap,"Kolom (Kustom)",
       setup.gfKolomKustom.toFloat(),
@@ -3703,7 +3703,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Row(Modifier.fillMaxWidth()
   .padding(end=16.dp).graphicsLayer{alpha=if(sibuk)0.72f else 1f},
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  horizontalArrangement=Arrangement.spacedBy(18.dp)){
   Box(Modifier.weight(1f)){
    BidangTeksBallerWorks(setup.gfTeks,
     {onSetup(setup.copy(gfTeks=it.take(40)))},gelap,
@@ -3787,7 +3787,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
   .padding(end=16.dp,bottom=4.dp),
-  verticalArrangement=Arrangement.spacedBy(8.dp)){
+  verticalArrangement=Arrangement.spacedBy(18.dp)){
  when(subKini){
  "warna"->{
   // Makna pil Warna: warna huruf dan latar teks saja.
@@ -3796,7 +3796,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   PilihanWarna(gelap,"Warna huruf",setup.gfTeksWarna,
    aktif=!sibuk){onSetup(setup.copy(gfTeksWarna=it))}
   Row(Modifier.fillMaxWidth(),
-   horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   horizontalArrangement=Arrangement.spacedBy(18.dp)){
    @Composable fun RowScope.PilSetup(label:String,
     jenis:JenisIkonGF,nyala:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
@@ -3870,9 +3870,9 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    else->"bebas"}
   Column(Modifier.fillMaxWidth(),
    horizontalAlignment=Alignment.CenterHorizontally,
-   verticalArrangement=Arrangement.spacedBy(4.dp)){
+   verticalArrangement=Arrangement.spacedBy(12.dp)){
    listOf(0.20f,0.50f,0.80f).forEach{y->
-    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+    Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
      listOf(0.20f,0.50f,0.80f).forEach{x->
       val aktifTitik=!modeBebas&&
        kotlin.math.abs(teksX-x)<0.06f&&
