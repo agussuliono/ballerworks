@@ -1421,7 +1421,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         LabelBaris("Sisa Awal")
         Box(Modifier.weight(1f)){
          BarisBobot(bobotSisaState,6.dp,true){
-          Spacer(Modifier.fillMaxWidth())
+          Box(Modifier.fillMaxWidth().height(52.dp).graphicsLayer{alpha=0.55f}.permukaanSelCekung(gelap,SkyGlass.tepiSel(gelap)).semantics{contentDescription="Palet Sisa Awal: 0"},contentAlignment=Alignment.Center){if(bobotSisa[0]*satuanGridDp>=28f)Text("0",color=SkyGlass.redupPlaceholder(gelap),fontSize=17.sp,fontWeight=FontWeight.Bold)} // Layout 102: sel Palet Sisa Awal tidak kosong
           Sel(Kolom("sisaCase","Case Sisa Awal"),
            lebarTargetDp=bobotSisa[1]*satuanGridDp)
           Sel(Kolom("sisaBal","Bal Sisa Awal"),
@@ -1782,15 +1782,15 @@ private fun millisDariTanggal(t:LocalDate):Long=
        alpha=alphaDividerDock(progresPadState.value)})
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .padding(horizontal=16.dp).padding(top=8.dp)){
+      .padding(horizontal=16.dp).padding(top=12.dp,bottom=8.dp)){
       @Composable fun TombolDock(label:String,tinggi:Dp,
        ukuranFont:TextUnit,tebal:FontWeight,aktifTombol:Boolean,
        modifier:Modifier,aksi:()->Unit){
        val sumber=remember(label){MutableInteractionSource()}
        Box(modifier.heightIn(min=44.dp)
-        // Kirim WA belum bisa: redup alpha 0,35 tetapi tetap clickable
+        // Kirim WA belum bisa: redup alpha 0,52 (Layout 102, prioritas Gemini) tetapi tetap clickable
         // untuk membuka dialog alasan; Reset nonaktif alpha 0,72.
-        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.35f else 0.72f)
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.52f else 0.72f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)

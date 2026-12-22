@@ -3041,14 +3041,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
 @Composable private fun BoxScope.IndikatorScrollSheet(
  gelap:Boolean,state:ScrollState){
  Canvas(Modifier.align(Alignment.CenterEnd)
-  .fillMaxHeight().width(3.dp)){
+  .padding(end=2.dp).fillMaxHeight().width(4.dp)){
   val maks=state.maxValue
   if(maks<=0||maks==Int.MAX_VALUE)return@Canvas
   val tinggi=size.height
   val thumb=(tinggi*tinggi/(tinggi+maks))
-   .coerceAtLeast(24.dp.toPx())
+   .coerceAtLeast(24.dp.toPx()).coerceAtMost(tinggi)
   val y=(tinggi-thumb)*(state.value.toFloat()/maks)
-  drawRoundRect(SkyGlass.aksen(gelap).copy(alpha=0.55f),
+  drawRoundRect(SkyGlass.aksen(gelap).copy(alpha=0.8f),
    Offset(0f,y),androidx.compose.ui.geometry.Size(
     size.width,thumb),
    androidx.compose.ui.geometry.CornerRadius(
@@ -3078,7 +3078,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   .background(SkyGlass.permukaanSel(gelap))
   .border(1.dp,SkyGlass.tepiKartu(gelap),
    RoundedCornerShape(SkyGlass.RadiusKartu)).padding(4.dp)){
-  val lebarItem=maxWidth/opsi.size.coerceAtLeast(1)
+  val lebarItem=(maxWidth-8.dp)/opsi.size.coerceAtLeast(1) // Layout 102: kurangi padding 4dp dua sisi
   Box(Modifier.width(lebarItem).fillMaxHeight()
    .graphicsLayer{
     translationX=posisi.value*lebarItem.toPx()
@@ -3884,7 +3884,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        .background(if(aktifTitik)SkyGlass.OrbAktifGridFotoBrush
         else if(gelap)SkyGlass.OrbKacaGridFotoBrush
         else SkyGlass.permukaanSel(gelap))
-       .border(1.dp,SkyGlass.MintGridFoto.copy(alpha=0.6f),
+       .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.aksen(gelap)).copy(alpha=if(gelap)0.6f else 0.45f),
         RoundedCornerShape(999.dp))
        .tekanSkala(sumber,0.94f)
        .clickable(sumber,indication=null,enabled=!sibuk){
@@ -3897,7 +3897,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        Box(Modifier.size(if(aktifTitik)12.dp else 8.dp)
         .clip(RoundedCornerShape(999.dp))
         .background(if(aktifTitik)SkyGlass.NavyGridFoto
-         else SkyGlass.MintGridFoto))}}}}}
+         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.aksen(gelap))}}}}}
   Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
    .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
    .clip(RoundedCornerShape(999.dp))
