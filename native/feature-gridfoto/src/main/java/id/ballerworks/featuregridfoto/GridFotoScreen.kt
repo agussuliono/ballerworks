@@ -712,7 +712,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // beranimasi tiap ganti tab bersamaan fade isi sehingga
  // pergantian terasa ribet dan papan ikut bergerak.
  val kurangiGerakSheet=LocalGerakKurangi.current
- val pecahanSheet=0.58f
+ val pecahanSheet=0.60f
  val tinggiSheetPx=(with(densitasAwal){
   (tinggiLayarDp*pecahanSheet).toPx()}-dockPx).coerceAtLeast(1f)
  val ciutSheetPx=with(densitasAwal){(tinggiLayarDp*0.05f).toPx()}
@@ -1796,7 +1796,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        val warnaIkon=if(aktifTab)SkyGlass.NavyGridFoto
         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap)
        val warnaLabel=if(aktifTab&&gelap)SkyGlass.MintGridFoto else if(aktifTab)SkyGlass.teks(gelap)
-        else SkyGlass.teks(gelap).copy(alpha=0.92f)
+        else SkyGlass.teks(gelap).copy(alpha=0.96f)
        Column(Modifier.weight(1f).fillMaxHeight()
         .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
         .tekanSkala(sumberTab,0.96f)
@@ -2808,9 +2808,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
    val tebal=2.5.dp.toPx()
-   val panjang=minOf(30.dp.toPx(),size.width/3f,size.height/3f)
-   val i=tebal/2f+6.dp.toPx()
-   val kanan=size.width-i;val bawah=size.height-i;val halo=8.dp.toPx();val putih=Color.White.copy(alpha=0.92f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
+   val panjang=minOf(28.dp.toPx(),size.width/3f,size.height/3f)
+   val i=tebal/2f+5.dp.toPx()
+   val kanan=size.width-i;val bawah=size.height-i;val halo=7.dp.toPx();val putih=Color.White.copy(alpha=0.96f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i+panjang,i),tebal,
     StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i,i+panjang),tebal,

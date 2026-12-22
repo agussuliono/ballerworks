@@ -736,11 +736,11 @@ class RenderV020Test{
   simpan("79-subtab-sudut-terang")
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks terang gagal")
-  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh"); simpan("143-sheet-ring-titik-putih-thumb-padding-grid-hasil");simpan("134-sheet-thumb-ring-titik-putih") }
+  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh"); simpan("143-sheet-ring-titik-putih-thumb-padding-grid-hasil"); simpan("144-sheet060-siku-halo7-grid-hasil");simpan("134-sheet-thumb-ring-titik-putih") }
 
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
-  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1");simpan("135-beranda-grid-scrollbar-x-napas14"); simpan("140-grid-hasil-napas8-scrollbar-x14")
+  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1");simpan("135-beranda-grid-scrollbar-x-napas14"); simpan("140-grid-hasil-napas8-scrollbar-x14"); simpan("147-grid-kolase-siku28-halo7")
   klik("Selesai, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
@@ -795,10 +795,10 @@ class RenderV020Test{
   klikHeader()
   tungguPanel("Pengaturan — buka Pengaturan",
    "panel tidak terbuka")
-  simpan("$awalan-panel"); simpan("124-beranda-jarak-padding-alpha"); simpan("130-beranda-baris12-kartu16-wa-alpha"); simpan("142-beranda-napas14-kartu-grid-hasil")
+  simpan("$awalan-panel"); simpan("124-beranda-jarak-padding-alpha"); simpan("130-beranda-baris12-kartu16-wa-alpha"); simpan("142-beranda-napas14-kartu-grid-hasil"); simpan("145-beranda-panel288-label1baris-alpha")
   maju(700); ketukNode(nodeTag("panel-pengaturan")); maju(900)
   tungguAda("Tema Gelap","Pengaturan tidak terbuka")
-  simpan("$awalan-pengaturan"); simpan("125-pengaturan-kotak-label-ikon"); simpan("131-pengaturan-ramping-bawah-atas-ikon24"); simpan("141-pengaturan-napas20-grid-beranda-hasil") }
+  simpan("$awalan-pengaturan"); simpan("125-pengaturan-kotak-label-ikon"); simpan("131-pengaturan-ramping-bawah-atas-ikon24"); simpan("141-pengaturan-napas20-grid-beranda-hasil"); simpan("146-pengaturan-kotak36-chevron-alpha") }
 
  @Test @Config(qualifiers="w393dp-h640dp-night-xhdpi",
   fontScale=2.0f)

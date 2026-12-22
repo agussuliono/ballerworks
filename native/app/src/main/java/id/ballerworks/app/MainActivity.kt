@@ -433,7 +433,7 @@ class MainActivity:ComponentActivity(){
  */
 internal fun lebarPanelDp(lebarLayarDp:Float,
  fontScale:Float):Float{
- val dasar=(lebarLayarDp*0.42f).coerceIn(204f,272f)
+ val dasar=(lebarLayarDp*0.42f).coerceIn(204f,288f)
  val fs=if(fontScale.isFinite())fontScale.coerceIn(1f,2f) else 1f
  val nonLabel=100f
  val labelDasar=(dasar-nonLabel).coerceAtLeast(0f)
@@ -691,14 +691,14 @@ private class PemilikSiklusLayar:LifecycleOwner{
   .padding(horizontal=16.dp,vertical=5.dp),
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(22.dp)){
-  Box(Modifier.size(34.dp).clip(BentukKapsul)
+  Box(Modifier.size(36.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
   Text(label,color=teksPanel,fontSize=14.5.sp,lineHeight=21.75.sp,
-   fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
+   fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-  IkonChevron(teksPanel.copy(alpha=if(gelap)0.55f else 0.60f),18.dp)}}
+  IkonChevron(teksPanel.copy(alpha=if(gelap)0.62f else 0.68f),18.dp)}}
 
 // Pengaturan Tema C v0.21 pilihan Mas: premium satu kartu
 // kaca tanpa garis tepi (KartuSkyGlass Preview 1), semua
@@ -711,7 +711,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
 // dan toleransi tidak berubah dari v0.20.
 @Composable private fun ChipIkonPengaturan(gelap:Boolean,
  redup:Boolean=false,ikon:@Composable (Color)->Unit){
- Box(Modifier.size(34.dp).clip(BentukRadiusKartu)
+ Box(Modifier.size(36.dp).clip(BentukRadiusKartu)
   // Alas selalu opak, termasuk chip redup Tentang.
   .background(if(redup)SkyGlass.temaTrek(gelap)
    else SkyGlass.pengaturanIkonBg(gelap)),
@@ -794,7 +794,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
       Text(l,fontSize=12.sp,lineHeight=15.sp,
        fontWeight=if(aktif)FontWeight.Bold
         else FontWeight.SemiBold,
-       maxLines=2,softWrap=true,
+       maxLines=1,softWrap=false,
        overflow=TextOverflow.Visible,
        textAlign=androidx.compose.ui.text.style.TextAlign.Center,
        color=if(aktif)SkyGlass.teks(gelap)
