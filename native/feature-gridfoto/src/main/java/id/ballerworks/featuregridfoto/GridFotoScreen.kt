@@ -1281,7 +1281,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     verticalArrangement=Arrangement.Center){
     Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
-     .shadow(22.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
+     .shadow(22.dp,RoundedCornerShape(0.dp))
      .clip(RoundedCornerShape(0.dp))
      .border(1.5.dp,SkyGlass.aksen(gelap).copy(alpha=0.75f),
       RoundedCornerShape(0.dp))
@@ -1390,7 +1390,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        .graphicsLayer{
         val imePx=kenaikanSheetPx()
         val fit=fitPapanDiAtasSheet(panggungPx,papanAwalPx,aksiPx,
-         (tinggiSheetPx+with(densitasPanggung){12.dp.toPx()}-
+         (tinggiSheetPx+with(densitasPanggung){8.dp.toPx()}-
           geserSheetPx+imePx).coerceAtLeast(0f))
         scaleX=fit.skala;scaleY=fit.skala
         transformOrigin=
@@ -1427,7 +1427,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        // sehingga papan menyusut dan tidak tertutup sheet.
        val imePx=kenaikanSheetPx()
        val fit=fitPapanDiAtasSheet(panggungPx,papanAwalPx,aksiPx,
-        (tinggiSheetPx+with(densitasPanggung){12.dp.toPx()}-
+        (tinggiSheetPx+with(densitasPanggung){8.dp.toPx()}-
          geserSheetPx+imePx).coerceAtLeast(0f))
        scaleX=fit.skala;scaleY=fit.skala
        transformOrigin=
@@ -3701,7 +3701,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  onSetup:(Pengaturan)->Unit,onFlush:()->Unit={},
  onPosisi:(Float,Float)->Unit,onBebas:()->Unit={}){
  Row(Modifier.fillMaxWidth()
-  .graphicsLayer{alpha=if(sibuk)0.72f else 1f},
+  .padding(end=16.dp).graphicsLayer{alpha=if(sibuk)0.72f else 1f},
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(8.dp)){
   Box(Modifier.weight(1f)){
