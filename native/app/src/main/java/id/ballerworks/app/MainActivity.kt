@@ -435,7 +435,7 @@ internal fun lebarPanelDp(lebarLayarDp:Float,
  fontScale:Float):Float{
  val dasar=(lebarLayarDp*0.42f).coerceIn(204f,288f)
  val fs=if(fontScale.isFinite())fontScale.coerceIn(1f,2f) else 1f
- val nonLabel=100f
+ val nonLabel=84f
  val labelDasar=(dasar-nonLabel).coerceAtLeast(0f)
  return minOf(nonLabel+labelDasar*fs,
   (lebarLayarDp-16f).coerceAtLeast(160f))}
@@ -690,12 +690,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
    contentDescription="$label — buka $label"}
   .padding(horizontal=16.dp,vertical=5.dp),
   verticalAlignment=Alignment.CenterVertically,
-  horizontalArrangement=Arrangement.spacedBy(22.dp)){
+  horizontalArrangement=Arrangement.spacedBy(14.dp)){
   Box(Modifier.size(36.dp).clip(BentukKapsul)
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
-  Text(label,color=teksPanel,fontSize=14.5.sp,lineHeight=21.75.sp,
+  Text(label,color=teksPanel,fontSize=13.5.sp,lineHeight=21.75.sp,
    fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
   IkonChevron(teksPanel.copy(alpha=if(gelap)0.62f else 0.68f),18.dp)}}
