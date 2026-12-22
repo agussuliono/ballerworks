@@ -736,16 +736,16 @@ class RenderV020Test{
   simpan("79-subtab-sudut-terang")
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks terang gagal")
-  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh") }
+  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh");simpan("134-sheet-thumb-ring-titik-putih") }
 
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
-  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1")
+  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1");simpan("135-beranda-grid-scrollbar-x-napas14")
   klik("Selesai, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
-  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto");simpan("133-hasil-tanpa-garis-caption-siap") }
+  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto");simpan("133-hasil-tanpa-garis-caption-siap");simpan("136-hasil-thumb-ring-scrollbar-x") }
 
  @Test @Config(qualifiers="w393dp-h873dp-night-xhdpi",
   fontScale=2.0f)
