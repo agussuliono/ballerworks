@@ -836,8 +836,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    // jarak lega tiap baris.
    Text("Produksi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
    Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
-    Column(Modifier.padding(vertical=16.dp)){
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Column(Modifier.padding(vertical=16.dp)){
      JudulBarisPengaturan(gelap,"Toleransi Flexlink"){warna->
       IkonToleransi(warna,20.dp)}
      Spacer(Modifier.height(14.dp))
@@ -906,8 +905,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    Spacer(Modifier.height(18.dp))
    Text("Tampilan",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
    Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
-    Column(Modifier.padding(vertical=16.dp)){
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Column(Modifier.padding(vertical=16.dp)){
      JudulBarisPengaturan(gelap,"Tema"){warna->
       IkonTema(warna,24.dp)}
      Spacer(Modifier.height(14.dp))
@@ -915,10 +913,9 @@ private class PemilikSiklusLayar:LifecycleOwner{
       ubah(pengaturan.copy(tema=k))}}
     Row(Modifier.padding(vertical=14.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(8.dp)){
-     ChipIkonPengaturan(gelap){warna->
+     horizontalArrangement=Arrangement.spacedBy(6.dp)){ChipIkonPengaturan(gelap){warna->
       IkonKalender(warna,24.dp)}
-     Text("Tanggal Otomatis",color=teks,fontSize=13.5.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
+     BoxWithConstraints(Modifier.weight(1f)){val skalaFont=LocalDensity.current.fontScale;val ukuranFont=(maxWidth.value/(16f*0.62f*skalaFont)).coerceIn(4.5f,13.5f);Text("Tanggal Otomatis",color=teks,fontSize=ukuranFont.sp,lineHeight=(ukuranFont*1.3f).sp,letterSpacing=(-0.1).sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false)}
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
