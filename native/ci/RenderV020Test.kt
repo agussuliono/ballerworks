@@ -736,16 +736,16 @@ class RenderV020Test{
   simpan("79-subtab-sudut-terang")
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks terang gagal")
-  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar") }
+  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x") }
 
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
-  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("122-kolase-besar-siku")
+  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1")
   klik("Selesai, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
-  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak") }
+  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto") }
 
  @Test @Config(qualifiers="w393dp-h873dp-night-xhdpi",
   fontScale=2.0f)
@@ -795,10 +795,10 @@ class RenderV020Test{
   klikHeader()
   tungguPanel("Pengaturan — buka Pengaturan",
    "panel tidak terbuka")
-  simpan("$awalan-panel"); simpan("124-beranda-jarak-padding-alpha")
+  simpan("$awalan-panel"); simpan("124-beranda-jarak-padding-alpha"); simpan("130-beranda-baris12-kartu16-wa-alpha")
   maju(700); ketukNode(nodeTag("panel-pengaturan")); maju(900)
   tungguAda("Tema Gelap","Pengaturan tidak terbuka")
-  simpan("$awalan-pengaturan"); simpan("125-pengaturan-kotak-label-ikon") }
+  simpan("$awalan-pengaturan"); simpan("125-pengaturan-kotak-label-ikon"); simpan("131-pengaturan-ramping-bawah-atas-ikon24") }
 
  @Test @Config(qualifiers="w393dp-h640dp-night-xhdpi",
   fontScale=2.0f)
