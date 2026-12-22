@@ -402,8 +402,8 @@ class MainActivity:ComponentActivity(){
       // isi terpotong. Samping 10 membuat baris 184 pada lebar
       // panel 204.
       Column(Modifier.fillMaxSize()
-       .padding(horizontal=10.dp)){
-       Spacer(Modifier.height(13.dp))
+       .padding(horizontal=22.dp)){
+       Spacer(Modifier.height(30.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false}){
         IkonGrid(if(gelap)SkyGlass.PanelIkonGelap
