@@ -837,7 +837,7 @@ object SkyGlass{
  fun indikatorGeser(gelap:Boolean)=
   if(gelap)IndikatorGeserGelap else IndikatorGeserTerang
  val GeserNonaktifGelap=Color(0xFF475569)
- val GeserNonaktifTerang=Color(0xFFCBD5E1)
+ val GeserNonaktifTerang=Color(0xFFD3DAE3)
  fun geserNonaktif(gelap:Boolean)=
   if(gelap)GeserNonaktifGelap else GeserNonaktifTerang
  val NumpadGelapAtas=Color(0xD91A1745)
@@ -1607,7 +1607,7 @@ fun Modifier.telanSeret():Modifier=this
    .drawBehind{
     val f=pecahan.value.coerceIn(0f,1f)
     drawRoundRect(androidx.compose.ui.graphics.lerp(
-      if(gelap)Color(0xFF33475E) else Color(0xFFCBD5E1),
+      if(gelap)Color(0xFF3A4656) else Color(0xFFD3DAE3),
       // Tema C v0.21: trek nyala mint khusus Pengaturan.
       if(mint)SkyGlass.saklarMint(gelap)
       else SkyGlass.aksen(gelap),f),

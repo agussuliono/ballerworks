@@ -966,7 +966,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     verticalArrangement=Arrangement.spacedBy(jarakKartu)){
     // ---- Kartu header ----
     KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-     padding=PaddingValues(start=10.dp,end=10.dp,top=4.dp,bottom=4.dp)){
+     padding=PaddingValues(start=10.dp,end=10.dp,top=6.dp,bottom=6.dp)){
      // Judul dan kapsul bertumpuk pada font besar supaya judul
      // tidak terpotong ellipsis saat skala font dua kali.
      @Composable fun JudulHeader(modifier:Modifier){

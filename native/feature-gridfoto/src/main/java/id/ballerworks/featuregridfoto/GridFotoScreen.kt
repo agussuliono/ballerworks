@@ -1273,7 +1273,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     androidx.compose.ui.unit.IntSize.Zero)}
    val skalaZoomTerkini by rememberUpdatedState(skalaZoom)
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .navigationBarsPadding().padding(horizontal=12.dp,vertical=10.dp),
+    .navigationBarsPadding().padding(horizontal=14.dp,vertical=12.dp),
     contentAlignment=Alignment.Center){
    val papanPreview=minOf(maxWidth,
     (maxHeight-82.dp).coerceAtLeast(0.dp))
@@ -1776,7 +1776,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     }}
    // Layout J orb alat melayang Pola Foto Teks Selesai tanpa
    // bar dock. Ikon aktif navy di atas mint supaya terlihat.
-   Column(Modifier.padding(horizontal=20.dp)
+   Column(Modifier.padding(horizontal=22.dp)
     .padding(bottom=navBawahDp+4.dp,top=2.dp)){
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelap,SkyGlass.KacaGelap)) else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
      .height((tinggiDockDp-navBawahDp-6.dp).coerceAtLeast(54.dp)),
@@ -1947,7 +1947,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       while(true){
        val peristiwa=awaitPointerEvent(PointerEventPass.Initial)
        peristiwa.changes.forEach{it.consume()}}}})
-   .padding(horizontal=12.dp)){
+   .padding(horizontal=14.dp)){
    // Kepala sheet padat minimal 52dp. Area seret meliputi gagang
    // dan kepala dan sheet mengikuti jari.
    Column(Modifier.fillMaxWidth().heightIn(min=52.dp)
@@ -2790,7 +2790,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // semantik sel sudah menyebut mode yang sama.
   if(terpilih&&!adalahSumber)Box(
    Modifier.align(Alignment.BottomEnd)
-    .padding(end=6.dp,bottom=6.dp).shadow(10.dp,RoundedCornerShape(999.dp),clip=false)
+    .padding(end=8.dp,bottom=8.dp).shadow(10.dp,RoundedCornerShape(999.dp),clip=false)
     
     .clip(RoundedCornerShape(999.dp))
     .background(Color.Black.copy(alpha=0.62f))
@@ -2808,7 +2808,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
    val tebal=3.dp.toPx()
-   val panjang=minOf(20.dp.toPx(),size.width/3f,size.height/3f)
+   val panjang=minOf(22.dp.toPx(),size.width/3f,size.height/3f)
    val i=tebal/2f
    val kanan=size.width-i;val bawah=size.height-i
    drawLine(aksen,Offset(i,i),Offset(i+panjang,i),tebal,
