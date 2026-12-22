@@ -918,7 +918,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      horizontalArrangement=Arrangement.spacedBy(8.dp)){
      ChipIkonPengaturan(gelap){warna->
       IkonKalender(warna,20.dp)}
-     Text("Tanggal Otomatis",color=teks,fontSize=12.5.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
+     Text("Tanggal Otomatis",color=teks,fontSize=15.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,modifier=Modifier.weight(1f))
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
       ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
