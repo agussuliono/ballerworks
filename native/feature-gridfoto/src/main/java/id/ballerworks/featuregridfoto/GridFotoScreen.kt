@@ -2023,7 +2023,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // reduced-motion. Lambda transitionSpec bukan Composable.
    val specSheetFade=pegasKritisSpec<Float>(320)
    val specSheetGeser=pegasKritisSpec<IntOffset>(320)
-   val geser16Px=with(densitasAwal){16.dp.roundToPx()}
+   val geser16Px=with(densitasAwal){16.dp.roundToPx()};val geser8Px=geser16Px/2;val specSheetMasuk=specSheetFade;val specSheetKeluar=specSheetFade;val specSheetGeserMasuk=specSheetGeser;val specSheetGeserKeluar=specSheetGeser
    AnimatedContent(tab,Modifier.weight(1f),
     transitionSpec={
      val arah=if(targetState=="teks")1 else -1
