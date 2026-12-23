@@ -22,21 +22,23 @@ jobs:
           HEAD=$(git rev-parse origin/feature/modern-premium-dual-theme-preview)
           echo "MAIN=$MAIN BASE=$BASE HEAD=$HEAD"
           set +e
-          OUT=$(git merge-tree --write-tree --merge-base="$BASE" "$MAIN" "$HEAD" 2>&1)
+          OUT=$(git merge-tree --write-tree -X theirs --merge-base="$BASE" "$MAIN" "$HEAD" 2>&1)
           RC=$?
           set -e
           echo "$OUT"
-          echo "merge-tree rc=$RC"
-          if [ "$RC" -ne 0 ]; then echo "Konflik delta; tidak push."; exit 1; fi
+          echo "merge-tree rc=$RC (konflik modify/delete workflow diselesaikan manual di bawah)"
           TREE=$(printf '%s\n' "$OUT" | head -n1)
+          git cat-file -e "$TREE^{tree}"
           HP="native/core-domain/src/main/java/id/ballerworks/coredomain/HitungProduksi.kt"
           echo "HitungProduksi main=$(git rev-parse "$MAIN:$HP") hasil=$(git rev-parse "$TREE:$HP")"
           test "$(git rev-parse "$MAIN:$HP")" = "$(git rev-parse "$TREE:$HP")"
+          if git grep -I -l '^<<<<<<<' "$TREE" -- .; then echo "Masih ada penanda konflik; tidak push."; exit 1; fi
           git diff --stat "$MAIN" "$TREE"
           git diff --name-status "$MAIN" "$TREE"
           git read-tree "$TREE"
-          git rm --cached -q .github/workflows/integrasi-pr1.yml
+          git rm --cached -q --ignore-unmatch .github/workflows/integrasi-pr1.yml .github/workflows/native-v0221.yml
           TREE2=$(git write-tree)
-          MERGE=$(git commit-tree "$TREE2" -p "$HEAD" -p "$MAIN" -m "Merge main into feature/modern-premium-dual-theme-preview" -m "Resolve isolated-export conflicts by applying the PR delta (base feature/premium-preview-native-v0221) onto current main. HitungProduksi unchanged from main.")
+          git diff --stat "$MAIN" "$TREE2"
+          MERGE=$(git commit-tree "$TREE2" -p "$HEAD" -p "$MAIN" -m "Merge main into feature/modern-premium-dual-theme-preview" -m "Resolve isolated-export conflicts by applying the PR delta (base feature/premium-preview-native-v0221) onto current main, favouring PR theme hunks (-X theirs) and keeping main deletions. HitungProduksi unchanged from main.")
           echo "MERGE=$MERGE"
           git push origin "$MERGE:refs/heads/feature/modern-premium-dual-theme-preview"
