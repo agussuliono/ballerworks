@@ -565,6 +565,20 @@ jobs:
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
           test "$jumlah" -eq 56 || { echo "RENDER_COUNT BUKAN 56: $jumlah"; exit 1; }
+      - name: Ekstrak skrip capture emulator
+        run: |
+          python3 - <<'PYEOF'
+          import os
+          lines=open('.github/workflows/native-v0221.yml').read().splitlines()
+          i=next(n for n,l in enumerate(lines) if l.strip().startswith('x-capture-script:'))
+          out=[]
+          for l in lines[i+1:]:
+              if l.strip() and not l.startswith('            '): break
+              out.append(l[12:] if l.startswith('            ') else '')
+          open(os.environ['RUNNER_TEMP']+'/capture-preview.sh','w').write(chr(10).join(out)+chr(10))
+          print('CAPTURE_SCRIPT_LINES',len(out))
+          PYEOF
+          bash -n "$RUNNER_TEMP/capture-preview.sh"
       - name: Aktifkan KVM untuk emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -580,7 +594,8 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
+          script: bash "$RUNNER_TEMP/capture-preview.sh"
+          x-capture-script: |
             set -euo pipefail
             mkdir -p apk-preview preview-fixtures
             python3 - <<'PYEOF'
