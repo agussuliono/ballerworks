@@ -765,7 +765,6 @@ jobs:
           if-no-files-found: ignore
       - name: Commit evidence to branch
         if: always()
-        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
