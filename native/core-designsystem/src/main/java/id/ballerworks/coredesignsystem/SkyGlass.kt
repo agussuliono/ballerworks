@@ -307,7 +307,7 @@ object SkyGlass{
  val TepiTerang=Color(0xFFFCFBF8)
  val TepiKartuTerang=Color(0xFFFCFBF8)
  val SorotTerang=Color.White
- val TeksTerang=Color(0xFF243139);val RedupTerang=Color(0xFF59666B)
+ val TeksTerang=Color(0xFF243139);val RedupTerang=Color(0xFF4F5B60)
  val Ungu=Color(0xFF647F91);val BiruLangit=Color(0xFF527F78);val HasilTerang=Color(0xFF527F78)
  // Ujung gradasi tombol Kirim WA Terang digelapkan dari
  // BiruLangit (putih di atasnya hanya 4,1:1) menjadi 0369A1
