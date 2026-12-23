@@ -686,7 +686,7 @@ jobs:
                     if hits:
                         hits.sort()
                         _,x,y,desc,text=hits[0]
-                        adb("shell","input","tap",str(x),str(y))
+                        adb("shell","input","touchscreen","tap",str(x),str(y),check=False)
                         print(f"TAP {label!r} -> {x},{y} desc={desc!r} text={text!r}")
                         time.sleep(1.4)
                         return True
@@ -713,7 +713,7 @@ jobs:
             shot("03b-galeri-setelah-izin")
             print('UI_GALERI2',[(n.attrib.get('text'),n.attrib.get('content-desc')) for n in dump().iter('node') if n.attrib.get('text') or n.attrib.get('content-desc')])
             for x,y in [(135,560),(405,560),(675,560),(945,560),(135,810),(405,810)]:
-                adb("shell","input","tap",str(x),str(y),check=False);time.sleep(1)
+                adb("shell","input","touchscreen","tap",str(x),str(y),check=False);time.sleep(1)
             if not tap("Selesai memilih",required=False,timeout=5):
                 tap("Selesai",required=False,timeout=5)
             time.sleep(3)
@@ -736,7 +736,7 @@ jobs:
             shot("10-pengaturan-terang")
             adb("shell","input","keyevent","4")
             time.sleep(2)
-            shot("11-laporan-terang");tap("BallerWorks",required=False);tap("Grid Foto",required=False);time.sleep(3);adb("shell","input","tap","135","560",check=False);time.sleep(1);adb("shell","input","tap","405","560",check=False);time.sleep(1);adb("shell","input","tap","675","560",check=False);time.sleep(1);adb("shell","input","tap","945","560",check=False);time.sleep(1);tap("Selesai memilih",required=False,timeout=3);time.sleep(3);shot("12-grid-editor-terang");tap("Tata letak",required=False);shot("13-grid-tata-letak-terang");tap("Teks",required=False);shot("14-grid-tab-teks-terang")
+            shot("11-laporan-terang");tap("BallerWorks",required=False);tap("Grid Foto",required=False);time.sleep(3);adb("shell","input","touchscreen","tap","135","560",check=False);time.sleep(1);adb("shell","input","touchscreen","tap","405","560",check=False);time.sleep(1);adb("shell","input","touchscreen","tap","675","560",check=False);time.sleep(1);adb("shell","input","touchscreen","tap","945","560",check=False);time.sleep(1);tap("Selesai memilih",required=False,timeout=3);time.sleep(3);shot("12-grid-editor-terang");tap("Tata letak",required=False);shot("13-grid-tata-letak-terang");tap("Teks",required=False);shot("14-grid-tab-teks-terang")
             PYEOF
             python3 "$RUNNER_TEMP/capture-preview.py"
             test -s apk-preview/01-laporan-gelap.png; test -s apk-preview/12-grid-editor-terang.png; test -s apk-preview/13-grid-tata-letak-terang.png; test -s apk-preview/14-grid-tab-teks-terang.png
