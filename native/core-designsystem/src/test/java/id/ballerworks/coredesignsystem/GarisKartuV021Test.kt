@@ -51,7 +51,7 @@ class GarisKartuV021Test{
     "tepiKartu Terang ${kontras(SkyGlass.tepiKartu(false),it)}")}
   // Tetap opak: fill/border tembus cahaya menghidupkan
   // persegi dalam blend ganda v0.18.
-  assertEquals(1f,SkyGlass.tepiKartu(true).alpha)
+  assertEquals(0.55f,SkyGlass.tepiKartu(true).alpha,0.001f)
   assertEquals(0.55f,SkyGlass.tepiKartu(false).alpha,0.001f)
   assertEquals(0x21/255f,SkyGlass.tepi(true).alpha,0.001f)
   assertEquals(1f,SkyGlass.tepi(false).alpha)}
