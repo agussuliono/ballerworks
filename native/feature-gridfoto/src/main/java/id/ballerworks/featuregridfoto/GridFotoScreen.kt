@@ -4081,7 +4081,7 @@ private fun kanvasEkspor(setup:Pengaturan):Pair<Bitmap,Canvas>{
  return out to c}
 
 private fun radiusEkspor(setup:Pengaturan):Float=
- radiusEfektif(setup).toFloat()*4096/2400f
+ radiusEfektif(setup).toFloat()*4096/7200f
 
 fun export(dir:File,bitmaps:List<Bitmap>,sels:List<Sel>,pola:Pola,
  setup:Pengaturan,teksX:Float=0.5f,teksY:Float=0.85f,
