@@ -704,7 +704,7 @@ jobs:
                       open(f'apk-preview/{name}.png','wb').write(r.stdout)
                       break
                     time.sleep(2)
-             else:
+          else:
                    raise RuntimeError('screencap gagal: '+name)
                 pass
                 print("SCREENSHOT",name)
