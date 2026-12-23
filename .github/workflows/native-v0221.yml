@@ -696,7 +696,7 @@ jobs:
                 return False
             def shot(name):
                 time.sleep(1)
-                adb("shell","screencap","-p","/sdcard/preview.png")
+                adb("shell","screencap","-p","/sdcard/preview.png",check=False);time.sleep(1);adb("shell","screencap","-p","/sdcard/preview.png",check=False)
                 adb("pull","/sdcard/preview.png",f"apk-preview/{name}.png")
                 print("SCREENSHOT",name)
             adb("shell","am","start","-n","id.ballerworks.native/id.ballerworks.app.MainActivity")
@@ -712,8 +712,8 @@ jobs:
                 if tap(izin,required=False): time.sleep(2); break
             shot("03b-galeri-setelah-izin")
             print('UI_GALERI2',[(n.attrib.get('text'),n.attrib.get('content-desc')) for n in dump().iter('node') if n.attrib.get('text') or n.attrib.get('content-desc')])
-            for x,y in [(135,560),(405,560),(675,560),(945,560),(135,810),(405,810)]:
-                adb("shell","input","touchscreen","tap",str(x),str(y),check=False);time.sleep(1)
+            for i in range(1,7):
+                tap(f"Foto {i}",required=False,timeout=5)
             if not tap("Selesai memilih",required=False,timeout=5):
                 tap("Selesai",required=False,timeout=5)
             time.sleep(3)
