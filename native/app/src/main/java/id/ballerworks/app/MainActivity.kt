@@ -827,7 +827,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
      IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=1.9f)}
-    Text("Pengaturan",color=teks,fontSize=36.sp,lineHeight=42.sp,
+    Text("Pengaturan",color=teks,fontSize=31.sp,lineHeight=38.sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})}
    Spacer(Modifier.height(20.dp))
