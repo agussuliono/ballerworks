@@ -592,11 +592,11 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          cores: 4
+          cores: 2
           ram-size: 4096
           heap-size: 1024
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu angle_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash "$RUNNER_TEMP/capture-preview.sh"
           x-capture-script: |
