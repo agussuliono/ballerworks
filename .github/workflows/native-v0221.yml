@@ -592,6 +592,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          cores: 4
+          ram-size: 4096
+          heap-size: 1024
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
@@ -696,7 +699,7 @@ jobs:
                 return False
             def shot(name):
                 time.sleep(1)
-                exec(chr(10).join(['for attempt in range(1,16):'," r=subprocess.run(['adb','exec-out','screencap','-p'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)",' ok=r.returncode==0 and len(r.stdout)>10000 and r.stdout[:8]==bytes([137,80,78,71,13,10,26,10])'," print('SHOT_TRY',name,attempt,r.returncode,len(r.stdout),ok,r.stderr[-300:],flush=True)",' if ok:',"  open(f'apk-preview/{name}.png','wb').write(r.stdout)",'  break',' time.sleep(2)','else:'," raise RuntimeError('screencap gagal:'+name)"]))
+                exec(chr(10).join(['for attempt in range(1,16):'," r=subprocess.run(['adb','exec-out','screencap','-p'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)",' ok=r.returncode==0 and len(r.stdout)>10000 and r.stdout[:8]==bytes([137,80,78,71,13,10,26,10])'," print('SHOT_TRY',name,attempt,r.returncode,len(r.stdout),ok,r.stderr[-300:],flush=True)",' if ok:',"  open(f'apk-preview/{name}.png','wb').write(r.stdout)",'  break',' time.sleep(2)'," subprocess.run(['adb','reconnect','offline'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)",'else:'," raise RuntimeError('screencap gagal:'+name)"]))
                 pass
                 print("SCREENSHOT",name)
             adb("shell","am","start","-n","id.ballerworks.native/id.ballerworks.app.MainActivity")
