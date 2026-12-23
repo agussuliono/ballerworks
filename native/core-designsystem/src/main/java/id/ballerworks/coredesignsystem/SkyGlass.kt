@@ -935,7 +935,7 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
      1f to Color.Transparent,
      center=pusat,radius=radius),
      radius=radius,center=pusat)}
-   cahaya(Offset(w*0.02f,h*0.08f),w*0.95f,
+   onDrawBehind{cahaya(Offset(w*0.02f,h*0.08f),w*0.95f,
     if(gelap)SkyGlass.Ungu.copy(alpha=0.26f)
     else SkyGlass.Ungu.copy(alpha=0.38f))
    // Teal Gelap dikurangi v0.29: latar navy hitam
@@ -982,7 +982,7 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
    cahaya(Offset(w*0.88f,h*0.66f),w*0.66f,
     if(gelap)Color(0xFF67B8B0).copy(alpha=0.20f)
     else Color(0xFF78BDB4).copy(alpha=0.42f))
-  }
+  }})
   isi()
  }
 }
@@ -1304,7 +1304,7 @@ fun Modifier.permukaanRata(radius:Dp,isi:Color,
 // bila aktif. Tanpa lapisan persegi di dalam.
 @Composable fun KartuSkyGlass(gelap:Boolean,modifier:Modifier=Modifier,
  hasil:Boolean=false,padding:PaddingValues=PaddingValues(horizontal=14.dp,vertical=12.dp),
- penuh:Boolean=false,aktif:Boolean=false,
+ penuh:Boolean=false,aktif:Boolean=false,sorotDiagonal:Boolean=false,
  isi:@Composable ColumnScope.()->Unit){
  val bentuk=remember(gelap){RoundedCornerShape(SkyGlass.radius(gelap))}
  val faktorBayangan=LocalFaktorBayangan.current
