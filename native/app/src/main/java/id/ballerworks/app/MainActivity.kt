@@ -403,7 +403,7 @@ class MainActivity:ComponentActivity(){
       // panel 204.
       Column(Modifier.fillMaxSize()
        .padding(horizontal=10.dp)){
-       Spacer(Modifier.height(13.dp))
+       Spacer(Modifier.height(12.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false}){
         IkonGrid(if(gelap)SkyGlass.PanelIkonGelap
@@ -913,7 +913,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
       ubah(pengaturan.copy(tema=k))}}
     Row(Modifier.padding(vertical=24.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(7.dp)){ChipIkonPengaturan(gelap){warna->
+     horizontalArrangement=Arrangement.spacedBy(8.dp)){ChipIkonPengaturan(gelap){warna->
       IkonKalender(warna,24.dp)}
      BoxWithConstraints(Modifier.weight(1f)){val skalaFont=LocalDensity.current.fontScale;val ukuranFont=(maxWidth.value/(16f*0.62f*skalaFont)).coerceIn(4.5f,13.5f);Text("Tanggal Otomatis",color=teks,fontSize=ukuranFont.sp,lineHeight=(ukuranFont*1.3f).sp,letterSpacing=(-0.1).sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false)}
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
