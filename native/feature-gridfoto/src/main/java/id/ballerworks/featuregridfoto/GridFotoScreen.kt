@@ -1827,8 +1827,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,21.dp)
           "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
           "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
-          else->Text("×",color=warnaIkon,fontSize=21.sp,fontWeight=FontWeight.Bold)}}
-        Text(l,color=warnaLabel,fontSize=11.sp,lineHeight=14.sp,
+          else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,21.dp)}}
+        Text(l,color=warnaLabel,fontSize=10.5.sp,lineHeight=13.sp,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.ExtraBold
           else FontWeight.Medium)}}}}
@@ -2005,7 +2005,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
      val sumberSelesai=remember{MutableInteractionSource()}
-     Box(Modifier.size(36.dp)
+     Box(Modifier.size(48.dp).clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}.padding(2.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
       .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
@@ -2015,23 +2015,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        sheetTerbuka=false;sheetExpanded=false}
       .semantics{contentDescription="Tutup sheet"},
       contentAlignment=Alignment.Center){
-      Text("×",color=if(gelap)SkyGlass.NavyGridFoto else SkyGlass.TeksTerang,fontSize=22.sp,fontWeight=FontWeight.Bold)}}}
-   // Isi tab berganti berurutan tanpa tumpang tindih: isi
-   // lama memudar keluar 70ms lebih dulu dan isi baru baru
-   // memudar masuk sesudahnya selama 170ms. Fade masuk dan
-   // keluar yang berjalan bersamaan membuat dua isi sheet
-   // tampil dobel bertumpukan selama transisi. Geser hanya
-   // 8dp supaya pergantian tidak terasa ribet. Spec dibuat
-   // di konteks Composable karena membaca reduced-motion
-   // lewat durasiGerak. Lambda transitionSpec bukan
-   // Composable.
-   val specSheetKeluar=tween<Float>(durasiGerak(70))
-   val specSheetMasuk=tween<Float>(durasiGerak(170),
-    delayMillis=durasiGerak(70))
-   val specSheetGeserKeluar=tween<IntOffset>(durasiGerak(70))
-   val specSheetGeserMasuk=tween<IntOffset>(durasiGerak(170),
-    delayMillis=durasiGerak(70))
-   val geser8Px=with(densitasAwal){8.dp.roundToPx()}
+      IkonGF(JenisIkonGF.HAPUS,
+       if(gelap)SkyGlass.NavyGridFoto else Color.White,18.dp)}}}
+   // Isi tab berganti dengan satu spec pegas kritis 260ms untuk
+   // masuk dan keluar sekaligus tanpa animasi ukuran layout.
+   // Spec dibuat di konteks Composable karena membaca
+   // reduced-motion. Lambda transitionSpec bukan Composable.
+   val specSheetFade=pegasKritisSpec<Float>(320)
+   val specSheetGeser=pegasKritisSpec<IntOffset>(320)
+   val geser16Px=with(densitasAwal){16.dp.roundToPx()};val geser8Px=geser16Px/2;val specSheetMasuk=specSheetFade;val specSheetKeluar=specSheetFade;val specSheetGeserMasuk=specSheetGeser;val specSheetGeserKeluar=specSheetGeser
    AnimatedContent(tab,Modifier.weight(1f),
     transitionSpec={
      val arah=if(targetState=="teks")1 else -1
@@ -3584,7 +3576,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        // jadi radius dibatasi 2dp dan paling besar 12 persen
        // sisi terpendek sel tanpa mengubah susunan enam kolom.
        Canvas(Modifier.fillMaxSize()){
-        val garisThumb=2.75.dp.toPx()
+        val garisThumb=1.4.dp.toPx()
         selPola(p,setup.gfKolomKustom,setup.gfBarisKustom,
          setup.gfGap,setup.gfPad).forEach{sel->
          val inset=garisThumb/2f+1.dp.toPx()
@@ -3598,7 +3590,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
           sel.y*size.height+inset)
          val ukuranSel=androidx.compose.ui.geometry.Size(w,h)
          drawRoundRect(
-          if(pola==p)SkyGlass.MintGridFoto.copy(alpha=0.32f) else SkyGlass.OrbNavyGridFoto.copy(alpha=0.62f),
+          if(pola==p)SkyGlass.MintGridFoto.copy(alpha=0.22f) else if(gelap)SkyGlass.OrbNavyGridFoto.copy(alpha=0.55f) else SkyGlass.aksen(gelap).copy(alpha=0.16f),
           posisi,ukuranSel,sudut)
          drawRoundRect(
           if(pola==p)SkyGlass.aksen(gelap)

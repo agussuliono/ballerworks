@@ -107,11 +107,11 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     val garisPola=Stroke(1.6f*s,cap=StrokeCap.Butt,
      join=StrokeJoin.Miter)
     listOf(4f to 4f,13f to 4f,4f to 13f,13f to 13f)
-     .forEach{(x,y)->drawRoundRect(warna.copy(alpha=0.36f),titik(x,y),
-      Size(7f*s,7f*s),CornerRadius(0.9f*s,0.9f*s))
+     .forEach{(x,y)->drawRoundRect(warna.copy(alpha=0.28f),titik(x,y),
+      Size(7f*s,7f*s),CornerRadius(1.9f*s,1.9f*s))
       drawRoundRect(warna,titik(x,y),
-      Size(7f*s,7f*s),CornerRadius(0.9f*s,0.9f*s),
-      style=garisPola)}}
+      Size(7f*s,7f*s),CornerRadius(1.9f*s,1.9f*s),
+      style=garis)}}
    JenisIkonGF.CENTANG->
     drawPath(jalur(5f,12.5f,10f,17.5f,19f,6.5f),
      warna,style=garis)

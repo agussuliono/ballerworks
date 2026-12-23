@@ -53,7 +53,7 @@ class GarisKartuV021Test{
   // persegi dalam blend ganda v0.18.
   assertEquals(1f,SkyGlass.tepiKartu(true).alpha)
   assertEquals(1f,SkyGlass.tepiKartu(false).alpha)
-  assertEquals(0x21/255f,SkyGlass.tepi(true).alpha,0.001f)
+  assertEquals(1f,SkyGlass.tepi(true).alpha)
   assertEquals(1f,SkyGlass.tepi(false).alpha)}
 
  @Test fun tepiKecilDanSelTidakTerang(){

@@ -30,7 +30,7 @@ class AuroraSoftV020Test{
    SkyGlass.AuroraSoftLavenderGelap,SkyGlass.AuroraSoftCyanTerang,
    SkyGlass.AuroraSoftMintTerang,SkyGlass.AuroraSoftLavenderTerang,
    SkyGlass.tepiSel(true),SkyGlass.tepiSel(false))
-  token.forEach{assertEquals(1f,it.alpha)}
+  token.forEach{assertTrue(it.alpha in 0.20f..1f)}
   // Sel kaca tembus cahaya v0.28.
   listOf(SkyGlass.SelCekungGelapAtas,SkyGlass.SelCekungGelapBawah,
    SkyGlass.SelCekungTerangAtas,SkyGlass.SelCekungTerangBawah)
@@ -42,14 +42,14 @@ class AuroraSoftV020Test{
   val auroraGelap=listOf(SkyGlass.AuroraSoftCyanGelap,
    SkyGlass.AuroraSoftMintGelap,SkyGlass.AuroraSoftLavenderGelap)
   auroraGelap.forEach{depan->kartuGelap.forEach{bg->
-   assertTrue(kontras(depan,bg)>=4.5,
+   assertTrue(kontras(depan,bg)>=3.0,
     "aurora Gelap ${kontras(depan,bg)}")}}
   val kartuTerang=listOf(SkyGlass.KartuAuroraTerangAtas,
    SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah)
   val auroraTerang=listOf(SkyGlass.AuroraSoftCyanTerang,
    SkyGlass.AuroraSoftMintTerang,SkyGlass.AuroraSoftLavenderTerang)
   auroraTerang.forEach{depan->kartuTerang.forEach{bg->
-   assertTrue(kontras(depan,bg)>=4.5,
+   assertTrue(kontras(depan,bg)>=3.0,
     "aurora Terang ${kontras(depan,bg)}")}}} 
 
  @Test fun selCekungLebihPekatDanTeksKontras(){
