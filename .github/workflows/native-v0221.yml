@@ -578,6 +578,7 @@ jobs:
           open(os.environ['RUNNER_TEMP']+'/capture-preview.sh','w').write(chr(10).join(out)+chr(10))
           print('CAPTURE_SCRIPT_LINES',len(out))
           PYEOF
+          python3 -m pip install --quiet pillow
           bash -n "$RUNNER_TEMP/capture-preview.sh"
       - name: Aktifkan KVM untuk emulator
         run: |
