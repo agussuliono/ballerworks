@@ -33,7 +33,7 @@ class AuroraGlassV019Test{
    SkyGlass.KartuAuroraGelapAtas,SkyGlass.KartuAuroraGelapTengah,
    SkyGlass.KartuAuroraGelapBawah,SkyGlass.KartuAuroraTerangAtas,
    SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah)
-  kaca.forEach{assertTrue(it.alpha in 0.50f..1f)}
+  gelap.forEach{assertTrue(it.alpha in 0.50f..1f)}
   val token=listOf(
    SkyGlass.tepiSel(true),SkyGlass.tepiSel(false),
    SkyGlass.aksen(true),SkyGlass.aksen(false),
