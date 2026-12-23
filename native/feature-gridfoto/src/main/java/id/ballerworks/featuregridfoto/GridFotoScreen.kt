@@ -1844,7 +1844,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,21.dp)
           "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
           "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
-          else->IkonGF(JenisIkonGF.CENTANG,warnaIkon,21.dp)}}
+          else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,21.dp)}}
         Text(l,color=warnaLabel,fontSize=10.5.sp,lineHeight=13.sp,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.ExtraBold
@@ -2022,7 +2022,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
      val sumberSelesai=remember{MutableInteractionSource()}
-     Box(Modifier.size(44.dp)
+     Box(Modifier.size(48.dp).clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}.padding(2.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
       .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
@@ -2032,8 +2032,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        sheetTerbuka=false;sheetExpanded=false}
       .semantics{contentDescription="Selesai, tutup sheet"},
       contentAlignment=Alignment.Center){
-      IkonGF(JenisIkonGF.CENTANG,
-       if(gelap)SkyGlass.NavyGridFoto else Color.White,22.dp)}}}
+      IkonGF(JenisIkonGF.HAPUS,
+       if(gelap)SkyGlass.NavyGridFoto else Color.White,18.dp)}}}
    // Isi tab berganti dengan satu spec pegas kritis 260ms untuk
    // masuk dan keluar sekaligus tanpa animasi ukuran layout.
    // Spec dibuat di konteks Composable karena membaca
@@ -3528,7 +3528,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        // ramping membulat, tanpa isian blok dan tanpa
        // lingkaran lencana.
        Canvas(Modifier.fillMaxSize()){
-        val garisThumb=2.dp.toPx()
+        val garisThumb=1.4.dp.toPx()
         selPola(p,setup.gfKolomKustom,setup.gfBarisKustom,
          setup.gfGap,setup.gfPad).forEach{sel->
          val inset=garisThumb/2f+1.dp.toPx()
@@ -3542,7 +3542,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
           sel.y*size.height+inset)
          val ukuranSel=androidx.compose.ui.geometry.Size(w,h)
          drawRoundRect(
-          if(pola==p)SkyGlass.MintGridFoto.copy(alpha=0.22f) else SkyGlass.OrbNavyGridFoto.copy(alpha=0.55f),
+          if(pola==p)SkyGlass.MintGridFoto.copy(alpha=0.22f) else if(gelap)SkyGlass.OrbNavyGridFoto.copy(alpha=0.55f) else SkyGlass.aksen(gelap).copy(alpha=0.16f),
           posisi,ukuranSel,sudut)
          drawRoundRect(
           if(pola==p)SkyGlass.aksen(gelap)
