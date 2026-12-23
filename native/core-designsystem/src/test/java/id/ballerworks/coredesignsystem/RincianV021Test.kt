@@ -82,7 +82,7 @@ class RincianV021Test{
   // Gelap violet cyan mint, Terang violet cyan mint.
   assertEquals(listOf(Color(0xFFC084FC),Color(0xFF78BDB4),
    Color(0xFF5EEAD4)),SkyGlass.RincianNettoPresGelap)
-  assertEquals(listOf(Color(0xFF688C88),Color(0xFF06B6D4),
+  assertEquals(listOf(Color(0xFF8B5CF6),Color(0xFF06B6D4),
    Color(0xFF22C7E8)),SkyGlass.RincianNettoPresTerang)
   // Pack satu brush untuk kolom Pack dan Netto Hasil
   // Produksi: stopnya sama di kedua pemanggil karena
