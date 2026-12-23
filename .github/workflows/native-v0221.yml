@@ -649,6 +649,11 @@ jobs:
             adb shell pm grant id.ballerworks.native android.permission.READ_EXTERNAL_STORAGE || true
             adb shell mkdir -p /sdcard/Pictures/BallerWorksPreview
             adb push preview-fixtures/. /sdcard/Pictures/BallerWorksPreview/
+            adb shell cmd media_session list-sessions >/dev/null 2>&1 || true
+            adb shell content call --uri content://media --method scan_volume --arg external_primary || true
+            for n in 01 02 03 04 05 06 07 08; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/BallerWorksPreview/preview-$n.jpg >/dev/null || true; done
+            sleep 3
+            adb shell content query --uri content://media/external/images/media --projection _display_name | head -20 || true
             adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///storage/emulated/0/Pictures/BallerWorksPreview/preview-01.jpg >/dev/null || true
             sleep 3
             cat > "$RUNNER_TEMP/capture-preview.py" <<'PYEOF'
