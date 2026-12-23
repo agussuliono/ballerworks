@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="ic_launcher_background">#062A4D</color>
-    <!-- Latar splash Terang persis warna atas gradasi SplashView lama -->
-    <color name="splash_background">#F2F5FA</color>
-</resources>

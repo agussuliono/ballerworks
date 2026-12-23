@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Latar splash Gelap persis warna atas gradasi SplashView lama -->
-    <color name="splash_background">#030B1A</color>
-</resources>
