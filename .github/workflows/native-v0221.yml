@@ -291,7 +291,7 @@ jobs:
           # gantinya, lebih kuat daripada frasa komentar.
           wajib 'val LatarGelap=Color(0xFF151B22)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val AngkaHasilVioletGelap=Color(0xFFC084FC)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
-          wajib 'val AngkaHasilVioletTerang=Color(0xFF8B5CF6)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt           wajib 'val AngkaEntryTerang=Color(0xFF7C3AED)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          wajib 'val AngkaHasilVioletTerang=Color(0xFF8B5CF6)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt           wajib 'val AngkaEntryTerang=Color(0xFF7C3AED)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt; wajib 'else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,21.dp)' native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt; wajib 'val garisThumb=1.4.dp.toPx()' native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/GridFotoScreen.kt; wajib 'CornerRadius(1.9f*s,1.9f*s)' native/feature-gridfoto/src/main/java/id/ballerworks/featuregridfoto/IkonGridFoto.kt
           wajib 'val KartuAuroraGelapAtas=Color(0xC4161050)' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusKartu=12.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
           wajib 'val RadiusSel=13.dp' native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
@@ -703,10 +703,10 @@ jobs:
             shot("10-pengaturan-terang")
             adb("shell","input","keyevent","4")
             time.sleep(2)
-            shot("11-laporan-terang")
+            shot("11-laporan-terang");tap("BallerWorks",required=False);tap("Grid Foto",required=False);time.sleep(3);tap("Foto 1",required=False,timeout=3);tap("Foto 2",required=False,timeout=3);tap("Foto 3",required=False,timeout=3);tap("Foto 4",required=False,timeout=3);tap("Selesai memilih",required=False,timeout=3);time.sleep(3);shot("12-grid-editor-terang");tap("Tata letak",required=False);shot("13-grid-tata-letak-terang");tap("Teks",required=False);shot("14-grid-tab-teks-terang")
             PYEOF
             python3 "$RUNNER_TEMP/capture-preview.py"
-            test -s apk-preview/01-laporan-gelap.png
+            test -s apk-preview/01-laporan-gelap.png; test -s apk-preview/12-grid-editor-terang.png; test -s apk-preview/13-grid-tata-letak-terang.png; test -s apk-preview/14-grid-tab-teks-terang.png
             test -s apk-preview/02-menu-gelap.png
             test -s apk-preview/03-galeri-gelap.png
             test -s apk-preview/04-grid-editor-gelap.png || { echo "Grid editor belum tertangkap; lihat log UI"; exit 1; }
