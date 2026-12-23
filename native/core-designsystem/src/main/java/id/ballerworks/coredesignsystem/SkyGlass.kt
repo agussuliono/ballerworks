@@ -748,8 +748,8 @@ object SkyGlass{
  // dan redup placeholder tetap >=4,5:1 (TemaV022Test).
  val SelCekungGelapAtas=Color(0xC019262D)
  val SelCekungGelapBawah=Color(0xBF1D2B31)
- val SelCekungTerangAtas=Color(0xCCF1F0E9)
- val SelCekungTerangBawah=Color(0xC4E9E8E1)
+ val SelCekungTerangAtas=Color(0xCCE2E1D8)
+ val SelCekungTerangBawah=Color(0xC4D8D7CF)
  // Angka entry Preview Entry blend v0.21: Gelap putih
  // lembut EAF2F8 (bukan putih pekat/teks F2F6FA), Terang
  // padanannya tinta lembut 1E2E47 (bukan 0F172A) supaya
