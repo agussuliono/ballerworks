@@ -455,7 +455,7 @@ object SkyGlass{
  val AngkaHasilVioletGelap=Color(0xFFC084FC)
  val AngkaHasilCyanGelap=Color(0xFF78BDB4)
  val AngkaHasilMintGelap=Color(0xFF5EEAD4)
- val AngkaHasilVioletTerang=Color(0xFF688C88)
+ val AngkaHasilVioletTerang=Color(0xFF8B5CF6)
  val AngkaHasilCyanTerang=Color(0xFF06B6D4)
  val AngkaHasilMintTerang=Color(0xFF22C7E8)
  private val AngkaHasilGelapBrush=Brush.horizontalGradient(
@@ -755,7 +755,7 @@ object SkyGlass{
  // padanannya tinta lembut 1E2E47 (bukan 0F172A) supaya
  // kontras >=4,5:1 di atas sel blend kedua tema.
  val AngkaEntryGelap=Color(0xFFEAF2F8)
- val AngkaEntryTerang=Color(0xFF232052)
+ val AngkaEntryTerang=Color(0xFF7C3AED)
  fun angkaEntry(gelap:Boolean)=
   if(gelap)AngkaEntryGelap else AngkaEntryTerang
  private val SelGelap=Brush.verticalGradient(listOf(
