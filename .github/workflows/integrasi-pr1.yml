@@ -9,36 +9,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: feature/modern-premium-dual-theme-preview
           fetch-depth: 0
-      - name: Gabungkan delta PR1 ke main terkini
+      - name: Perbaiki hasil merge SkyGlass
         shell: bash
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt')
+          s=p.read_text()
+          a='radius=radius,center=pusat)}\ncahaya(Offset(w*0.02f'
+          b='radius=radius,center=pusat)}\nonDrawBehind{\ncahaya(Offset(w*0.02f'
+          assert s.count(a)==1, s.count(a)
+          s=s.replace(a,b)
+          a='else Color(0xFF78BDB4).copy(alpha=0.42f))\n}\nisi()'
+          b='else Color(0xFF78BDB4).copy(alpha=0.42f))\n}\n}\n)\nisi()'
+          assert s.count(a)==1, s.count(a)
+          s=s.replace(a,b)
+          a='fun KartuSkyGlass(modifier:Modifier=Modifier,hasil:Int=0,padding:Dp=16.dp,penuh:Boolean=false,aktif:Boolean=false,isi:@Composable BoxScope.()->Unit)'
+          b='fun KartuSkyGlass(modifier:Modifier=Modifier,hasil:Int=0,padding:Dp=16.dp,penuh:Boolean=false,aktif:Boolean=false,sorotDiagonal:Boolean=false,isi:@Composable BoxScope.()->Unit)'
+          assert s.count(a)==1, s.count(a)
+          s=s.replace(a,b)
+          p.write_text(s)
+          print('SkyGlass diperbaiki')
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main feature/premium-preview-native-v0221 feature/modern-premium-dual-theme-preview
-          MAIN=$(git rev-parse origin/main)
-          BASE=$(git rev-parse origin/feature/premium-preview-native-v0221)
-          HEAD=$(git rev-parse origin/feature/modern-premium-dual-theme-preview)
-          echo "MAIN=$MAIN BASE=$BASE HEAD=$HEAD"
-          set +e
-          OUT=$(git merge-tree --write-tree -X theirs --merge-base="$BASE" "$MAIN" "$HEAD" 2>&1)
-          RC=$?
-          set -e
-          echo "$OUT"
-          echo "merge-tree rc=$RC (konflik modify/delete workflow diselesaikan manual di bawah)"
-          TREE=$(printf '%s\n' "$OUT" | head -n1)
-          git cat-file -e "$TREE^{tree}"
+          git diff --stat
+          git diff
           HP="native/core-domain/src/main/java/id/ballerworks/coredomain/HitungProduksi.kt"
-          echo "HitungProduksi main=$(git rev-parse "$MAIN:$HP") hasil=$(git rev-parse "$TREE:$HP")"
-          test "$(git rev-parse "$MAIN:$HP")" = "$(git rev-parse "$TREE:$HP")"
-          if git grep -I -l '^<<<<<<<' "$TREE" -- .; then echo "Masih ada penanda konflik; tidak push."; exit 1; fi
-          git diff --stat "$MAIN" "$TREE"
-          git diff --name-status "$MAIN" "$TREE"
-          git read-tree "$TREE"
-          git rm --cached -q --ignore-unmatch .github/workflows/integrasi-pr1.yml .github/workflows/native-v0221.yml
-          TREE2=$(git write-tree)
-          git diff --stat "$MAIN" "$TREE2"
-          MERGE=$(git commit-tree "$TREE2" -p "$HEAD" -p "$MAIN" -m "Merge main into feature/modern-premium-dual-theme-preview" -m "Resolve isolated-export conflicts by applying the PR delta (base feature/premium-preview-native-v0221) onto current main, favouring PR theme hunks (-X theirs) and keeping main deletions. HitungProduksi unchanged from main.")
-          echo "MERGE=$MERGE"
-          git push origin "$MERGE:refs/heads/feature/modern-premium-dual-theme-preview"
+          git fetch origin main
+          test "$(git rev-parse "origin/main:$HP")" = "$(git rev-parse "HEAD:$HP")"
+          git add native/core-designsystem/src/main/java/id/ballerworks/coredesignsystem/SkyGlass.kt
+          git commit -m "fix: pulihkan onDrawBehind dan sorotDiagonal SkyGlass pasca-merge main"
+          git push origin HEAD:feature/modern-premium-dual-theme-preview
