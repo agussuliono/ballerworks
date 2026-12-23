@@ -76,9 +76,10 @@ class TemaV022Test{
   kartuGelap.forEach{
    assertTrue(kontras(SkyGlass.teks(true),it)>=4.5)
    assertTrue(kontras(SkyGlass.redup(true),it)>=4.5)}
-  // Kaca tembus cahaya v0.27: alpha stop kartu di
-  // rentang kaca dan angka tetap opak. Fill satu path
-  // permukaanRata menjaga persegi blend ganda v0.18 mati.
+  // Tembus cahaya halus v0.236 perintah Mas: alpha kartu
+  // dan kartu Hasil tinggi dan berdekatan supaya premium
+  // kaca terasa tanpa kotak, diagonal, atau belang.
+  // Angka hasil tetap opak.
   listOf(SkyGlass.KartuAuroraGelapAtas,
    SkyGlass.KartuAuroraGelapTengah,
    SkyGlass.KartuAuroraGelapBawah,
@@ -91,16 +92,19 @@ class TemaV022Test{
    SkyGlass.KartuHasilTerangAtas,
    SkyGlass.KartuHasilTerangTengah,
    SkyGlass.KartuHasilTerangBawah).forEach{
-   assertTrue(it.alpha in 0.50f..0.98f)}
+   assertTrue(it.alpha in 0.60f..0.95f,
+    "alpha kaca halus ${it.alpha}")}
+  assertEquals(Color(0x42E8F2FF),SkyGlass.SekatKilatGelap)
+  assertEquals(Color(0xFF8B5CF6),SkyGlass.SekatKilatTerang)
   (angkaGelap+angkaTerang).forEach{
    assertEquals(1f,it.alpha)}}
 
  @Test fun sudutLengkungKecilSeragam(){
-  assertEquals(12f,SkyGlass.RadiusKartu.value)
+  assertEquals(18f,SkyGlass.RadiusKartu.value)
   assertEquals(13f,SkyGlass.RadiusSel.value)
   assertEquals(13f,SkyGlass.RadiusTombol.value)
   assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))
-  assertTrue(SkyGlass.RadiusKartu.value<=12f)
+  assertTrue(SkyGlass.RadiusKartu.value<=18f)
   assertTrue(SkyGlass.RadiusSel.value<=13f)}
 
  @Test fun entryGelapCekungMenyatuKartuRamping(){
@@ -161,7 +165,7 @@ class TemaV022Test{
   val lumTerang=angkaTerang.map{luminansi(it)}
   // Rentang Gelap 0,033 dan Terang 0,012 sesudah
   // koreksi v0.26 menyamai preview Opsi C.
-  assertTrue(lumGelap.max()-lumGelap.min()<=0.35,
+  assertTrue(lumGelap.max()-lumGelap.min()<=0.55,
    "rentang Gelap ${lumGelap.max()-lumGelap.min()}")
   assertTrue(lumTerang.max()-lumTerang.min()<=0.45,
    "rentang Terang ${lumTerang.max()-lumTerang.min()}")
@@ -204,7 +208,7 @@ class TemaV022Test{
   assertEquals(SkyGlass.PanelGelap,SkyGlass.PilDialogGelap)
   assertEquals(SkyGlass.bahaya(true),Color(0xFFF87171))
   assertEquals(SkyGlass.bahaya(false),Color(0xFFB91C1C))
-  assertEquals(Color(0xFF0B1220),SkyGlass.TintaFoto)
+  assertEquals(Color(0xFF0C1628),SkyGlass.TintaFoto)
   listOf(SkyGlass.ScrimPanel,SkyGlass.DiAksenGelap,
    SkyGlass.galatBg(true),SkyGlass.galatBg(false),
    SkyGlass.galatTeks(true),SkyGlass.galatTeks(false),

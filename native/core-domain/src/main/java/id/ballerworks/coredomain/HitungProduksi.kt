@@ -89,8 +89,9 @@ object HitungProduksi{
   // lain menghasilkan rentang kosong sehingga status Periksa.
   val lo=input.tolBawah;val hi=input.tolAtas
   val statusFlex=when{selisih==null->"Belum diisi";selisih in lo..hi->"Cocok";else->"Periksa"}
-  return HasilLaporan(palet,uraianHasil(input.sisa,total),nettoPres,nettoPres*Konversi.PACK_PER_PRES,
-   floor(nettoPres.toDouble()/Konversi.PRES_PER_CASE).toInt(),tampil,selisih,statusFlex,
+  val uraian=uraianHasil(input.sisa,total)
+  return HasilLaporan(palet,uraian,nettoPres,nettoPres*Konversi.PACK_PER_PRES,
+   uraian.palet*Konversi.CASE_PER_PALET+uraian.case,tampil,selisih,statusFlex,
    paletSiap=paletSiap,caseOtomatis=caseOtomatis)
  }
 

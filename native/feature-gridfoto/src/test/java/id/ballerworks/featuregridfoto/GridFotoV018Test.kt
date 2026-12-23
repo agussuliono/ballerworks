@@ -31,8 +31,8 @@ class GridFotoV018Test{
   // balik editor; tambah/ganti tetap kembali editor.
   assertTrue(batalGaleriKeluar(ModeGaleri.AWAL))
   assertTrue(batalGaleriKeluar(ModeGaleri.EDITOR))
-  assertTrue(batalGaleriKeluar(ModeGaleri.TAMBAH))
-  assertTrue(batalGaleriKeluar(ModeGaleri.GANTI_SATU))}
+  assertFalse(batalGaleriKeluar(ModeGaleri.TAMBAH))
+  assertFalse(batalGaleriKeluar(ModeGaleri.GANTI_SATU))}
 
  @Test fun tabPosisiTidakMenghapusGaya(){
   // Gaya diturunkan saklar, bukan tab: kustom lama tetap
@@ -147,7 +147,8 @@ class GridFotoV018Test{
   assertFalse(setupEksporBerubah(a,a.copy(tema="gelap")))
   assertTrue(setupEksporBerubah(a,a.copy(gfGap=7)))
   assertTrue(setupEksporBerubah(a,a.copy(gfTeksX=0.6f)))
-  assertTrue(setupEksporBerubah(a,a.copy(gfLatarOn=true)))
+  // Bawaan V06 gfLatarOn=true: perubahan nyata mematikan latar.
+  assertTrue(setupEksporBerubah(a,a.copy(gfLatarOn=false)))
   assertTrue(setupEksporBerubah(a,a.copy(gfTimbul=true)))}
 
  @Test fun alphaBayanganBersama(){

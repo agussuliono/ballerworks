@@ -25,11 +25,11 @@ class AuroraGlassV019Test{
   val lb=luminansi(belakang.red,belakang.green,belakang.blue)
   return (maxOf(lf,lb)+0.05)/(minOf(lf,lb)+0.05)}
 
- @Test fun tokenAuroraKacaTembusCahaya(){
-  // v0.27 kaca tembus cahaya alpha rentang kaca dan
-  // fill satu path roundRect permukaanRata menjaga
-  // persegi blend ganda v0.18 tetap mati.
-  val kaca=listOf(
+ @Test fun tokenAuroraKacaHalusDanSekatKilat(){
+  // v0.236 perintah Mas: tembus cahaya halus premium
+  // dikembalikan dan sekat dalam kartu jadi kilatan
+  // cahaya. Alpha stop wajib tinggi dan berdekatan.
+  val gelap=listOf(
    SkyGlass.KartuAuroraGelapAtas,SkyGlass.KartuAuroraGelapTengah,
    SkyGlass.KartuAuroraGelapBawah,SkyGlass.KartuAuroraTerangAtas,
    SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah)
@@ -41,7 +41,7 @@ class AuroraGlassV019Test{
   token.forEach{assertTrue(it.alpha in 0.20f..1f)}}
 
  @Test fun radiusAuroraLebihBulat(){
-  assertEquals(12f,SkyGlass.RadiusKartu.value)
+  assertEquals(18f,SkyGlass.RadiusKartu.value)
   assertEquals(13f,SkyGlass.RadiusSel.value)
   assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))}
 

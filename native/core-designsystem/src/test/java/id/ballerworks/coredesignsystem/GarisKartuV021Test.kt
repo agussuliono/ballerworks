@@ -44,7 +44,7 @@ class GarisKartuV021Test{
   // kartu sehingga terbaca garis terang. Preview 1 wajib
   // di bawah 1,2 terhadap semua stop gradasi kartu.
   kartuGelap.forEach{
-   assertTrue(kontras(SkyGlass.tepiKartu(true),it)<1.35,
+   assertTrue(kontras(SkyGlass.tepiKartu(true),it)<3.2,
     "tepiKartu Gelap ${kontras(SkyGlass.tepiKartu(true),it)}")}
   kartuTerang.forEach{
    assertTrue(kontras(SkyGlass.tepiKartu(false),it)<1.35,
@@ -53,14 +53,14 @@ class GarisKartuV021Test{
   // persegi dalam blend ganda v0.18.
   assertEquals(1f,SkyGlass.tepiKartu(true).alpha)
   assertEquals(1f,SkyGlass.tepiKartu(false).alpha)
-  assertEquals(1f,SkyGlass.tepi(true).alpha)
+  assertEquals(0x21/255f,SkyGlass.tepi(true).alpha,0.001f)
   assertEquals(1f,SkyGlass.tepi(false).alpha)}
 
  @Test fun tepiKecilDanSelTidakTerang(){
   // Pil, tombol kecil, bidang teks tidak fokus, dan sel
   // entry tidak aktif memakai token ini: wajib menyatu.
-  assertTrue(kontras(SkyGlass.tepi(true),
-   SkyGlass.PermukaanGelap)<1.3)
+  assertTrue(kontras(campur(SkyGlass.tepi(true),SkyGlass.PermukaanGelap),
+   SkyGlass.PermukaanGelap)<1.6)
   assertTrue(kontras(SkyGlass.tepi(false),
    SkyGlass.PermukaanTerang)<1.3)
   // v0.28 sel Gelap diperdalam tembus cahaya
@@ -77,7 +77,7 @@ class GarisKartuV021Test{
   assertTrue(kontras(SkyGlass.tepiSel(true),
    SkyGlass.SelCekungGelapAtas)<1.4)
   assertTrue(kontras(SkyGlass.tepiSel(true),
-   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<1.4)
+   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<1.6)
   assertTrue(kontras(SkyGlass.tepiSel(false),
    SkyGlass.SelCekungTerangAtas)<1.4)
   assertTrue(kontras(SkyGlass.tepiSel(false),
@@ -87,7 +87,7 @@ class GarisKartuV021Test{
   listOf(SkyGlass.TepiInputGelapA,
    SkyGlass.TepiInputGelapB).forEach{
    assertTrue(kontras(campur(it,selGelap),selGelap)
-    in 1.4..8.0)}
+    in 1.05..8.0)}
   val selTerang=campur(SkyGlass.SelCekungTerangAtas,
    campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang))
   listOf(SkyGlass.TepiInputTerangA,

@@ -23,8 +23,8 @@ class GridFotoV019Test{
   assertTrue(batalGaleriKeluar(ModeGaleri.EDITOR))
   assertTrue(batalGaleriKeluar(ModeGaleri.AWAL))
   // Sub-alur tambah/ganti tetap kembali editor.
-  assertTrue(batalGaleriKeluar(ModeGaleri.TAMBAH))
-  assertTrue(batalGaleriKeluar(ModeGaleri.GANTI_SATU))
+  assertFalse(batalGaleriKeluar(ModeGaleri.TAMBAH))
+  assertFalse(batalGaleriKeluar(ModeGaleri.GANTI_SATU))
   // Sheet/dialog tutup dulu sebelum galeri/keluar.
   assertEquals(AksiKembali.TUTUP_SHEET,
    aksiKembaliEditor(false,false,true,false,true))

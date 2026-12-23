@@ -8,6 +8,8 @@ class PengaturanTest{
   org.junit.jupiter.api.Assertions.assertEquals("sistem",p.tema);org.junit.jupiter.api.Assertions.assertTrue(p.tanggalOtomatis);org.junit.jupiter.api.Assertions.assertTrue(p.getar)
   org.junit.jupiter.api.Assertions.assertEquals(-10,p.tolBawah);org.junit.jupiter.api.Assertions.assertEquals(60,p.tolAtas)
   org.junit.jupiter.api.Assertions.assertEquals(6,p.gfGap);org.junit.jupiter.api.Assertions.assertEquals(0,p.gfPad);org.junit.jupiter.api.Assertions.assertEquals("BCP G5",p.gfTeks)
+  // V06: bawaan chip gelap menyala.
+  org.junit.jupiter.api.Assertions.assertEquals("kustom",p.gfTeksGaya);org.junit.jupiter.api.Assertions.assertTrue(p.gfLatarOn)
  }
  @Test fun polaFavoritPerJumlahFoto(){
   var p=Pengaturan()
@@ -80,4 +82,16 @@ class PengaturanTest{
   assertEquals(setOf(SumberAutosave.PENGATURAN),gagal)
   gagal=perbaruiGagalAutosave(gagal,SumberAutosave.PENGATURAN,true)
   assertTrue(gagal.isEmpty())}
+ @Test fun migrasiChipGelapV06Sekali(){
+  // Data lama tanpa penanda: sekali jadi kustom berlatar.
+  val lama=Pengaturan(gfTeksGaya="shadow",gfLatarOn=false,
+   gfChipGelapV06=false).ternormalisasi()
+  org.junit.jupiter.api.Assertions.assertEquals("kustom",lama.gfTeksGaya)
+  org.junit.jupiter.api.Assertions.assertTrue(lama.gfLatarOn)
+  org.junit.jupiter.api.Assertions.assertTrue(lama.gfChipGelapV06)
+  // Sesudah migrasi pengguna bebas mematikan latar.
+  val mati=lama.copy(gfTeksGaya="shadow",gfLatarOn=false)
+   .ternormalisasi()
+  org.junit.jupiter.api.Assertions.assertEquals("shadow",mati.gfTeksGaya)
+  org.junit.jupiter.api.Assertions.assertFalse(mati.gfLatarOn)}
 }

@@ -394,7 +394,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // bentukTotalEkspresi v5.12. Isi mentah tidak pernah diganti
   // total sehingga sentuhan berikutnya menampilkan 13+5 lagi.
   if(aktif==kolom.kunci)
-   return TampilSel(if(v.isEmpty())"-" else v,v.isEmpty(),galat)
+   return TampilSel(if(v.isEmpty())"-" else if(!kolom.jumlah&&v.all{it.isDigit()})HitungProduksi.fmt(v.toIntOrNull()?:0) else v,v.isEmpty(),galat)
   if(galat!=null)return TampilSel(v,false,galat)
   val total=HitungProduksi.nilaiKolomJumlah(v)
   if(v.isEmpty())
@@ -688,6 +688,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
  val adaIsi=nilai.values.any{it.isNotBlank()}||catatan.isNotBlank()
  val bisaKirim=hasil.status=="valid"&&mesin.isNotBlank()
  fun mintaKirim(){
+   if(!bisaKirim){aktif=null;sesiDialog++;konfirmasiWA=true;return}
   if(hasil.status=="valid"&&mesin.isNotBlank()){
    aktif=null;sesiDialog++;konfirmasiWA=true}}
  val kurangiGerak=durasiGerak(1)==0
@@ -781,7 +782,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     pegasKritis(280))}
   val progresDock=remember{derivedStateOf{1f-progresPad.value}}
   val progresPadState=remember{derivedStateOf{progresPad.value}}
-  val jarakKartu=7.dp
+  val jarakKartu=14.dp
   val skalaFont=LocalDensity.current.fontScale
   val padAtasKartu=maxOf(12.dp,
    WindowInsets.statusBars.asPaddingValues()
@@ -843,9 +844,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
    skalaBasis).dp
   val modeIsi=modeIsiStabil(maxHeight.value,kebutuhan.value,
    skalaFont)
-  // Wadah selalu bisa digulir. Saat band terbuka atau tinggi
-  // kurang kartu Hasil tetap setinggi isi minimumnya dan bisa
-  // digeser penuh keluar dari balik dock atau numpad.
+  // Wadah bisa digulir hanya saat isi meluber nyata atau
+  // numpad terbuka (bisaGulirState di bawah). Saat band
+  // terbuka atau tinggi kurang kartu Hasil tetap setinggi isi
+  // minimumnya dan bisa digeser penuh keluar dari balik dock
+  // atau numpad.
   val numpadTerbuka=aktif!=null
   // Tinggi dock dan numpad aktual terukur, termasuk membesar
   // pada fontScale 200 persen; cadangan guliran mengikutinya
@@ -857,6 +860,27 @@ private fun millisDariTanggal(t:LocalDate):Long=
    padBawah.value,31f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
    283f+navBawah.value,16f)
+  // Layar diam saat isi muat (video Mas 2026-12-18): cadangan
+  // bawah di layout wadah membuat maxValue selalu positif
+  // sehingga seluruh laporan bisa diseret naik turun walau
+  // Hasil sudah di atas dock. Gulir manual hanya hidup bila
+  // luberan isi nyata melebihi cadangan itu sendiri atau
+  // numpad terbuka. Boolean derivedStateOf hanya berbalik
+  // saat keadaan berubah sehingga animasi cadangan tidak
+  // merekomposisi layar tiap frame. Gulir otomatis program
+  // lewat ScrollState tidak bergantung enabled ini.
+  val bisaGulirState=remember(cadanganDockDp,
+   cadanganNumpadDp,densitasCadangan){derivedStateOf{
+   val cadanganDp=cadanganDockDp+(cadanganNumpadDp-
+    cadanganDockDp)*progresPadState.value
+   gulir.maxValue!=Int.MAX_VALUE&&gulir.maxValue>
+    with(densitasCadangan){cadanganDp.dp.toPx()}+2f}}
+  val gulirManualHidup=bisaGulirState.value||numpadTerbuka
+  // Isi yang kembali muat tidak boleh tertinggal tergeser
+  // tanpa jalan pulang karena gulir manual sudah mati.
+  LaunchedEffect(gulirManualHidup){
+   if(!gulirManualHidup&&gulir.value>0)
+    gulir.animateScrollTo(0,pegasKritis(280))}
   // Gulir otomatis mengejar sel aktif, bukan dasar isi.
   // Cara lama menggulir ke maxValue setiap numpad terbuka
   // sehingga pada layar pendek sel aktif baris atas terdorong
@@ -926,17 +950,23 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // tidak lagi menutup numpad; itu pengorbanan yang disengaja
    // supaya ketuk anak tidak pernah ditelan induk.
    Column(Modifier.fillMaxSize()
-    .verticalScroll(gulir)
+    .verticalScroll(gulir,enabled=gulirManualHidup)
     .widthIn(max=768.dp).align(Alignment.TopCenter)
-    .padding(horizontal=13.dp)
-    .padding(top=padAtasKartu,
-     bottom=(cadanganDockDp+(cadanganNumpadDp-
-      cadanganDockDp)*progresPadState.value).dp),
+    .padding(horizontal=16.dp)
+    .padding(top=padAtasKartu)
+    // v0.237: cadangan bawah numpad dibaca di fase layout,
+    // bukan komposisi, supaya animasi numpad tidak
+    // merekomposisi seluruh layar tiap frame.
+    .layout{measurable,constraints->
+     val bawahPx=((cadanganDockDp+(cadanganNumpadDp-
+      cadanganDockDp)*progresPadState.value).dp).roundToPx()
+     val placeable=measurable.measure(constraints)
+     layout(placeable.width,placeable.height+bawahPx){
+      placeable.placeRelative(0,0)}},
     verticalArrangement=Arrangement.spacedBy(jarakKartu)){
     // ---- Kartu header ----
     KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-     padding=PaddingValues(start=10.dp,end=10.dp,top=4.dp,bottom=4.dp),
-     sorotDiagonal=true){
+     padding=PaddingValues(start=10.dp,end=10.dp,top=6.dp,bottom=6.dp)){
      // Judul dan kapsul bertumpuk pada font besar supaya judul
      // tidak terpotong ellipsis saat skala font dua kali.
      @Composable fun JudulHeader(modifier:Modifier){
@@ -1336,10 +1366,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
      if(modeIsi)Modifier.fillMaxWidth().tinggiAnimasi(false)
       else Modifier.fillMaxWidth(),
      penuh=modeIsi){
-     // Celah antar blok eksplisit 12 dan blok Aktual membawa
+     // Sisa tinggi dibagi antar blok (SpaceBetween) agar tidak kosong di bawah Flexlink; celah eksplisit 12, blok Aktual membawa
      // celahnya di dalam lipatan, supaya jumlah celah tidak
      // berubah saat lipatan terpasang atau dilepas.
-     Column((if(modeIsi)Modifier.fillMaxSize() else Modifier)){
+     Column((if(modeIsi)Modifier.fillMaxSize() else Modifier),verticalArrangement=Arrangement.SpaceBetween){
       val kunciSisa=listOf("sisaCase","sisaBal","sisaPres")
       val kunciTotal=listOf("totalCase","totalBal","totalPres")
       val idxSisa=kunciSisa.indexOf(aktif).let{if(it<0)-1 else it+1}
@@ -1348,7 +1378,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // padding layar dan kartu dan label baris dan celah kolom.
       // Padding layar 16+16 dan kartu 14+14.
       val lebarIsiDp=(if(lebarLayar<768.dp)lebarLayar else 768.dp)
-       .value-60f
+       .value-66f
       // Kolom label baris tumbuh pada font besar, jadi satuan
       // grid dihitung dari lebar label yang sama supaya grid
       // tidak meluber atau label pecah di tengah kata.
@@ -1391,7 +1421,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         LabelBaris("Sisa Awal")
         Box(Modifier.weight(1f)){
          BarisBobot(bobotSisaState,6.dp,true){
-          Spacer(Modifier.fillMaxWidth())
+          if(bobotSisa[0]*satuanGridDp>=28f)Box(Modifier.fillMaxWidth().height(52.dp).graphicsLayer{alpha=0.55f}.permukaanSelCekung(gelap,SkyGlass.tepiSel(gelap)).semantics{contentDescription="Palet Sisa Awal: 0"},contentAlignment=Alignment.Center){Text("0",color=SkyGlass.redupPlaceholder(gelap),fontSize=17.sp,fontWeight=FontWeight.Bold)}else Spacer(Modifier.fillMaxWidth().height(52.dp)) // Layout 102: sel Palet Sisa Awal tidak kosong, tanpa sliver saat menyusut
           Sel(Kolom("sisaCase","Case Sisa Awal"),
            lebarTargetDp=bobotSisa[1]*satuanGridDp)
           Sel(Kolom("sisaBal","Bal Sisa Awal"),
@@ -1403,7 +1433,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         galatTampil(kunci)?.let{GalatKolom("$label: $it")}}
       }
       Spacer(Modifier.height(4.dp))
-      if(modeIsi)Spacer(Modifier.weight(1f))
+      if(modeIsi)Spacer(Modifier.height(4.dp))
       Column{
        Row(horizontalArrangement=Arrangement.spacedBy(6.dp),
         verticalAlignment=Alignment.CenterVertically){
@@ -1462,9 +1492,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
          IkonChevron(SkyGlass.warn(gelap),14.dp)}}
       }
       Spacer(Modifier.height(4.dp))
-      if(modeIsi)Spacer(Modifier.weight(1f))
+      if(modeIsi)Spacer(Modifier.height(6.dp))
       Column{
-       HorizontalDivider(color=SkyGlass.tepi(gelap))
+       SekatKilat(gelap,Modifier.fillMaxWidth())
        Spacer(Modifier.height(4.dp))
        val bobotPrinting=bobotPasangan("printing","flex",
         tampilSel(Kolom("printing","Counter Printing",false)).isi,
@@ -1533,7 +1563,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box{
         Column{
          Spacer(Modifier.height(12.dp))
-         HorizontalDivider(color=SkyGlass.tepi(gelap))
+         SekatKilat(gelap,Modifier.fillMaxWidth())
          Spacer(Modifier.height(12.dp))
          if(akhirPekanTerbaru){
           val bobotBal=bobotPasangan("balAktual","presAktual",
@@ -1573,7 +1603,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      if(modeIsi)Modifier.fillMaxWidth().tinggiAnimasi(true)
       else Modifier.fillMaxWidth(),
      hasil=true,penuh=modeIsi,
-     padding=PaddingValues(horizontal=14.dp,vertical=10.dp)){
+     padding=PaddingValues(start=14.dp,end=14.dp,top=12.dp,bottom=12.dp)){
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){
@@ -1627,8 +1657,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
         else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh — hasil muncul otomatis."},
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
        modifier=Modifier.padding(top=6.dp))
-     if(modeIsi)Spacer(Modifier.weight(1f))
-     else Spacer(Modifier.height(12.dp))
+     if(modeIsi)Spacer(Modifier.height(6.dp))
+     else Spacer(Modifier.height(6.dp))
      // Angka v0.24: satu brush Violet Cyan
      // dan satu glow tipis yang sama untuk semua angka kartu
      // Hasil Produksi, Netto Pres tidak lebih terang.
@@ -1682,10 +1712,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
        style=TextStyle(fontFeatureSettings="tnum",
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
-     if(modeIsi)Spacer(Modifier.weight(1f))
-     else Spacer(Modifier.height(12.dp))
-     HorizontalDivider(color=SkyGlass.tepi(gelap),
-      modifier=Modifier.fillMaxWidth().padding(bottom=8.dp))
+     if(modeIsi)Spacer(Modifier.height(6.dp))
+     else Spacer(Modifier.height(6.dp))
+     SekatKilat(gelap,
+      Modifier.fillMaxWidth().padding(bottom=8.dp))
      Row(Modifier.fillMaxWidth(),
       verticalAlignment=Alignment.CenterVertically){
       Column(Modifier.weight(1f).padding(end=12.dp)
@@ -1710,7 +1740,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         dariNormal=ujungPekan?.angkaNormal?.getOrNull(4),
         kePekan=ujungPekan?.angkaPekan?.getOrNull(4),
         pecahanPekan=pecahanPekanState)}
-      Box(Modifier.width(1.dp).height(54.dp).background(SkyGlass.tepi(gelap)))
+      SekatKilat(gelap,Modifier.height(54.dp),vertikal=true)
       Column(Modifier.weight(1f).padding(start=12.dp)
        .semantics(mergeDescendants=true){
         contentDescription=if(pesanTampil.status=="tidak")
@@ -1752,23 +1782,23 @@ private fun millisDariTanggal(t:LocalDate):Long=
        alpha=alphaDividerDock(progresPadState.value)})
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .padding(horizontal=16.dp).padding(top=8.dp)){
+      .padding(horizontal=16.dp).padding(top=12.dp,bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
       @Composable fun TombolDock(label:String,tinggi:Dp,
        ukuranFont:TextUnit,tebal:FontWeight,aktifTombol:Boolean,
        modifier:Modifier,aksi:()->Unit){
        val sumber=remember(label){MutableInteractionSource()}
        Box(modifier.heightIn(min=44.dp)
-        // Nonaktif tetap terbaca: alpha hanya turun sedikit,
-        // bukan 0,45 yang membuat Kirim WA sulit dibaca.
-        .alpha(if(aktifTombol)1f else 0.72f)
+        // Layout 107: WA belum bisa memakai brush sekunder pucat/slate, bukan biru utama,
+        // alpha kaca 0,88 tetap clickable untuk membuka dialog alasan.
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.55f else 0.88f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
           "Kirim ke WA, belum bisa: lengkapi laporan "+
           "dan nama mesin dulu"
          else label
-         if(!aktifTombol)disabled()}
-        .clickable(sumber,indication=null,enabled=aktifTombol){
+         if(!aktifTombol&&label!="Kirim ke WA")disabled()}
+        .clickable(sumber,indication=null,enabled=aktifTombol||label=="Kirim ke WA"){
          getarHalus(ctx,getar);aksi()},
         contentAlignment=Alignment.Center){
         Box(Modifier.fillMaxWidth().heightIn(min=tinggi)
@@ -1779,21 +1809,21 @@ private fun millisDariTanggal(t:LocalDate):Long=
          // graphicsLayer; permukaan tombol v0.53
          // tidak diubah.
          .bayanganLembutSkyGlass(gelap,
-          if(label=="Kirim ke WA")0.90f else 0.65f,11f)
+          if(label=="Kirim ke WA"&&aktifTombol)0.90f else 0.65f,11f)
          .graphicsLayer{
            // Shadow kedalaman v0.51 searah kartu dan sel.
-           shadowElevation=if(label=="Kirim ke WA")54f else 26f
+           shadowElevation=(if(label=="Kirim ke WA"&&aktifTombol)18.dp else 9.dp).toPx()
            shape=RoundedCornerShape(SkyGlass.RadiusTombol)
            clip=false
-           ambientShadowColor=if(label=="Kirim ke WA")
+           ambientShadowColor=if(label=="Kirim ke WA"&&aktifTombol)
             SkyGlass.GlowTombolUtama
             else SkyGlass.bayanganKartu(gelap)
-           spotShadowColor=if(label=="Kirim ke WA")
+           spotShadowColor=if(label=="Kirim ke WA"&&aktifTombol)
             SkyGlass.GlowTombolUtama
             else SkyGlass.bayanganKartu(gelap)}
          .permukaanTombolDock(gelap,
-          label=="Kirim ke WA",when{
-          label=="Kirim ke WA"->
+          label=="Kirim ke WA"&&aktifTombol,when{
+          label=="Kirim ke WA"&&aktifTombol->
            SkyGlass.brushTombolUtama(gelap)
           else->SkyGlass.brushTombolSekunder(gelap,
            label=="Lihat Rincian")}),
@@ -1806,11 +1836,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
           color=when{
            // v0.25 tombol WA Gelap diperhidup; teks putih
            // kedua tema supaya kontras tetap >=4,5:1.
-           label=="Kirim ke WA"->Color.White
+           label=="Kirim ke WA"->if(aktifTombol)Color(0xFF0B1220) else teks.copy(alpha=1f)
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
-      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+      Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
        TombolDock("Kirim ke WA",36.dp,12.5.sp,FontWeight.SemiBold,
         bisaKirim,Modifier.weight(1f).padding(horizontal=2.dp)){
         mintaKirim()}
@@ -1838,8 +1868,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
        alpha=alphaDividerNumpad(progresPadState.value)})
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .padding(horizontal=8.dp).padding(top=16.dp,bottom=8.dp),
-      verticalArrangement=Arrangement.spacedBy(6.dp)){
+      .padding(horizontal=12.dp).padding(top=14.dp,bottom=10.dp),
+      verticalArrangement=Arrangement.spacedBy(8.dp)){
       // + tersedia semua kolom (parser sama, P2-19).
       val tombol=listOf("1","2","3","hapus","4","5","6","+",
        "7","8","9","kiri","","0","","kanan")
@@ -1862,7 +1892,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
             gelap->SkyGlass.TombolNumpadGelap
             else->Color.White},
            pegasKritisSpec(220),label="numpad")
-          Box(Modifier.weight(1f).heightIn(min=56.dp)
+          Box(Modifier.weight(1f).heightIn(min=50.dp)
            .tekanSkala(sumber,0.92f)
            .permukaanRata(SkyGlass.RadiusKartu,Brush.verticalGradient(listOf(
             if(gelap)SkyGlass.TombolNumpadSorotGelap else Color.White,
@@ -1952,7 +1982,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // di anak Column ia digabung ke node clickable dan
    // PaneTitle tidak bisa digabung (run 48737377405).
    .semantics{contentDescription="Batal"
-    paneTitle=if(untukWA)"Konfirmasi kirim WhatsApp"
+    paneTitle=if(untukWA&&!bisaKirim)"Belum bisa dikirim" else if(untukWA)"Konfirmasi kirim WhatsApp"
      else "Konfirmasi reset"},
    contentAlignment=Alignment.BottomCenter){
    Column(Modifier.fillMaxWidth().widthIn(max=768.dp)
@@ -1971,16 +2001,16 @@ private fun millisDariTanggal(t:LocalDate):Long=
     .verticalScroll(rememberScrollState())
     .padding(horizontal=16.dp).padding(top=20.dp,bottom=32.dp)
     .semantics{isTraversalGroup=true}){
-    Text(if(untukWA)"Kirim ke WhatsApp?" else "Reset form?",
+    Text(if(untukWA&&!bisaKirim)"Belum bisa dikirim" else if(untukWA)"Kirim ke WhatsApp?" else "Reset form?",
      color=teks,fontSize=18.sp,lineHeight=28.sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})
     Spacer(Modifier.height(4.dp))
     Text(if(untukWA)
-      "Periksa dulu isi pesan di bawah sebelum dikirim."
+      if(!bisaKirim)when{mesin.isBlank()&&hasil.status!="valid"->"Lengkapi laporan dan nama mesin dulu sebelum mengirim ke WhatsApp.";mesin.isBlank()->"Nama mesin belum diisi. Isi nama mesin dulu sebelum mengirim ke WhatsApp.";hasil.status=="tidak"->"Laporan belum bisa dikirim: "+hasil.pesanTidakValid;else->"Laporan belum lengkap. Isi Sisa Awal dan Total Hasil dulu sebelum mengirim ke WhatsApp."}else "Periksa dulu isi pesan di bawah sebelum dikirim."
      else "Angka yang sudah diisi akan hilang.",
      color=SkyGlass.redup(gelap),fontSize=14.sp,lineHeight=20.sp)
-    if(untukWA){
+    if(untukWA&&bisaKirim){
      // Status Flexlink selalu dinyatakan di dialog sebelum kirim.
      val selisihWA=hasil.selisihFlexlink
      val teksSelisihWA=selisihWA?.let{
@@ -2066,7 +2096,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        else SkyGlass.warn(gelap))
       .tekanSkala(sumberAksi)
       .clickable(sumberAksi,indication=null,enabled=!terkirim){
-       if(terkirim)return@clickable
+       if(untukWA&&!bisaKirim){getarHalus(ctx,getar);konfirmasiWA=false;return@clickable};if(terkirim)return@clickable
        terkirim=true;getarHalus(ctx,getar)
        if(untukWA){
         // Gerbang ulang saat kirim persis lakukanKirimWA v5.12 +
@@ -2089,11 +2119,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
          type="text/plain";putExtra(Intent.EXTRA_TEXT,isi)
          setPackage("com.whatsapp")}
         val berhasil=try{ctx.startActivity(kirim);true}
-         catch(e:Exception){
+         catch(e:Exception){try{ctx.startActivity(Intent(kirim).setPackage("com.whatsapp.w4b"));true}catch(e3:Exception){
           try{ctx.startActivity(Intent.createChooser(
            Intent(Intent.ACTION_SEND).apply{type="text/plain"
             putExtra(Intent.EXTRA_TEXT,isi)},"Kirim hasil"));true}
-          catch(e2:Exception){false}}
+          catch(e2:Exception){false}}}
         if(berhasil){
          // Jeda anti-dobel hanya mengunci kiriman yang intent-nya
          // benar-benar berhasil dibuka.
@@ -2115,10 +2145,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
         tanggal=hariIniJakartaMillis();tanggalManual=false
         caseSigRef=null}}
       .semantics{contentDescription=
-       if(untukWA)"Kirim WA" else "Reset"},
+       if(untukWA&&!bisaKirim)"Mengerti" else if(untukWA)"Kirim WA" else "Reset"},
       contentAlignment=Alignment.Center){
       Text(if(untukWA)
-        (if(hasil.statusFlexlink=="Periksa")"Tetap Kirim"
+        if(!bisaKirim)"Mengerti" else (if(hasil.statusFlexlink=="Periksa")"Tetap Kirim"
          else "Kirim WA")
        else "Reset",
        color=if(untukWA)SkyGlass.diAksen(gelap)
@@ -2294,7 +2324,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        garisKiri:Boolean,deskripsi:String?=null,
        isi:@Composable ()->Unit){
        Row(Modifier.weight(bobot.coerceAtLeast(0.01f))){
-        if(garisKiri)Box(Modifier.width(1.dp).height(56.dp)
+        if(garisKiri)Box(Modifier.width(1.dp).height(50.dp)
          .background(SkyGlass.tepi(gelap)))
         Column(Modifier.weight(1f).padding(horizontal=4.dp)
          .then(if(deskripsi==null)Modifier
@@ -2399,7 +2429,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // Garis bawah Hasil Produksi satu garis tepi yang
       // sama persis dengan garis bagian lain, tanpa garis
       // kartu khusus yang dulu membuatnya dobel dan beda.
-      Row(Modifier.fillMaxWidth().heightIn(min=56.dp),
+      Row(Modifier.fillMaxWidth().heightIn(min=50.dp),
        verticalAlignment=Alignment.CenterVertically){
        Text(label,color=teks,fontSize=13.sp,lineHeight=16.25.sp,
         fontWeight=if(gaya=="sisa")FontWeight.SemiBold
@@ -2429,8 +2459,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
          softWrap=true,overflow=TextOverflow.Visible,
          modifier=Modifier.weight(bobotB[i+1].coerceAtLeast(0.01f))
           .padding(horizontal=4.dp))
-        else Text(if(v==null)"" else fr(v),
-         color=SkyGlass.rincianPutih(gelap),
+        else Text(if(v==null)"–" else fr(v),
+         color=if(v==null)SkyGlass.redup(gelap) else SkyGlass.rincianPutih(gelap),
          fontSize=if(gaya=="sisa")16.sp else 17.sp,
          lineHeight=21.sp,textAlign=TextAlign.Center,maxLines=2,
          softWrap=true,overflow=TextOverflow.Visible,
@@ -2459,11 +2489,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // sama Counter Case: ketiganya brushAngkaHasil.
       listOf(Triple("Counter Case",hasil.counterCase,20.sp),
        Triple("Output Palet",dPalet,22.sp),
-       Triple("Konversi ke Pack (bagian Palet)",dPalet*24000,
+       Triple("Konversi Palet",dPalet*24000,
         20.sp))
        .forEachIndexed{i,(l,v,ukuran)->
         Row(Modifier.weight(1f)){
-         if(i>0)Box(Modifier.width(1.dp).height(56.dp)
+         if(i>0)Box(Modifier.width(1.dp).height(50.dp)
           .background(SkyGlass.tepi(gelap)))
          Column(Modifier.weight(1f).padding(horizontal=8.dp),
           horizontalAlignment=Alignment.CenterHorizontally){
@@ -2509,7 +2539,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      .forEach{(label,awalAkhir,selPack)->
       Row(Modifier.fillMaxWidth()
        .then(if(fleksibel)Modifier.weight(1f)
-        else Modifier.heightIn(min=56.dp)),
+        else Modifier.heightIn(min=50.dp)),
        verticalAlignment=Alignment.CenterVertically){
        Text(label,color=teks,fontSize=13.sp,lineHeight=16.25.sp,
         fontWeight=FontWeight.SemiBold,maxLines=2,softWrap=true,

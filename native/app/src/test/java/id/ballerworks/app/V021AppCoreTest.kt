@@ -36,43 +36,27 @@ class V021AppCoreTest{
  // normal persis geometri lama, tidak pernah keluar layar.
  @Test fun lebarPanelFontBesarTidakMemecahLabel(){
   assertEquals(204f,lebarPanelDp(360f,1f),0.01f)
-  assertEquals(272f,lebarPanelDp(800f,1f),0.01f)
-  // 100 tetap + 104 label x skala font.
-  assertEquals(235.2f,lebarPanelDp(360f,1.3f),0.01f)
-  assertEquals(308f,lebarPanelDp(360f,2f),0.01f)
+  assertEquals(288f,lebarPanelDp(800f,1f),0.01f)
+  // 84 tetap + 120 label x skala font.
+  assertEquals(240f,lebarPanelDp(360f,1.3f),0.01f)
+  assertEquals(324f,lebarPanelDp(360f,2f),0.01f)
   // Skala di atas 2 dijepit dan batas layar tetap berlaku.
-  assertEquals(308f,lebarPanelDp(360f,3f),0.01f)
+  assertEquals(324f,lebarPanelDp(360f,3f),0.01f)
   assertTrue(lebarPanelDp(320f,2f)<=304f)
   assertEquals(204f,lebarPanelDp(360f,Float.NaN),0.01f)}
- // Panel final v0.21: blur kuat dan gelap konten belakang
+ // Panel v0.237: blur dinamis dihapus, gelap scrim tetap
  // mengikuti satu progres panel yang sama, termasuk saat
  // menutup sampai normal lagi.
- @Test fun blurDanGelapPanelMengikutiSatuProgres(){
-  // Tertutup normal, terbuka penuh blur kuat 24dp dan agak
-  // gelap 0,32.
-  assertEquals(0f,radiusBlurPanelDp(0f),0.0001f)
+ @Test fun gelapPanelMengikutiSatuProgres(){
   assertEquals(0f,alphaGelapPanel(0f),0.0001f)
-  assertEquals(24f,radiusBlurPanelDp(1f),0.0001f)
   assertEquals(0.32f,alphaGelapPanel(1f),0.0001f)
-  // Tengah progres: separuh blur dan separuh gelap.
-  assertEquals(12f,radiusBlurPanelDp(0.5f),0.0001f)
   assertEquals(0.16f,alphaGelapPanel(0.5f),0.0001f)
-  // Monoton naik saat membuka dan monoton turun saat
-  // menutup, radius terkuantisasi langkah 1dp.
-  var radiusSebelumnya=-1f;var alphaSebelumnya=-1f
+  var alphaSebelumnya=-1f
   for(langkah in 0..100){
-   val progres=langkah/100f
-   val radius=radiusBlurPanelDp(progres)
-   val alpha=alphaGelapPanel(progres)
-   assertTrue(radius>=radiusSebelumnya)
+   val alpha=alphaGelapPanel(langkah/100f)
    assertTrue(alpha>=alphaSebelumnya)
-   assertEquals(radius,radius.toInt().toFloat(),0.0001f)
-   radiusSebelumnya=radius;alphaSebelumnya=alpha}
-  // Progres pegas yang melewati batas dijepit, nilai tidak
-  // hingga dianggap tertutup.
-  assertEquals(24f,radiusBlurPanelDp(1.2f),0.0001f)
+   alphaSebelumnya=alpha}
   assertEquals(0.32f,alphaGelapPanel(1.2f),0.0001f)
-  assertEquals(0f,radiusBlurPanelDp(-0.2f),0.0001f)
   assertEquals(0f,alphaGelapPanel(-0.2f),0.0001f)
-  assertEquals(0f,radiusBlurPanelDp(Float.NaN),0.0001f)
-  assertEquals(0f,alphaGelapPanel(Float.NaN),0.0001f)}}
+  assertEquals(0f,alphaGelapPanel(Float.NaN),0.0001f)}
+}

@@ -21,13 +21,15 @@ data class Pengaturan(
  val gfBg:String="#000000", val gfTepiBulat:Boolean=false,
  val gfKolomKustom:Int=2, val gfBarisKustom:Int=2,
  val gfTeks:String="BCP G5", val gfTeksUkuran:Float=11f,
- val gfTeksGaya:String="shadow",      // polos|tepi|shadow|kustom
+ val gfTeksGaya:String="kustom",      // polos|tepi|shadow|kustom
  val gfTeksWarna:String="#ffffff",
  val gfTepiOn:Boolean=false, val gfTepiWarna:String="#0B1220",
  val gfTepiTebal:Int=15, val gfTimbul:Boolean=false,
  val gfBayanganOn:Boolean=true, val gfBayanganWarna:String="#0B1220",
  val gfBayanganSet:Boolean=false,val gfBayanganLembut:Int=10,
- val gfLatarOn:Boolean=false, val gfLatarWarna:String="#0B1220",
+ val gfLatarOn:Boolean=true, val gfLatarWarna:String="#0B1220",
+ /** Migrasi V06 chip gelap sudah diterapkan (1.0.9). */
+ val gfChipGelapV06:Boolean=true,
  /** Pola favorit per jumlah foto (gfPolaFav v5.12): "8=ref8;6=grid6". */
  val gfPolaFav:String="",
  val gfPetunjukSembunyi:Boolean=false,
@@ -67,7 +69,13 @@ data class Pengaturan(
   if(hex.matches(Regex("#[0-9a-fA-F]{6}")))hex else bawaan
  /** Nilai dijepit ke rentang v5.12 agar data rusak tidak merusak layar. */
  fun ternormalisasi():Pengaturan{
-  val gaya=if(gfTeksGaya in setOf("polos","tepi","shadow","kustom"))
+  // V06 (disetujui Mas 2026-12-18): latar chip gelap jadi
+  // bawaan supaya tulisan tengah tetap terbaca di
+  // persimpangan batas pola. Data lama tanpa penanda migrasi
+  // sekali diubah ke kustom berlatar; sesudah penanda
+  // tersimpan saklar Latar teks bebas dimatikan pengguna.
+  val gaya=if(!gfChipGelapV06)"kustom"
+   else if(gfTeksGaya in setOf("polos","tepi","shadow","kustom"))
    gfTeksGaya else "shadow"
   // Saklar lengket dikanonikkan mengikuti gaya tersimpan supaya
   // data lama tidak tiba-tiba mendapat efek yang dulu diabaikan
@@ -81,7 +89,7 @@ data class Pengaturan(
   val tepiOn=gfTepiOn&&(gaya=="tepi"||gaya=="kustom")
   val bayanganOn=gfBayanganOn&&
    (gaya=="shadow"||(gaya=="kustom"&&gfBayanganSet))
-  val latarOn=gfLatarOn&&gaya=="kustom"
+  val latarOn=(gfLatarOn||!gfChipGelapV06)&&gaya=="kustom"
   fun pecahan(v:Float,bawaan:Float)=
    if(v.isNaN()||v.isInfinite())bawaan else v.coerceIn(0f,1f)
   return copy(
@@ -101,7 +109,7 @@ data class Pengaturan(
   gfTeksUkuran=if(gfTeksUkuran.isNaN()||gfTeksUkuran.isInfinite())11f
    else gfTeksUkuran.coerceIn(4f,32f),
   gfTeksGaya=gaya,gfTepiOn=tepiOn,
-  gfBayanganOn=bayanganOn,gfLatarOn=latarOn,
+  gfBayanganOn=bayanganOn,gfLatarOn=latarOn,gfChipGelapV06=true,
   gfTeksX=pecahan(gfTeksX,0.5f),gfTeksY=pecahan(gfTeksY,0.80f),
   gfPolaKustomFav=gfPolaKustomFav.split(';')
    .mapNotNull{it.toIntOrNull()}.filter{it in 1..10}
@@ -201,6 +209,7 @@ object PenyimpananPengaturan{
    gfBayanganSet=bool("gfBayanganSet",b.gfBayanganSet),gfBayanganLembut=angka("gfBayanganLembut",b.gfBayanganLembut),
    gfLatarOn=bool("gfLatarOn",b.gfLatarOn),
    gfLatarWarna=teks("gfLatarWarna",b.gfLatarWarna),
+   gfChipGelapV06=bool("gfChipGelapV06",false),
    gfPolaFav=teks("gfPolaFav",""),
    gfPetunjukSembunyi=bool("gfPetunjukSembunyi",b.gfPetunjukSembunyi),
    gfTeksFont=teks("gfTeksFont",b.gfTeksFont),
@@ -306,6 +315,7 @@ object PenyimpananPengaturan{
    .putBoolean("gfBayanganSet",n.gfBayanganSet).putInt("gfBayanganLembut",n.gfBayanganLembut)
    .putBoolean("gfLatarOn",n.gfLatarOn)
    .putString("gfLatarWarna",n.gfLatarWarna)
+   .putBoolean("gfChipGelapV06",n.gfChipGelapV06)
    .putString("gfPolaFav",n.gfPolaFav)
    .putBoolean("gfPetunjukSembunyi",n.gfPetunjukSembunyi)
    .putString("gfTeksFont",n.gfTeksFont)

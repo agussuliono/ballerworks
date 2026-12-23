@@ -43,6 +43,10 @@ import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
+// Bentuk tetap dipakai bersama supaya tidak dialokasikan ulang
+// tiap rekomposisi; tampilannya sama persis dengan bentuk lama.
+private val BentukRadiusKartu=RoundedCornerShape(SkyGlass.RadiusKartu)
+
 // Auto update: cek GitHub Releases agussuliono/ballerworks,
 // unduh APK, verifikasi SHA-256 + paket + versionCode + tanda tangan,
 // lalu tombol Instal langsung. Tanpa token (repo publik), tanpa
@@ -137,8 +141,9 @@ object UpdateApp{
    <24L*3600*1000){cb(null);return}
   if(!gabunganCek.daftar{hasil->cb(hasil)})return
   io.execute{
+   var koneksiCek:HttpURLConnection?=null
    val hasil:HasilCek=try{
-    val conn=buka(API);wajib200(conn)
+    val conn=buka(API);koneksiCek=conn;wajib200(conn)
     val rilis=JSONArray(bacaTeks(conn,512*1024))
     val terpasang=versiTerpasang(ctx)
     var terbaik:InfoUpdate?=null
@@ -188,6 +193,7 @@ object UpdateApp{
      !lebihBaru(pilih.tag,terpasang)->HasilCek.Terbaru(terpasang)
      else->HasilCek.Tersedia(pilih)}
    }catch(e:Exception){HasilCek.Gagal(pesanGagal(e))}
+   finally{koneksiCek?.disconnect()}
    // Throttle 24 jam hanya untuk hasil Terbaru: update tersedia
    // tidak boleh hilang dari perhatian selama sehari (P2-6).
    if(hasil is HasilCek.Terbaru)
@@ -200,18 +206,23 @@ object UpdateApp{
   cb:(File?,String?)->Unit){
   io.execute{
    var part:File?=null
+   var koneksiApk:HttpURLConnection?=null
    try{
     // SHA wajib sebelum satu byte APK diunduh. Bila digest
     // GitHub dan berkas pendamping sama-sama ada keduanya wajib
     // sama persis dan salah satunya tidak boleh kosong atau rusak.
     val shaBerkas:String?=info.urlSha?.let{u->
-     val c=buka(u);wajib200(c)
-     if(c.url.host !in setOf("github.com",
-       "objects.githubusercontent.com",
-       "release-assets.githubusercontent.com"))
-      throw IOException("Alamat SHA tidak dikenal")
-     Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()
-      ?:throw IOException("Berkas SHA-256 tidak sah")}
+     val c=buka(u)
+     // Validasi host akhir tetap sesudah wajib200 karena redirect
+     // akhir baru terbukti sesudah responseCode dibaca.
+     try{wajib200(c)
+      if(c.url.host !in setOf("github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"))
+       throw IOException("Alamat SHA tidak dikenal")
+      Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()
+       ?:throw IOException("Berkas SHA-256 tidak sah")}
+     finally{c.disconnect()}}
     val shaDigest=info.digest?.lowercase()
      ?.takeIf{it.matches(Regex("[0-9a-f]{64}"))}
     if(shaBerkas!=null&&shaDigest!=null&&shaBerkas!=shaDigest)
@@ -225,7 +236,7 @@ object UpdateApp{
     require(namaAman.endsWith(".apk",true)){"Nama APK tidak sah"}
     part=File(dir,namaAman+".part")
     val tujuan=File(dir,namaAman)
-    val conn=buka(info.urlApk);wajib200(conn)
+    val conn=buka(info.urlApk);koneksiApk=conn;wajib200(conn)
     if(conn.url.host !in setOf("github.com",
       "objects.githubusercontent.com","release-assets.githubusercontent.com"))
      throw IOException("Alamat unduhan tidak dikenal")
@@ -246,7 +257,8 @@ object UpdateApp{
     if(!part.renameTo(tujuan))throw IOException("Gagal menyimpan APK")
     main.post{cb(tujuan,null)}
    }catch(e:Exception){part?.delete()
-    main.post{cb(null,pesanGagal(e))}}}}
+    main.post{cb(null,pesanGagal(e))}}
+   finally{koneksiApk?.disconnect()}}}
 
  @Suppress("DEPRECATION")
  private fun verifikasiArsip(ctx:Context,apk:File){
@@ -337,7 +349,7 @@ object UpdateApp{
  Column(Modifier.padding(vertical=16.dp)){
   Row(verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   Box(Modifier.size(38.dp).clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+   Box(Modifier.size(38.dp).clip(BentukRadiusKartu)
     .background(SkyGlass.pengaturanIkonBg(gelap)),
     contentAlignment=Alignment.Center){
     IkonPembaruan(SkyGlass.pengaturanIkon(gelap),20.dp)}

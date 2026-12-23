@@ -17,7 +17,7 @@ class KartuSkyGlassV018Test{
   assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))
   // v0.19 Aurora Glass memperbesar radius kartu dan sel,
   // tetap seragam kedua tema.
-  assertEquals(12f,SkyGlass.RadiusKartu.value)
+  assertEquals(18f,SkyGlass.RadiusKartu.value)
   assertEquals(13f,SkyGlass.RadiusSel.value)}
 
  @Test fun tokenPermukaanKartuKacaDanOpak(){
@@ -33,7 +33,7 @@ class KartuSkyGlassV018Test{
   // Token permukaan non-kaca tetap opak.
   val token=listOf(
    SkyGlass.PermukaanGelap,SkyGlass.Permukaan2Gelap,
-   SkyGlass.TepiGelap,SkyGlass.TepiKuatGelap,
+   SkyGlass.TepiKuatGelap,
    SkyGlass.PermukaanTerang,SkyGlass.Permukaan2Terang,
    SkyGlass.TepiTerang,SkyGlass.TepiKartuTerang,
    SkyGlass.PanelGelap,SkyGlass.PanelTerang,

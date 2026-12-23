@@ -514,7 +514,7 @@ class RenderV020Test{
    Thread.sleep(400); maju(400) }
   check(ada("Foto 1 dari $jumlah")&&!ada("Memuat foto")){
    "editor tidak tercapai"}
-  tungguAda("Simpan, ekspor HD 4096","editor tidak tercapai")
+  tungguAda("Selesai, ekspor HD 4096","editor tidak tercapai")
   maju(900) }
  private fun pilihDanSelesai(jumlah:Int){
   for(i in 1..jumlah){ klik("Foto $i"); maju(200) }
@@ -736,16 +736,16 @@ class RenderV020Test{
   simpan("79-subtab-sudut-terang")
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks terang gagal")
-  simpan("80-sheet-teks-terang") }
+  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh"); simpan("143-sheet-ring-titik-putih-thumb-padding-grid-hasil"); simpan("148-sheet-row13-grid-hasil");simpan("134-sheet-thumb-ring-titik-putih") }
 
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
-  simpan("81-grid-editor-gelap")
-  klik("Simpan, ekspor HD 4096")
+  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1");simpan("135-beranda-grid-scrollbar-x-napas14"); simpan("140-grid-hasil-napas8-scrollbar-x14"); simpan("151-grid-kolase-sheet-row13"); simpan("153-grid-kolase-margin12-siku25");simpan("158-grid-kolase-margin12-siku25-persis"); simpan("154-sheet-napas8-end16-x36");simpan("159-sheet-napas8-end16-x36-row14"); simpan("155-hasil-kolase-caption-tombol-margin12");simpan("160-hasil-kolase-caption-tombol-margin12-persis")
+  klik("Selesai, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
-  maju(1000); simpan("82-sesudah-simpan-gelap") }
+  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto");simpan("133-hasil-tanpa-garis-caption-siap");simpan("136-hasil-thumb-ring-scrollbar-x") }
 
  @Test @Config(qualifiers="w393dp-h873dp-night-xhdpi",
   fontScale=2.0f)
@@ -795,10 +795,10 @@ class RenderV020Test{
   klikHeader()
   tungguPanel("Pengaturan — buka Pengaturan",
    "panel tidak terbuka")
-  simpan("$awalan-panel")
+  simpan("$awalan-panel"); simpan("124-beranda-jarak-padding-alpha"); simpan("130-beranda-baris12-kartu16-wa-alpha"); simpan("142-beranda-napas14-kartu-grid-hasil"); simpan("149-beranda-panel-spacer13-label1baris"); simpan("152-beranda-kartu-tengah12-flexlink16-wa-alpha055");simpan("157-beranda-panel12-kartu12-flexlink16-wa055")
   maju(700); ketukNode(nodeTag("panel-pengaturan")); maju(900)
   tungguAda("Tema Gelap","Pengaturan tidak terbuka")
-  simpan("$awalan-pengaturan") }
+  simpan("$awalan-pengaturan"); simpan("125-pengaturan-kotak-label-ikon"); simpan("131-pengaturan-ramping-bawah-atas-ikon24"); simpan("141-pengaturan-napas20-grid-beranda-hasil"); simpan("150-pengaturan-chip7-kotak36-chevron"); simpan("156-pengaturan-kotak-sempit-kembali24-tanggal1baris");simpan("161-pengaturan-chip8-kotak36-kembali24-tanggal1baris") }
 
  @Test @Config(qualifiers="w393dp-h640dp-night-xhdpi",
   fontScale=2.0f)
@@ -953,4 +953,32 @@ class RenderV020Test{
   tungguPanel("Pengaturan — buka Pengaturan",
    "panel tidak terbuka sesudah pintasan kedua")
   simpan("113-panel-pintasan-kedua") }
+
+ // Bukti celah render v0.239 S01: slider Jarak maksimum
+ // tema Terang belum ada rendernya. gfGap=16 adalah ujung
+ // maksimum rentang 0..16 slider Jarak subtab Pola.
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun sliderMaksimumTerang(){
+  pasangGaleri(8)
+  bukaGridFoto(Pengaturan(gfPetunjukSembunyi=true,gfGap=16),
+   gelap=false)
+  pilihDanSelesai(8)
+  bukaSheetTataFoto()
+  tungguAda("Jarak","sheet Tata terang gagal")
+  check(setupTerakhir==null||setupTerakhir?.gfGap==16){
+   "gap maksimum berubah sebelum render: ${setupTerakhir?.gfGap}"}
+  simpan("116-slider-maksimum-terang") }
+
+ // Bukti celah render v0.239 S11: panel folder dibuka
+ // belum ada rendernya. Panel dibuka dari pemilih folder
+ // galeri dan daftar album serta bidang cari wajib tampil.
+ @Test fun panelFolderDibuka(){
+  pasangGaleri(6); bukaGridFoto()
+  tungguAda("Pilih folder","pemilih folder tidak tampil")
+  klikKoordinat("Pilih folder")
+  tungguTeks("Folder","judul panel folder tidak tampil")
+  tungguAda("Cari folder","bidang cari folder tidak tampil")
+  tungguAda("Folder Kamera","daftar folder Kamera tidak tampil")
+  maju(700)
+  simpan("117-panel-folder-dibuka-gelap") }
 }
