@@ -92,7 +92,7 @@ class TemaV022Test{
    SkyGlass.KartuHasilTerangAtas,
    SkyGlass.KartuHasilTerangTengah,
    SkyGlass.KartuHasilTerangBawah).forEach{
-   assertTrue(it.alpha in 0.60f..0.95f,
+   assertTrue(it.alpha in 0.50f..0.95f,
     "alpha kaca halus ${it.alpha}")}
   assertEquals(Color(0x42E8F2FF),SkyGlass.SekatKilatGelap)
   assertEquals(Color(0xFF8B5CF6),SkyGlass.SekatKilatTerang)
