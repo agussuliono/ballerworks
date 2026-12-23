@@ -103,9 +103,9 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     // pola minimal yang sama.
     listOf(4f to 4f,13f to 4f,4f to 13f,13f to 13f)
      .forEach{(x,y)->drawRoundRect(warna.copy(alpha=0.28f),titik(x,y),
-      Size(7f*s,7f*s),CornerRadius(2.2f*s,2.2f*s))
+      Size(7f*s,7f*s),CornerRadius(1.9f*s,1.9f*s))
       drawRoundRect(warna,titik(x,y),
-      Size(7f*s,7f*s),CornerRadius(2.2f*s,2.2f*s),
+      Size(7f*s,7f*s),CornerRadius(1.9f*s,1.9f*s),
       style=garis)}}
    JenisIkonGF.CENTANG->
     drawPath(jalur(5f,12.5f,10f,17.5f,19f,6.5f),
