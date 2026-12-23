@@ -76,7 +76,7 @@ class RincianV021Test{
   // Putih Gelap persis putih; Terang padanan tinta pekat
   // karena putih di lembar terang gagal 4,5:1.
   assertEquals(Color.White,SkyGlass.rincianPutih(true))
-  assertEquals(Color(0xFF1B1745),SkyGlass.rincianPutih(false))
+  assertEquals(Color(0xFF243139),SkyGlass.rincianPutih(false))
   // v0.24 Counter Case sama Netto Pres dan Output
   // Palet dan Konversi ke Pack sama Counter Case:
   // Gelap violet cyan mint, Terang violet cyan mint.
