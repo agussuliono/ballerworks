@@ -867,7 +867,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
        return}
       if(akhir){tolBawah=b.toString();tolAtas=a.toString()}
       ubah(pengaturan.copy(tolBawah=b,tolAtas=a))}
-     Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Top){
+     Row(Modifier.padding(horizontal=24.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Top){
       Column(Modifier.weight(1f)){
        Text("Bawah",color=SkyGlass.redup(gelap),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center,
         fontSize=11.5.sp,lineHeight=15.sp,

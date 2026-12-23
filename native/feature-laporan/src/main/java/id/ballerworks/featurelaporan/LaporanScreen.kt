@@ -1603,7 +1603,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      if(modeIsi)Modifier.fillMaxWidth().tinggiAnimasi(true)
       else Modifier.fillMaxWidth(),
      hasil=true,penuh=modeIsi,
-     padding=PaddingValues(start=14.dp,end=14.dp,top=12.dp,bottom=16.dp)){
+     padding=PaddingValues(start=14.dp,end=14.dp,top=12.dp,bottom=12.dp)){
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){

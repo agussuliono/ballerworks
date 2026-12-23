@@ -1212,7 +1212,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .tekanSkala(sumberKeluar)
       .clickable(sumberKeluar,indication=null,
        enabled=!sibuk){keluarKeLaporan(false)}
-      .padding(horizontal=14.dp)
+      .padding(horizontal=12.dp)
       .semantics{contentDescription="Keluar Grid Foto"
        if(sibuk)disabled()},
       contentAlignment=Alignment.Center){
