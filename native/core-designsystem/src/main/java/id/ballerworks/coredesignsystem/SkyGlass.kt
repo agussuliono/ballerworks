@@ -294,7 +294,7 @@ object SkyGlass{
  // Bahaya (hapus/destruktif): Gelap tetap merah muda lama yang
  // kontrasnya 5,3:1 di atas tombol 0D2A44 dan 6,8:1 di LatarGelap.
  val BahayaGelap=Color(0xFFF87171)
- val AksenPerakGelap=Color(0xFFE7F0FD);val HasilGelap=AksenPerakGelap
+ val KacaGelapPekat=Color(0xFF0D1626);val AksenPerakGelap=Color(0xFFE7F0FD);val HasilGelap=AksenPerakGelap
  // Terang Sky Glass
  val LatarTerang=Color(0xFFECEBE5);val BgGradBTerang=Color(0xFFF6F5F1)
  val BgGradCTerang=Color(0xFFE5EEEA)
