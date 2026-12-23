@@ -565,6 +565,11 @@ jobs:
           jumlah=$(find render-out -name '*.png' | wc -l)
           echo "RENDER_COUNT $jumlah"
           test "$jumlah" -eq 56 || { echo "RENDER_COUNT BUKAN 56: $jumlah"; exit 1; }
+      - name: Aktifkan KVM untuk emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Capture preview from installed Android APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -572,6 +577,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             set -euo pipefail
