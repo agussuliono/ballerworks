@@ -707,6 +707,11 @@ jobs:
             tap("Grid Foto",required=True)
             time.sleep(4)
             shot("03-galeri-gelap")
+            print('UI_GALERI',[(n.attrib.get('text'),n.attrib.get('content-desc')) for n in dump().iter('node') if n.attrib.get('text') or n.attrib.get('content-desc')])
+            for izin in ['Izinkan akses','Izinkan','Allow','Beri izin','Semua foto','Allow all','Pilih foto']:
+                if tap(izin,required=False): time.sleep(2); break
+            shot("03b-galeri-setelah-izin")
+            print('UI_GALERI2',[(n.attrib.get('text'),n.attrib.get('content-desc')) for n in dump().iter('node') if n.attrib.get('text') or n.attrib.get('content-desc')])
             for i in range(1,7):
                 tap(f"Foto {i}",required=(i==1),timeout=5)
             if not tap("Selesai memilih",required=False,timeout=5):
@@ -759,6 +764,7 @@ jobs:
             native/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
       - name: Commit evidence to branch
+        if: always()
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
