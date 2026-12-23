@@ -312,7 +312,7 @@ object SkyGlass{
  // Ujung gradasi tombol Kirim WA Terang digelapkan dari
  // BiruLangit (putih di atasnya hanya 4,1:1) menjadi 0369A1
  // (5,9:1); ujung Ungu 5,7:1. BiruLangit lain tidak berubah.
- val GradasiKirimWaAkhir=Color(0xFF527F78)
+ val GradasiKirimWaAkhir=Color(0xFF4A756E)
  val OkTerang=Color(0xFF14713A) // v0.8 kontras >=4.5 (v5.12 15803D=4.41)
  val PeriksaTerang=Color(0xFFC2410C)
  val DockTerang=Color(0xFFE1E5DE)
