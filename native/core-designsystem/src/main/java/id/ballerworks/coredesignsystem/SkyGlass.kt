@@ -294,7 +294,7 @@ object SkyGlass{
  // Bahaya (hapus/destruktif): Gelap tetap merah muda lama yang
  // kontrasnya 5,3:1 di atas tombol 0D2A44 dan 6,8:1 di LatarGelap.
  val BahayaGelap=Color(0xFFF87171)
- val HasilGelap=AksenPerakGelap
+ val AksenPerakGelap=Color(0xFFE7F0FD);val HasilGelap=AksenPerakGelap
  // Terang Sky Glass
  val LatarTerang=Color(0xFFECEBE5);val BgGradBTerang=Color(0xFFF6F5F1)
  val BgGradCTerang=Color(0xFFE5EEEA)
@@ -928,7 +928,7 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
   // Cahaya transparan di Gelap dilewati.
   Box(Modifier.fillMaxSize().drawWithCache{
    val w=size.width;val h=size.height
-   fun cahaya(pusat:Offset,radius:Float,warna:Color){
+   fun androidx.compose.ui.graphics.drawscope.DrawScope.cahaya(pusat:Offset,radius:Float,warna:Color){
     drawCircle(Brush.radialGradient(
      0f to warna,
      0.55f to warna.copy(alpha=warna.alpha*0.45f),
