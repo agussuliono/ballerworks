@@ -1994,7 +1994,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     Text(if(tab=="tata")"Pola" else "Teks",
+     Text(if(tab=="tata")if(subTata=="foto")"Tata Letak" else "Pola" else "Teks",
       color=warnaTeks,fontSize=17.sp,lineHeight=23.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
