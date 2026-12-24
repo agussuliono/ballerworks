@@ -1,6 +1,6 @@
 plugins{alias(libs.plugins.android.application);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
 android{namespace="id.ballerworks.app";compileSdk=34
- defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=249;versionName="1.0.15"}
+ defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=250;versionName="1.0.16"}
  buildFeatures{compose=true}
  // Tanda tangan tetap dari secret CI supaya auto update tidak
  // ditolak Android. Tanpa secret build lokal tetap debug bawaan.

@@ -1793,7 +1793,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         "teks"->tab=="teks"
         else->false}
        val sumberTab=remember(k){MutableInteractionSource()}
-       val warnaIkon=if(aktifTab)SkyGlass.NavyGridFoto
+       val warnaIkon=if(aktifTab)Color.White
         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap)
        val warnaLabel=if(aktifTab&&gelap)SkyGlass.MintGridFoto else if(aktifTab)SkyGlass.teks(gelap)
         else SkyGlass.teks(gelap).copy(alpha=0.96f)
@@ -1994,7 +1994,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     Text(if(tab=="tata")"Tata Letak" else "Teks",
+     Text(if(tab=="tata")if(subTata=="foto")"Tata Letak" else "Pola" else "Teks",
       color=warnaTeks,fontSize=17.sp,lineHeight=23.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
@@ -2005,14 +2005,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
      val sumberSelesai=remember{MutableInteractionSource()}
-     Box(Modifier.size(48.dp).clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}.padding(2.dp)
+     Box(Modifier.size(48.dp).clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}.padding(6.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
       .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
       .tekanSkala(sumberSelesai)
-      .clickable(sumberSelesai,indication=null){
-       manajerFokus.clearFocus()
-       sheetTerbuka=false;sheetExpanded=false}
+      
       .semantics{contentDescription="Tutup sheet"},
       contentAlignment=Alignment.Center){
       IkonGF(JenisIkonGF.HAPUS,
@@ -3778,7 +3776,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.fillMaxSize()
   .nestedScroll(koneksiSeret)
   .verticalScroll(scrollState)
-  .padding(end=16.dp,bottom=16.dp),
+  .padding(end=16.dp,bottom=32.dp),
   verticalArrangement=Arrangement.spacedBy(12.dp)){
  when(subKini){
  "warna"->{
@@ -3806,7 +3804,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       selected=nyala;if(sibuk)disabled()},
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.Center){
-     IkonGF(jenis,if(nyala)SkyGlass.NavyGridFoto
+     IkonGF(jenis,if(nyala)Color.White
       else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),17.dp)
      Spacer(Modifier.width(5.dp))
      Text(label,color=if(nyala)SkyGlass.NavyGridFoto

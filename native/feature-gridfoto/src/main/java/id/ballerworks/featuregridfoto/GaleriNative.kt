@@ -459,8 +459,7 @@ private val izinThumb=Semaphore(4)
     contentAlignment=Alignment.CenterStart){
     Row(verticalAlignment=Alignment.CenterVertically){
      Text(albumAktif?.nama?:"Terbaru",color=teks,
-      fontSize=13.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
-      overflow=TextOverflow.Ellipsis,
+      fontSize=13.sp,fontWeight=FontWeight.ExtraBold,maxLines=2,softWrap=true,overflow=TextOverflow.Clip,
       modifier=Modifier.weight(1f))
      Spacer(Modifier.width(6.dp))
      // IkonChevron bawaan menunjuk kanan; putar 90 derajat jadi
