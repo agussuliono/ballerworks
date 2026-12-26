@@ -367,7 +367,7 @@ class MainActivity:ComponentActivity(){
        shape=BentukRadiusKartu;clip=false}
       .clip(BentukRadiusKartu)
       .background(SkyGlass.permukaanPanel(gelap))
-      .border(1.dp,remember(gelap){SolidColor(if(gelap)SkyGlass.TepiKacaGelap else SkyGlass.TepiKacaTerang)},
+      .border(1.dp,remember(gelap){SolidColor(if(gelap)SkyGlass.TepiKacaGelapA else SkyGlass.TepiKacaTerangB)},
        BentukRadiusKartu)
       // Geser panel ke kiri untuk menutup. Seretan mengikuti jari
       // dan pegas kritis mengembalikan panel bila belum melewati
@@ -525,7 +525,8 @@ internal fun pecahanTransisiSplash(progres:Float,
   val pecahanLatar=if(kurangi&&gelap!=gelapSistem)
    latarHematGerak.value
   else pecahanTransisiSplash(p,gelap==gelapSistem)
-  drawRect(SolidColor(gradasiLatar))
+  drawRect(SolidColor(gradasiLatar(gelap).first()))
+  val f=if(gelap)Color(0xFF38BDF8) else Color(0xFF0369A1)
   val reveal=easeOut(p/0.45f)
   val radius=unit*(0.42f+0.05f*reveal)
   drawCircle(SolidColor(Color.Transparent),
