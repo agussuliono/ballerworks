@@ -220,8 +220,8 @@ val LocalFaktorBayangan=compositionLocalOf<State<Float>>{
   surfaceVariant=SkyGlass.GelapSurface2,onSurfaceVariant=SkyGlass.RedupGelap,
   error=SkyGlass.WarnGelap)
  else lightColorScheme(
-  primary=SkyGlass.TerangPrimary,primaryContainer=SkyGlass.TerangSecondary,onPrimaryContainer=SkyGlass.TeksTerangTema,tertiary=Color(0xFF0D9488),onTertiary=Color.White,onPrimary=Color.White,
-  secondary=SkyGlass.TerangSecondary,onSecondary=SkyGlass.TeksTerangTema,secondaryContainer=SkyGlass.TerangSurface2,onSecondaryContainer=SkyGlass.TeksTerangTema,background=SkyGlass.LatarTerang,
+  primary=SkyGlass.TerangPrimary,primaryContainer=SkyGlass.TerangSecondary,onPrimaryContainer=SkyGlass.Color(0xFF0F1E34),tertiary=Color(0xFF0D9488),onTertiary=Color.White,onPrimary=Color.White,
+  secondary=SkyGlass.TerangSecondary,onSecondary=SkyGlass.Color(0xFF0F1E34),secondaryContainer=SkyGlass.TerangSurface2,onSecondaryContainer=SkyGlass.Color(0xFF0F1E34),background=SkyGlass.LatarTerang,
   surface=Color.White,onSurface=SkyGlass.TeksTerang,
   onBackground=SkyGlass.TeksTerang,outline=SkyGlass.TepiTerang,
   surfaceVariant=SkyGlass.TerangSurface2,surfaceContainer=SkyGlass.TerangSurface,surfaceContainerHigh=SkyGlass.TerangSurface2,surfaceContainerHighest=SkyGlass.TerangSecondary,scrim=SkyGlass.TerangKanvas,onSurfaceVariant=SkyGlass.RedupTerang,
@@ -279,11 +279,11 @@ val TerangKanvas=
 Color(0xFF181C22)
 
  val NavyGridFoto=Color(0xFFFFFFFF);val NavyGridFotoBrush=SolidColor(Color(0xFF12203C));val MintGridFoto=Color(0xFFFFFFFF);val CyanGridFoto=Color(0xFFFFFFFF)
- val LatarNavyGridFotoBrush=SolidColor(Color(0xFF0D1830));val LatarTerangGridFotoBrush=SolidColor(Color(0xFFF6F5F1))
+ val LatarNavyGridFotoBrush=SolidColor(Color(0xFF080A0E));val LatarTerangGridFotoBrush=SolidColor(Color(0xFF181C22))
  val OrbNavyGridFoto=Color(0xFFFFFFFF);val OrbKacaGridFotoBrush=SolidColor(Color(0xFF101E3A));val OrbAktifGridFotoBrush=SolidColor(Color(0xFF0F766E))
  val SpektrumGridFoto=listOf(Color(0xFFC56F62),Color(0xFFD09A67),Color(0xFFD7C17B),Color(0xFF82AA83),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF668EAA),Color(0xFF647F91),Color(0xFF94AACD),Color(0xFFC56F62))
  // Gelap G7
- val LatarGelap=Color(0xFF040914);val BgDalamGelap=Color(0xFF040914)
+ val SkyGlass.LatarGelap=Color(0xFF040914);val BgDalamGelap=Color(0xFF040914)
  val BgGradCGelap=Color(0xFF040914)
  // v0.18: semua permukaan rounded OPAK. Fill tembus cahaya
  // ter-blend ganda pada persegi dalam hasil dekomposisi
@@ -317,7 +317,7 @@ Color(0xFF181C22)
  val RincianBgGelap=Color(0xFF040914)
  val WarnGelap=Color(0xFFF5B942);val WarnSoftGelap=Color(0xFF2E2410)
  // Bahaya (hapus/destruktif): Gelap tetap merah muda lama yang
- // kontrasnya 5,3:1 di atas tombol 0D2A44 dan 6,8:1 di LatarGelap.
+ // kontrasnya 5,3:1 di atas tombol 0D2A44 dan 6,8:1 di SkyGlass.LatarGelap.
  val BahayaGelap=Color(0xFFF87171)
  val KacaGelapPekat=Color(0xFF0A1326);val AksenPerakGelap=Color(0xFFE2EEFF);val HasilGelap=AksenPerakGelap
  // Terang Sky Glass
@@ -469,8 +469,8 @@ Color(0xFF181C22)
  val AuroraSoftCyanTerang=Color(0xFFFFFFFF)
  val AuroraSoftMintTerang=Color(0xFFFFFFFF)
  val AuroraSoftLavenderTerang=Color(0xFFFFFFFF)
- private val AuroraSoftGelapBrush=SolidColor(AuroraSoftCyanGelap)
- private val AuroraSoftTerangBrush=SolidColor(AuroraSoftCyanTerang)
+ private val AuroraSoftGelapBrush=SolidColor(Color(0xFF0A1326))
+ private val AuroraSoftTerangBrush=SolidColor(Color.White)
  fun brushAuroraSoft(gelap:Boolean)=
   if(gelap)AuroraSoftGelapBrush else AuroraSoftTerangBrush
  // Angka Violet Cyan Opsi C koreksi v0.26 dari
@@ -491,8 +491,8 @@ Color(0xFF181C22)
  val AngkaHasilVioletTerang=Color(0xFF7C3AED)
  val AngkaHasilCyanTerang=Color(0xFF0284C7)
  val AngkaHasilMintTerang=Color(0xFF0D9488)
- private val AngkaHasilGelapBrush=SolidColor(AngkaUnguGelap)
- private val AngkaHasilTerangBrush=SolidColor(AngkaUnguTerang)
+ private val AngkaHasilGelapBrush=SolidColor(AngkaHasilVioletGelap)
+ private val AngkaHasilTerangBrush=SolidColor(AngkaHasilVioletTerang)
  fun brushAngkaHasil(gelap:Boolean)=
   if(gelap)AngkaHasilGelapBrush else AngkaHasilTerangBrush
  // Glow angka sangat tipis: bayangan teks cyan/biru tanpa
@@ -642,7 +642,7 @@ Color(0xFF181C22)
  // dan #CAD8FF Gelap memudar masuk gradasi.
  // Sekunder rim violet ke cyan dan Gelap puncak
  // atas preview #483C90.
- private val RimTombolUtamaBrush=SolidColor(SkyGlass.TepiKacaGelap)
+ private val RimTombolUtamaBrush=SolidColor(Color(0xFF263A60))
  private val RimTombolSekunderGelapBrush=
   SolidColor(Color(0xFF0D9488))
  private val RimTombolSekunderTerangBrush=
