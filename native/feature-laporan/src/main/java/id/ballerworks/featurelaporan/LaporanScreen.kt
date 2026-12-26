@@ -1851,7 +1851,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // ---- Numpad 267 overlay; isi dibekukan saat exit (+ tidak hilang)
    val lingkupPad=rememberCoroutineScope()
    var hapusDitekan by remember{mutableStateOf(false)}
-   val latarPad=remember(gelap){SolidColor(SkyGlass.numpadLatar)}
+   val latarPad=remember(gelap){SolidColor(SkyGlass.numpadLatar(gelap))}
    LapisanGeserProgres(aktif!=null,progresPadState,
     modifier=Modifier.align(Alignment.BottomCenter),
     geserY=28.dp){

@@ -167,7 +167,7 @@ class GridFotoV018Test{
   assertTrue(abs(39.8f/255f-segGelap.green)<0.01f)
   assertTrue(abs(64.4f/255f-segGelap.blue)<0.01f)
   val polaTerang=warnaOpakBlend(
-   Color(0xFF8B5CF6).copy(alpha=0.12f),Color(0xFFF9FCFF))
+   Color(0xFFFBECDE2).copy(alpha=0.12f),Color(0xFFF9FCFF))
   dekat(1f,polaTerang.alpha)
   assertTrue(polaTerang.red in 0.90f..0.93f)
   // Alpha 1 dan 0 adalah ujung persis.

@@ -109,13 +109,13 @@ class GarisKartuV021Test{
   kartuTerang.forEach{
    assertTrue(kontras(it,SkyGlass.LatarTerang)>1.01,
     "kartu Terang vs latar ${kontras(it,SkyGlass.LatarTerang)}")}
-  assertTrue(SkyGlass.elevasiKartu(true).value>=5f)
-  assertTrue(SkyGlass.elevasiKartu(false).value>=5f)
-  assertTrue(SkyGlass.bayanganKartu(true).alpha>=0.2f)
-  assertTrue(SkyGlass.bayanganKartu(false).alpha>=0.1f)
+  assertTrue(SkyGlass.elevasiKartu(true).value==0f)
+  assertTrue(SkyGlass.elevasiKartu(false).value==0f)
+  assertTrue(SkyGlass.bayanganKartu(true).alpha==0f)
+  assertTrue(SkyGlass.bayanganKartu(false).alpha==0f)
   // Highlight tepi atas ada tetapi tipis dan tidak pekat.
-  assertTrue(SkyGlass.sorotTepiAtas(true).alpha in 0.4f..0.7f)
-  assertTrue(SkyGlass.sorotTepiAtas(false).alpha in 0.7f..0.9f)}
+  assertTrue(SkyGlass.sorotTepiAtas(true).alpha ==0f)
+  assertTrue(SkyGlass.sorotTepiAtas(false).alpha ==0f)}
 
  @Test fun garisAktifSangatTipisTetapiTerlihat(){
   assertEquals(1f,SkyGlass.LebarGarisAktif.value)

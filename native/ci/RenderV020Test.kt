@@ -474,7 +474,7 @@ class RenderV020Test{
    Manifest.permission.READ_MEDIA_IMAGES,
    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
   val warna=listOf(0xFF2563EB,0xFFDC2626,0xFF16A34A,
-   0xFFF59E0B,0xFF8B5CF6,0xFF0891B2,0xFFDB2777,0xFF65A30D,
+   0xFFF59E0B,0xFFFBECDE2,0xFF0891B2,0xFFDB2777,0xFF65A30D,
    0xFF0EA5E9,0xFF84CC16)
   val berkas=(0 until jumlah).map{i->
    val b=Bitmap.createBitmap(800,600,Bitmap.Config.ARGB_8888)

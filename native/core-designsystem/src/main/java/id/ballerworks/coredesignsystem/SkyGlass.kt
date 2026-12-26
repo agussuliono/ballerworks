@@ -394,7 +394,7 @@ Color(0xFF181C22)
  // lewat parameter mint SaklarBallerWorks, saklar layar
  // lain tetap aksen lama. Terang mint diperdalam supaya
  // kenop putih dan trek tetap terbaca di kartu terang.
- val SaklarMintGelap=Color(0xFF0A1326)
+ val SaklarMintGelap=Color(0xFF2DD4BF)
  val SaklarMintTerang=Color(0xFF0D9488)
  fun saklarMint(gelap:Boolean)=
   if(gelap)SaklarMintGelap else SaklarMintTerang
@@ -403,19 +403,19 @@ Color(0xFF181C22)
  // di permukaan terang tidak mencapai kontras baca
  // (pola RincianPutih v0.21). Alas bidang cekung sama
  // keluarga trek tema supaya angka jadi titik fokus.
- val ToleransiAngkaGelap=Color.White
- val ToleransiAngkaTerang=Color(0xFFFFFFFF)
+ val ToleransiAngkaGelap=Color(0xFFF2F7FF)
+ val ToleransiAngkaTerang=Color(0xFF0F1E34)
  fun toleransiAngka(gelap:Boolean)=
   if(gelap)ToleransiAngkaGelap else ToleransiAngkaTerang
- val ToleransiAlasGelap=Color(0xFF0A1326)
- val ToleransiAlasTerang=Color(0xFFFFFFFF)
+ val ToleransiAlasGelap=Color(0xFF101E3A)
+ val ToleransiAlasTerang=Color(0xFFE2ECF8)
  fun toleransiAlas(gelap:Boolean)=
   if(gelap)ToleransiAlasGelap else ToleransiAlasTerang
  fun pilAktif(gelap:Boolean)=if(gelap)PilAktif else GradasiKirimWaAkhir
  // Ikon numpad: Gelap persis v5.12; Terang digelapkan agar
  // kontras >=4.5 di atas putih kaca (pink lama 2.23, cyan lama 3.10).
  val HapusGelap=Color(0xFF94AACD);val HapusTerang=Color(0xFFDB2777)
- val TambahGelap=Color(0xFF0A1326);val TambahTerang=Color(0xFFFFFFFF)
+ val TambahGelap=Color(0xFF0A1326);val TambahTerang=Color(0xFF0D9488)
  // Alias lama
  val KartuGelap=PermukaanGelap;val KartuTerang=Color.White;val TeksGelap=TeksTerang
  // Gerak v5.12: cubic-bezier(0.22,1,0.36,1)
@@ -527,8 +527,8 @@ Color(0xFF181C22)
  // Sisa Awal, Sisa Akhir, dan Total Hasil: putih di
  // Gelap; padanannya di Terang tinta pekat karena putih
  // di lembar terang tidak mungkin mencapai 4,5:1.
- val RincianPutihGelap=Color.White
- val RincianPutihTerang=Color(0xFFFFFFFF)
+ val RincianPutihGelap=Color(0xFFF2F7FF)
+ val RincianPutihTerang=Color(0xFF0F1E34)
  fun rincianPutih(gelap:Boolean)=
   if(gelap)RincianPutihGelap else RincianPutihTerang
  // v0.24: Counter Case sama Netto Pres dan Output
@@ -699,8 +699,8 @@ Color(0xFF181C22)
  // Highlight tipis tepi atas kartu/panel: satu garis 1dp
  // memudar di kedua ujung, bukan garis keliling.
  fun sorotTepiAtas(gelap:Boolean)=
-  if(gelap)AuroraSoftCyanGelap.copy(alpha=0.62f)
-  else Color.White.copy(alpha=0.88f)
+  if(gelap)AuroraSoftCyanGelap.copy(alpha=0f)
+  else Color.White.copy(alpha=0f)
  // Border kaca v0.80: satu stroke gradasi cyan-violet
  // (Gelap) dan putih-lavender (Terang) di perimeter kartu.
  // v0.80: satu rim perimeter. Intensitas dijaga pada satu stroke,

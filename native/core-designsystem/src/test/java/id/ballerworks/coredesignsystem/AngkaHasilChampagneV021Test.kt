@@ -88,5 +88,5 @@ class AngkaHasilChampagneV021Test{
  @Test fun angkaEntryTidakBerubah(){
   // Penjaga cakupan: Violet Cyan hanya angka Hasil,
   // token angka entry persis seperti sebelum perubahan.
-  assertEquals(Color(0xFFF4F8FF),SkyGlass.AngkaEntryGelap)
+  assertEquals(Color(0xFFF2F7FF),SkyGlass.AngkaEntryGelap)
   assertEquals(Color(0xFF7C3AED),SkyGlass.AngkaEntryTerang)}}

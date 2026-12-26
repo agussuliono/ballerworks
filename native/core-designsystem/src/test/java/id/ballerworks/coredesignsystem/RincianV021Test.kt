@@ -76,13 +76,13 @@ class RincianV021Test{
   // Putih Gelap persis putih; Terang padanan tinta pekat
   // karena putih di lembar terang gagal 4,5:1.
   assertEquals(Color.White,SkyGlass.rincianPutih(true))
-  assertEquals(Color(0xFF243139),SkyGlass.rincianPutih(false))
+  assertEquals(Color(0xFFF0F1E34),SkyGlass.rincianPutih(false))
   // v0.24 Counter Case sama Netto Pres dan Output
   // Palet dan Konversi ke Pack sama Counter Case:
   // Gelap violet cyan mint, Terang violet cyan mint.
   assertEquals(listOf(Color(0xFFA78BFA),Color(0xFF38BDF8),
    Color(0xFF5EEAD4)),SkyGlass.RincianNettoPresGelap)
-  assertEquals(listOf(Color(0xFF8B5CF6),Color(0xFF0E7490),
+  assertEquals(listOf(Color(0xFFFBECDE2),Color(0xFF0E7490),
    Color(0xFF0F766E)),SkyGlass.RincianNettoPresTerang)
   // Pack satu brush untuk kolom Pack dan Netto Hasil
   // Produksi: stopnya sama di kedua pemanggil karena

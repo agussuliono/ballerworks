@@ -133,7 +133,7 @@ class RenderV017Test{
   shadowOf(app).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES,
    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
   val warna=listOf(0xFF2563EB,0xFFDC2626,0xFF16A34A,0xFFF59E0B,
-   0xFF8B5CF6,0xFF0891B2,0xFFDB2777,0xFF65A30D)
+   0xFFFBECDE2,0xFF0891B2,0xFFDB2777,0xFF65A30D)
   val berkas=(0 until jumlah).map{i->
    val b=Bitmap.createBitmap(800,600,Bitmap.Config.ARGB_8888)
    val c=Canvas(b); c.drawColor(warna[i%warna.size].toInt())
