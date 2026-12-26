@@ -279,7 +279,7 @@ val TerangKanvas=
 Color(0xFF181C22)
 
  val NavyGridFoto=Color(0xFF101E3A);val NavyGridFotoBrush=SolidColor(Color(0xFF12203C));val MintGridFoto=Color(0xFF5EEAD4);val CyanGridFoto=Color(0xFF38BDF8)
- val LatarNavyGridFotoBrush=SolidColor(Color(0xFF080A0E));val LatarTerangGridFotoBrush=SolidColor(Color(0xFF181C22))
+ val LatarNavyGridFotoBrush=SolidColor(Color(0xFF080A0E));val LatarTerangGridFotoBrush=SolidColor(Color(0xFFEEF3F9))
  val OrbNavyGridFoto=Color(0xFF101E3A);val OrbKacaGridFotoBrush=SolidColor(Color(0xFF101E3A));val OrbAktifGridFotoBrush=SolidColor(Color(0xFF0F766E))
  val SpektrumGridFoto=listOf(Color(0xFFC56F62),Color(0xFFD09A67),Color(0xFFD7C17B),Color(0xFF82AA83),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF668EAA),Color(0xFF647F91),Color(0xFF94AACD),Color(0xFFC56F62))
  // Gelap G7
@@ -626,7 +626,7 @@ Color(0xFF181C22)
  // Gelap indigo violet #1A0C53 sampai #1F145A
  // melawan render navy gelap #120D43. Alpha 0.90
  // menjaga translucency kaca di atas dock.
- private val TombolLihatTerangBrush=SolidColor(Color(0xE6E6DFFC))
+ private val TombolLihatTerangBrush=SolidColor(Color(0xFFE2ECF8))
  private val TombolResetTerangBrush=SolidColor(Color(0xE6F4F5FC))
  private val TombolLihatGelapBrush=SolidColor(Color(0xE60D1830))
  private val TombolResetGelapBrush=SolidColor(Color(0xE60D1830))
@@ -644,9 +644,9 @@ Color(0xFF181C22)
  // atas preview #483C90.
  private val RimTombolUtamaBrush=SolidColor(Color(0xFF263A60))
  private val RimTombolSekunderGelapBrush=
-  SolidColor(Color(0xFF0D9488))
+  SolidColor(Color(0xFF263A60))
  private val RimTombolSekunderTerangBrush=
-  SolidColor(Color(0xFF0D9488))
+  SolidColor(Color(0xFF9FB6D4))
  fun brushRimTombol(gelap:Boolean,utama:Boolean)=when{
   utama->RimTombolUtamaBrush
   gelap->RimTombolSekunderGelapBrush
@@ -790,8 +790,8 @@ Color(0xFF181C22)
  private val PanelTerangBrush=SolidColor(Color(0xFFFFFFFF))
  private val DockGelapBrush=SolidColor(KartuAuroraGelapAtas)
  private val DockTerangBrush=SolidColor(KartuAuroraTerangAtas)
- private val LembarGelapBrush=SolidColor(Color(0xFF050E1E))
- private val LembarTerangBrush=SolidColor(Color(0xFFFFFFFF))
+ private val LembarGelapBrush=SolidColor(Color(0xFF040914))
+ private val LembarTerangBrush=SolidColor(Color(0xFFEEF3F9))
  // Token pusat satu sumber v0.22 (optimasi disetujui
  // Mas): SEMUA warna tema di app/feature wajib membaca
  // token SkyGlass ini, tanpa Color(0x...) lokal. Nilai
