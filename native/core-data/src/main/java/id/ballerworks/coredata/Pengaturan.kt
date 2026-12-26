@@ -23,11 +23,11 @@ data class Pengaturan(
  val gfTeks:String="BCP G5", val gfTeksUkuran:Float=11f,
  val gfTeksGaya:String="kustom",      // polos|tepi|shadow|kustom
  val gfTeksWarna:String="#ffffff",
- val gfTepiOn:Boolean=false, val gfTepiWarna:String="#081022",
+ val gfTepiOn:Boolean=false, val gfTepiWarna:String="#050E1E",
  val gfTepiTebal:Int=15, val gfTimbul:Boolean=false,
- val gfBayanganOn:Boolean=true, val gfBayanganWarna:String="#081022",
+ val gfBayanganOn:Boolean=true, val gfBayanganWarna:String="#050E1E",
  val gfBayanganSet:Boolean=false,val gfBayanganLembut:Int=10,
- val gfLatarOn:Boolean=true, val gfLatarWarna:String="#081022",
+ val gfLatarOn:Boolean=true, val gfLatarWarna:String="#050E1E",
  /** Migrasi V06 chip gelap sudah diterapkan (1.0.9). */
  val gfChipGelapV06:Boolean=true,
  /** Pola favorit per jumlah foto (gfPolaFav v5.12): "8=ref8;6=grid6". */
@@ -116,9 +116,9 @@ data class Pengaturan(
    .distinct().sorted().joinToString(";"),
   gfTepiTebal=gfTepiTebal.coerceIn(6,30),gfBayanganLembut=gfBayanganLembut.coerceIn(0,30),
   gfBg=warnaSah(gfBg,"#000000"),gfTeksWarna=warnaSah(gfTeksWarna,"#ffffff"),
-  gfTepiWarna=warnaSah(gfTepiWarna,"#081022"),
-  gfBayanganWarna=warnaSah(gfBayanganWarna,"#081022"),
-  gfLatarWarna=warnaSah(gfLatarWarna,"#081022"),
+  gfTepiWarna=warnaSah(gfTepiWarna,"#050E1E"),
+  gfBayanganWarna=warnaSah(gfBayanganWarna,"#050E1E"),
+  gfLatarWarna=warnaSah(gfLatarWarna,"#050E1E"),
   gfTeksFont=if(gfTeksFont in setOf("jakarta","serif","mono"))gfTeksFont else "jakarta",
   gfPolaFav=gfPolaFav.split(';').mapNotNull{entri->
    val q=entri.split('=',limit=2);val n=q.getOrNull(0)?.toIntOrNull()

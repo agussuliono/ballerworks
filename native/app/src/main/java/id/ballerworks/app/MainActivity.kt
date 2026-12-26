@@ -361,14 +361,12 @@ class MainActivity:ComponentActivity(){
        // berubah pada langkah kasar supaya tidak diraster ulang
        // tiap frame.
        val langkah=if(f>=0.999f)1f else (f*4f).toInt()/4f
-       shadowElevation=with(densitasPanel){18.dp.toPx()}*
+       shadowElevation=with(densitasPanel){0.dp.toPx()}*
         langkah*langkah
        shape=BentukRadiusKartu;clip=false}
       .clip(BentukRadiusKartu)
       .background(SkyGlass.permukaanPanel(gelap))
-      .border(1.dp,remember(gelap){Brush.verticalGradient(listOf(
-       if(gelap)SkyGlass.SorotAtasGelap else SkyGlass.SorotAtasTerang,
-       SkyGlass.tepiKartu(gelap)))},
+      .border(1.dp,remember(gelap){SolidColor(if(gelap)SkyGlass.TepiKacaGelap else SkyGlass.TepiKacaTerang)},
        BentukRadiusKartu)
       // Geser panel ke kiri untuk menutup. Seretan mengikuti jari
       // dan pegas kritis mengembalikan panel bila belum melewati
@@ -526,16 +524,10 @@ internal fun pecahanTransisiSplash(progres:Float,
   val pecahanLatar=if(kurangi&&gelap!=gelapSistem)
    latarHematGerak.value
   else pecahanTransisiSplash(p,gelap==gelapSistem)
-  drawRect(Brush.linearGradient(
-   gradasiLatar(gelapSistem).zip(gradasiLatar(gelap)){awal,akhir->
-    androidx.compose.ui.graphics.lerp(awal,akhir,pecahanLatar)}))
+  drawRect(SolidColor(gradasiLatar))
   val reveal=easeOut(p/0.45f)
   val radius=unit*(0.42f+0.05f*reveal)
-  drawCircle(Brush.radialGradient(
-   0f to alfa(violet,if(gelap)62 else 34),
-   0.52f to alfa(cyan,if(gelap)28 else 18),
-   1f to Color.Transparent,
-   center=Offset(cx,cy),radius=radius),
+  drawCircle(SolidColor(Color.Transparent),
    radius=radius,center=Offset(cx,cy))
   val ringReveal=easeOut((p-0.08f)/0.55f)
   if(ringReveal>0f){
@@ -545,9 +537,7 @@ internal fun pecahanTransisiSplash(progres:Float,
     style=Stroke(max(1.2f,unit*0.0035f),cap=StrokeCap.Round))
    val sweep=285f*ringReveal
    val start=-90f+(1f-ringReveal)*35f
-   drawArc(Brush.linearGradient(
-    0f to violet,0.42f to violetLembut,0.78f to cyan,1f to teal,
-    start=Offset(cx-rr,cy-rr),end=Offset(cx+rr,cy+rr)),
+   drawArc(SolidColor(f),
     startAngle=start,sweepAngle=sweep,useCenter=false,
     topLeft=Offset(cx-rr,cy-rr),size=Size(rr*2f,rr*2f),
     style=Stroke(max(2.4f,unit*0.006f),cap=StrokeCap.Round))
@@ -599,9 +589,7 @@ internal fun pecahanTransisiSplash(progres:Float,
     topLeft=Offset(kiri,atas),size=Size(lebar,tinggi),
     cornerRadius=CornerRadius(tinggi/2f,tinggi/2f))
    val isi=lebar*easeInOut((p-0.18f)/0.72f)
-   if(isi>0f)drawRoundRect(Brush.horizontalGradient(
-     0f to violet,0.45f to violetLembut,0.80f to cyan,1f to teal,
-     startX=kiri,endX=kiri+lebar),
+   if(isi>0f)drawRoundRect(SolidColor(f),
     topLeft=Offset(kiri,atas),size=Size(isi,tinggi),
     cornerRadius=CornerRadius(tinggi/2f,tinggi/2f),
     alpha=progReveal)}}}
@@ -765,7 +753,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
   Box(Modifier.width(lebarSegmen).fillMaxHeight()
    .graphicsLayer{
     translationX=geserState.value.coerceIn(0f,2f)*lebarSegmen.toPx()
-    shadowElevation=with(densitas){3.dp.toPx()}
+    shadowElevation=with(densitas){0.dp.toPx()}
     shape=BentukRadiusKartu;clip=false
     ambientShadowColor=SkyGlass.bayanganKartu(gelap)
     spotShadowColor=SkyGlass.bayanganKartu(gelap)}
