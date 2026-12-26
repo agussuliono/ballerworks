@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
@@ -641,7 +642,7 @@ Color(0xFF181C22)
  // dan #CAD8FF Gelap memudar masuk gradasi.
  // Sekunder rim violet ke cyan dan Gelap puncak
  // atas preview #483C90.
- private val RimTombolUtamaBrush=SolidColor(TepiKacaGelap)
+ private val RimTombolUtamaBrush=SolidColor(SkyGlass.TepiKacaGelap)
  private val RimTombolSekunderGelapBrush=
   SolidColor(Color(0xFF0D9488))
  private val RimTombolSekunderTerangBrush=
@@ -1475,7 +1476,7 @@ fun Modifier.telanSeret():Modifier=this
     platformStyle=androidx.compose.ui.text.PlatformTextStyle(
      includeFontPadding=false)),
    keyboardOptions=KeyboardOptions(keyboardType=keyboard),
-   cursorBrush=remember(gelap){SolidColor(SkyGlass.aksen)},
+   cursorBrush=remember(gelap){SolidColor(SkyGlass.aksen(gelap))},
    modifier=Modifier.fillMaxWidth()
     .then(if(fokusRequester!=null)
      Modifier.focusRequester(fokusRequester)
@@ -1589,7 +1590,7 @@ fun Modifier.telanSeret():Modifier=this
    .drawBehind{
     val f=pecahan.value.coerceIn(0f,1f)
     drawRoundRect(androidx.compose.ui.graphics.lerp(
-      if(gelap)Color(0xFF2DD4BF) else Color(0xF5EEAD4),
+      if(gelap)Color(0xFF2DD4BF) else Color(0xFF0D9488),
       // Tema C v0.21: trek nyala mint khusus Pengaturan.
       if(mint)SkyGlass.saklarMint(gelap)
       else if(gelap)Color(0xFF526987)else Color(0xFF526987),f),

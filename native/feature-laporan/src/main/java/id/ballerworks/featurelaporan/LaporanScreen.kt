@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -1259,7 +1260,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
                 platformStyle=androidx.compose.ui.text
                  .PlatformTextStyle(includeFontPadding=false)),
                singleLine=true,
-               cursorBrush=SolidColor(SkyGlass.aksen),
+               cursorBrush=SolidColor(SkyGlass.aksen(gelap)),
                modifier=Modifier.fillMaxWidth()
                 .focusRequester(fokusMesin)
                 .semantics{contentDescription="Nama mesin"})}}}
