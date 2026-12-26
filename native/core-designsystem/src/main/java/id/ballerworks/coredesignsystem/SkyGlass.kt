@@ -442,7 +442,7 @@ Color(0xFF181C22)
  // dalam kartu diam sangat tipis, terang di tengah dan
  // memudar ke kedua ujung. Gelap cyan pucat, Terang violet
  // pucat. Posisi sekat asli tidak berubah, hanya rupanya.
- val SekatKilatGelap=Color(0x420A1326)
+ val SekatKilatGelap=Color(0xFF263A60)
  val SekatKilatTerang=Color(0xFFFFFFFF)
  fun brushSekatKilat(gelap:Boolean,vertikal:Boolean=false):Brush{
   val inti=if(gelap)SekatKilatGelap.copy(alpha=0.55f)

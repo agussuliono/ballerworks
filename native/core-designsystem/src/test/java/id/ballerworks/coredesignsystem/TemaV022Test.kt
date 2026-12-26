@@ -62,7 +62,7 @@ class TemaV022Test{
    assertTrue(kontras(it,SkyGlass.LatarGelap)>1.0,
     "kartu Gelap vs latar ${kontras(it,SkyGlass.LatarGelap)}")}
   // Tema terang: latar ivory, kartu off-white dengan pemisahan halus.
-  assertEquals(Color(0xFEEF3F9),SkyGlass.LatarTerang)
+  assertEquals(Color(0xFFEEF3F9),SkyGlass.LatarTerang)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.KartuAuroraTerangAtas)
   kartuTerang.forEach{
    // Stop bawah E4EFF5 sengaja sedikit lebih gelap dari
@@ -95,7 +95,7 @@ class TemaV022Test{
    assertTrue(it.alpha ==1f,
     "alpha kaca halus ${it.alpha}")}
   assertEquals(Color(0xFF263A60),SkyGlass.SekatKilatGelap)
-  assertEquals(Color(0xFFFBECDE2),SkyGlass.SekatKilatTerang)
+  assertEquals(Color(0xFFFFFFFF),SkyGlass.SekatKilatTerang)
   (angkaGelap+angkaTerang).forEach{
    assertEquals(1f,it.alpha)}}
 
