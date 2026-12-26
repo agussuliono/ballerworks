@@ -335,7 +335,7 @@ Color(0xFF181C22)
  // Ujung gradasi tombol Kirim WA Terang digelapkan dari
  // BiruLangit (putih di atasnya hanya 4,1:1) menjadi 0369A1
  // (5,9:1); ujung Ungu 5,7:1. BiruLangit lain tidak berubah.
- val GradasiKirimWaAkhir=Color(0xFF0D9488)
+ val GradasiKirimWaAkhir=Color(0xFF0F766E)
  val OkTerang=Color(0xFF0D9488) // v0.8 kontras >=4.5 (v5.12 15803D=4.41)
  val PeriksaTerang=Color(0xFFC2410C)
  val DockTerang=Color(0xFFFFFFFF)
@@ -463,12 +463,12 @@ Color(0xFF181C22)
  // Aurora soft v0.20 pilihan Mas: pastel cyan mint lavender.
  // Hanya aksen terbatas angka Hasil, tombol utama, ikon aktif,
  // dan border fokus; bukan latar atau permukaan penuh.
- val AuroraSoftCyanGelap=Color(0xFF0A1326)
- val AuroraSoftMintGelap=Color(0xFF0A1326)
- val AuroraSoftLavenderGelap=Color(0xFF0A1326)
- val AuroraSoftCyanTerang=Color(0xFFFFFFFF)
- val AuroraSoftMintTerang=Color(0xFFFFFFFF)
- val AuroraSoftLavenderTerang=Color(0xFFFFFFFF)
+ val AuroraSoftCyanGelap=Color(0xFF38BDF8)
+ val AuroraSoftMintGelap=Color(0xFF5EEAD4)
+ val AuroraSoftLavenderGelap=Color(0xFFA78BFA)
+ val AuroraSoftCyanTerang=Color(0xFF0369A1)
+ val AuroraSoftMintTerang=Color(0xFF0F766E)
+ val AuroraSoftLavenderTerang=Color(0xFF7C3AED)
  private val AuroraSoftGelapBrush=SolidColor(Color(0xFF0A1326))
  private val AuroraSoftTerangBrush=SolidColor(Color.White)
  fun brushAuroraSoft(gelap:Boolean)=
