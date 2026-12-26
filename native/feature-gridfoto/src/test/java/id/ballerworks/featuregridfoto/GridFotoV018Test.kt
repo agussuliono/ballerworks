@@ -169,7 +169,7 @@ class GridFotoV018Test{
   val polaTerang=warnaOpakBlend(
    Color(0xFFBECDE2).copy(alpha=0.12f),Color(0xFFF9FCFF))
   dekat(1f,polaTerang.alpha)
-  assertTrue(polaTerang.red in 0.90f..0.93f)
+  assertTrue(polaTerang.red in 0.94f..0.96f)
   // Alpha 1 dan 0 adalah ujung persis.
   assertEquals(Color.Red,
    warnaOpakBlend(Color.Red,Color.Blue))
