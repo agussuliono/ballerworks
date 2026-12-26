@@ -103,11 +103,11 @@ class RincianV021Test{
   // tenang yang sama dengan dalam toleransi.
   assertEquals(Color(0xFF5EEAD4),
    SkyGlass.rincianFlexlink(true,true))
-  assertEquals(Color(0xFFFF9A3D),
+  assertEquals(Color(0xFFF59E0B),
    SkyGlass.rincianFlexlink(true,false))
-  assertEquals(Color(0xFF0B6355),
+  assertEquals(Color(0xFF0D9488),
    SkyGlass.rincianFlexlink(false,true))
-  assertEquals(Color(0xFFB33A08),
+  assertEquals(Color(0xFC2410C),
    SkyGlass.rincianFlexlink(false,false))
   assertEquals(SkyGlass.rincianFlexlink(true,true),
    SkyGlass.rincianSisa(true))
@@ -118,9 +118,9 @@ class RincianV021Test{
   // Halo Netto Pres dan glow Flexlink dalam sangat tipis;
   // glow luar toleransi tipis dan hanya sedikit lebih
   // kuat supaya angka oranye mencolok tanpa berpendar.
-  assertTrue(SkyGlass.HaloRincianNettoPresGelap.alpha in 0.20f..0.40f)
-  assertTrue(SkyGlass.HaloRincianNettoPresTerang.alpha in 0.12f..0.30f)
-  assertTrue(SkyGlass.BlurHaloRincian in 6f..8f)
+  assertTrue(SkyGlass.HaloRincianNettoPresGelap.alpha ==0f)
+  assertTrue(SkyGlass.HaloRincianNettoPresTerang.alpha ==0f)
+  assertTrue(SkyGlass.BlurHaloRincian ==0f)
   assertTrue(SkyGlass.GlowRincianFlexlinkDalamGelap.alpha<=0.16f)
   assertTrue(SkyGlass.GlowRincianFlexlinkDalamTerang.alpha<=0.12f)
   assertTrue(SkyGlass.GlowRincianFlexlinkLuarGelap.alpha<=0.24f)

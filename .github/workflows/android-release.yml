@@ -87,13 +87,13 @@ jobs:
           python3 native/ci/render-patch.py
           gradle --project-dir native :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --no-daemon
           ls render-out | head -100
-        - name: Upload artifact render
-          if: always()
-          uses: actions/upload-artifact@v4
-          with:
-            name: ballerworks-render-${{ github.run_number }}
-            path: render-out/**
-            if-no-files-found: ignore
+      - name: Upload artifact render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ballerworks-render-${{ github.run_number }}
+          path: render-out/**
+          if-no-files-found: ignore
       - name: Upload artifact build
         uses: actions/upload-artifact@v4
         with:
