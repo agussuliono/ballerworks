@@ -1836,7 +1836,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           color=when{
            // v0.25 tombol WA Gelap diperhidup; teks putih
            // kedua tema supaya kontras tetap >=4,5:1.
-           label=="Kirim ke WA"->if(aktifTombol)Color(0xFF0B1220) else teks.copy(alpha=1f)
+           label=="Kirim ke WA"->if(aktifTombol)Color(0xFF081022) else teks.copy(alpha=1f)
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}

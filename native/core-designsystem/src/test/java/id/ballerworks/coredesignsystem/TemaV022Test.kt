@@ -54,8 +54,8 @@ class TemaV022Test{
  @Test fun sapphireGelapDanPearlTerangPersis(){
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
-  assertEquals(Color(0xFF151B22),SkyGlass.LatarGelap)
-  assertEquals(Color(0xC4161050),SkyGlass.KartuAuroraGelapAtas)
+  assertEquals(Color(0xFF050A18),SkyGlass.LatarGelap)
+  assertEquals(Color(0xC412203C),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    // Kontrak material baru: permukaan kartu terpisah lembut
    // dari latar charcoal, tanpa mengunci hue ke Sapphire lama.
@@ -208,7 +208,7 @@ class TemaV022Test{
   assertEquals(SkyGlass.PanelGelap,SkyGlass.PilDialogGelap)
   assertEquals(SkyGlass.bahaya(true),Color(0xFFF87171))
   assertEquals(SkyGlass.bahaya(false),Color(0xFFB91C1C))
-  assertEquals(Color(0xFF0C1628),SkyGlass.TintaFoto)
+  assertEquals(Color(0xFF0D1830),SkyGlass.TintaFoto)
   listOf(SkyGlass.ScrimPanel,SkyGlass.DiAksenGelap,
    SkyGlass.galatBg(true),SkyGlass.galatBg(false),
    SkyGlass.galatTeks(true),SkyGlass.galatTeks(false),

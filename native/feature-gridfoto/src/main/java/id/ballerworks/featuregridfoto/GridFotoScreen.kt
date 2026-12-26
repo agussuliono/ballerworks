@@ -1167,7 +1167,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
      Text("Selesai",
-      color=Color(0xFF0B1220),
+      color=Color(0xFF081022),
       fontSize=14.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
@@ -1339,7 +1339,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .clickable(sumberWa,indication=null){kirimWa()}
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
-      Text("Kirim WA",color=Color(0xFF0B1220),
+      Text("Kirim WA",color=Color(0xFF081022),
        fontSize=15.sp,lineHeight=20.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
@@ -3277,7 +3277,7 @@ fun warnaTepiOtomatis(hexTeks:String):Color{
 fun namaWarna(hex:String):String=when(hex.lowercase()){
  "#ffffff"->"putih";"#e5e7eb"->"abu terang"
  "#9ca3af"->"abu";"#374151"->"abu gelap"
- "#0b1220"->"biru sangat gelap";"#f472b6"->"pink"
+ "#081022"->"biru sangat gelap";"#f472b6"->"pink"
  "#f87171"->"merah muda";"#22d3ee"->"cyan"
  "#111111"->"hitam lembut";"#fecaca"->"pink terang"
  "#a3e635"->"hijau lime";"#facc15"->"kuning"

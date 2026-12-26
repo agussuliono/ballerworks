@@ -212,11 +212,11 @@ val LocalFaktorBayangan=compositionLocalOf<State<Float>>{
  // Skema Material mengikuti tema PILIHAN Mas, bukan tema sistem (A6),
  // supaya field/slider/dialog tidak berlawanan dengan layar.
  val skema=remember(gelap){if(gelap)darkColorScheme(
-  primary=SkyGlass.Cyan,onPrimary=Color(0xFF06202E),
+  primary=SkyGlass.Cyan,onPrimary=Color(0xFF061020),
   secondary=SkyGlass.Teal,background=SkyGlass.LatarGelap,
-  surface=Color(0xFF202B33),onSurface=SkyGlass.TeksGelapTema,
+  surface=Color(0xFF0D1830),onSurface=SkyGlass.TeksGelapTema,
   onBackground=SkyGlass.TeksGelapTema,outline=SkyGlass.TepiKuatGelap,
-  surfaceVariant=Color(0xFF293740),onSurfaceVariant=SkyGlass.RedupGelap,
+  surfaceVariant=Color(0xFF12203C),onSurfaceVariant=SkyGlass.RedupGelap,
   error=SkyGlass.WarnGelap)
  else lightColorScheme(
   primary=SkyGlass.GradasiKirimWaAkhir,onPrimary=Color.White,
@@ -253,22 +253,22 @@ fun getarHalus(ctx:android.content.Context,aktif:Boolean){
 // permukaanRata supaya tembus cahaya tidak ter-blend
 // ganda membentuk persegi dalam v0.18.
 object SkyGlass{
- val NavyGridFoto=Color(0xFF0A1F44);val NavyGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF0D2752),Color(0xFF0A1F44),Color(0xFF071633)));val MintGridFoto=Color(0xFF5FAFA5);val CyanGridFoto=Color(0xFF22C7E8)
- val LatarNavyGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF0B2148),Color(0xFF081A3A),Color(0xFF05122B)));val LatarTerangGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFFF6F5F1),Color(0xFFECEBE5),Color(0xFFE2F2F0)))
- val OrbNavyGridFoto=Color(0xFF102A52);val OrbKacaGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF1B3A68),Color(0xFF0D2752)));val OrbAktifGridFotoBrush=Brush.horizontalGradient(listOf(Color(0xFF0F766E),Color(0xFF0E7490)))
- val SpektrumGridFoto=listOf(Color(0xFFC56F62),Color(0xFFD09A67),Color(0xFFD7C17B),Color(0xFF82AA83),Color(0xFF5FAFA5),Color(0xFF22C7E8),Color(0xFF668EAA),Color(0xFF647F91),Color(0xFFB7A6A0),Color(0xFFC56F62))
+ val NavyGridFoto=Color(0xFF0D1830);val NavyGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF12203C),Color(0xFF0D1830),Color(0xFF050A18)));val MintGridFoto=Color(0xFF2DD4BF);val CyanGridFoto=Color(0xFF22C7E8)
+ val LatarNavyGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF0D1830),Color(0xFF081226),Color(0xFF050A18)));val LatarTerangGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFFF6F5F1),Color(0xFFECEBE5),Color(0xFFE2F2F0)))
+ val OrbNavyGridFoto=Color(0xFF12203C);val OrbKacaGridFotoBrush=Brush.verticalGradient(listOf(Color(0xFF101E3A),Color(0xFF12203C)));val OrbAktifGridFotoBrush=Brush.horizontalGradient(listOf(Color(0xFF0F766E),Color(0xFF0E7490)))
+ val SpektrumGridFoto=listOf(Color(0xFFC56F62),Color(0xFFD09A67),Color(0xFFD7C17B),Color(0xFF82AA83),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF668EAA),Color(0xFF647F91),Color(0xFFB7A6A0),Color(0xFFC56F62))
  // Gelap G7
- val LatarGelap=Color(0xFF151B22);val BgDalamGelap=Color(0xFF10151B)
- val BgGradCGelap=Color(0xFF26333B)
+ val LatarGelap=Color(0xFF050A18);val BgDalamGelap=Color(0xFF050A18)
+ val BgGradCGelap=Color(0xFF081226)
  // v0.18: semua permukaan rounded OPAK. Fill tembus cahaya
  // ter-blend ganda pada persegi dalam hasil dekomposisi
  // rounded-rect perender (inset persegi = radius kartu pada
  // bukti HP Gelap dan Terang), jadi warna di bawah adalah
  // hasil blend token lama di atas latar/kartu, dibekukan opak.
- val PermukaanGelap=Color(0xFF202B33)
- val Permukaan2Gelap=Color(0xFF293740)
- val KacaGelap=Color(0xFF202B33)
- val KacaHasilGelap=Color(0xFF26343D)
+ val PermukaanGelap=Color(0xFF0D1830)
+ val Permukaan2Gelap=Color(0xFF12203C)
+ val KacaGelap=Color(0xFF0D1830)
+ val KacaHasilGelap=Color(0xFF0A142A)
  // Preview 1 garis kartu v0.21 pilihan Mas: semua kartu dan
  // panel tanpa garis tepi terang. Token tepi di bawah kini
  // menyatu dengan permukaan kartu (kontras terhadap stop
@@ -281,20 +281,20 @@ object SkyGlass{
  // Nama token lama dipertahankan demi kompatibilitas
  // pemanggil feature dan app. Nilai tetap OPAK (alpha 1)
  // supaya persegi dalam blend ganda v0.18 tidak hidup lagi.
- val TepiGelap=Color(0xFF202B33)
- val TepiKuatGelap=Color(0xFF202B33)
- val SorotGelap=Color(0xFF53636A)
- val TeksGelapTema=Color(0xFFF4F5F2);val RedupGelap=Color(0xFFB8C7C4)
- val Cyan=Color(0xFF67B8B0);val Teal=Color(0xFF5FAFA5)
+ val TepiGelap=Color(0xFF0D1830)
+ val TepiKuatGelap=Color(0xFF0D1830)
+ val SorotGelap=Color(0xFF465F8C)
+ val TeksGelapTema=Color(0xFFF4F8FF);val RedupGelap=Color(0xFF9AAFCD)
+ val Cyan=Color(0xFF38BDF8);val Teal=Color(0xFF2DD4BF)
  val Lime=Color(0xFF9BBE9A);val LimeMuda=Color(0xFFD1E4C7)
- val OkGelap=Color(0xFF75B79E);val PeriksaGelap=Color(0xFFFF8C1A)
- val DockGelap=Color(0xFF1B252C);val PadGelap=Color(0xFF11171D)
- val RincianBgGelap=Color(0xFF19242B)
+ val OkGelap=Color(0xFF2DD4BF);val PeriksaGelap=Color(0xFFFF8C1A)
+ val DockGelap=Color(0xFF0D1830);val PadGelap=Color(0xFF081022)
+ val RincianBgGelap=Color(0xFF081226)
  val WarnGelap=Color(0xFFF5B942);val WarnSoftGelap=Color(0xFF2E2410)
  // Bahaya (hapus/destruktif): Gelap tetap merah muda lama yang
  // kontrasnya 5,3:1 di atas tombol 0D2A44 dan 6,8:1 di LatarGelap.
  val BahayaGelap=Color(0xFFF87171)
- val KacaGelapPekat=Color(0xFF0D1626);val AksenPerakGelap=Color(0xFFE7F0FD);val HasilGelap=AksenPerakGelap
+ val KacaGelapPekat=Color(0xFF0D1830);val AksenPerakGelap=Color(0xFFE7F0FD);val HasilGelap=AksenPerakGelap
  // Terang Sky Glass
  val LatarTerang=Color(0xFFECEBE5);val BgGradBTerang=Color(0xFFF6F5F1)
  val BgGradCTerang=Color(0xFFE5EEEA)
@@ -321,18 +321,18 @@ object SkyGlass{
  // atas RincianBgTerang, 5,7:1 di atas LatarTerang, semua >=4,5:1.
  val BahayaTerang=Color(0xFFB91C1C)
  // Panel laci v5.12 (.laci-panel)
- val PanelGelap=Color(0xFF202B33)
+ val PanelGelap=Color(0xFF0D1830)
  val PanelTerang=Color.White
  val PanelTeksGelap=Color(0xFFF1F5F9);val PanelTeksTerang=Color(0xFF243139)
- val PanelIkonBgGelap=Color(0xFF34464C)
+ val PanelIkonBgGelap=Color(0xFF12203C)
  val PanelIkonBgTerang=Color(0xFFE4ECE7)
- val PanelIkonGelap=Color(0xFF83C5BC);val PanelIkonTerang=Color(0xFF527F78)
+ val PanelIkonGelap=Color(0xFF5EEAD4);val PanelIkonTerang=Color(0xFF527F78)
  // Pil editor/shift v5.12: indikator & Selesai rgba(103,215,232,.88)
  val PilAktif=Color(0xFF5FD2E6)
  // Pil Tema aktif Pengaturan v0.18: hasil blend aksen 12 persen
  // di atas kartu dibekukan opak (fill tembus cahaya membentuk
  // persegi dalam berjarak radius).
- val PilTemaAktifGelap=Color(0xFF34464C)
+ val PilTemaAktifGelap=Color(0xFF12203C)
  val PilTemaAktifTerang=Color(0xFFDCEAE2)
  fun pilTemaAktif(gelap:Boolean)=
   if(gelap)PilTemaAktifGelap else PilTemaAktifTerang
@@ -346,9 +346,9 @@ object SkyGlass{
  // Chip ikon: alas lembut sama untuk semua baris, ikon
  // mint/cyan Gelap dan mint pekat Terang (kontras ikon
  // terhadap alasnya di atas 3:1, PengaturanTemaCV021Test).
- val PengaturanIkonBgGelap=Color(0xFF34464C)
+ val PengaturanIkonBgGelap=Color(0xFF12203C)
  val PengaturanIkonBgTerang=Color(0xFFEDE9FB)
- val PengaturanIkonGelap=Color(0xFFDAC8FF)
+ val PengaturanIkonGelap=Color(0xFFA78BFA)
  val PengaturanIkonTerang=Color(0xFF527F78)
  fun pengaturanIkonBg(gelap:Boolean)=
   if(gelap)PengaturanIkonBgGelap else PengaturanIkonBgTerang
@@ -357,9 +357,9 @@ object SkyGlass{
  // Trek kontrol geser tema cekung menyatu kartu, kenop
  // geser terangkat tanpa garis: Gelap biru kaca lebih
  // terang dari trek, Terang putih di atas trek biru muda.
- val TemaTrekGelap=Color(0xFF0B1220)
+ val TemaTrekGelap=Color(0xFF081022)
  val TemaTrekTerang=Color(0xFFD5E0F2)
- val TemaKenopGelap=Color(0xFF2B3E63)
+ val TemaKenopGelap=Color(0xFF465F8C)
  val TemaKenopTerang=Color.White
  fun temaTrek(gelap:Boolean)=
   if(gelap)TemaTrekGelap else TemaTrekTerang
@@ -369,7 +369,7 @@ object SkyGlass{
  // lewat parameter mint SaklarBallerWorks, saklar layar
  // lain tetap aksen lama. Terang mint diperdalam supaya
  // kenop putih dan trek tetap terbaca di kartu terang.
- val SaklarMintGelap=Color(0xFF84D6C4)
+ val SaklarMintGelap=Color(0xFF5EEAD4)
  val SaklarMintTerang=Color(0xFF0E9F7A)
  fun saklarMint(gelap:Boolean)=
   if(gelap)SaklarMintGelap else SaklarMintTerang
@@ -382,7 +382,7 @@ object SkyGlass{
  val ToleransiAngkaTerang=Color(0xFF243139)
  fun toleransiAngka(gelap:Boolean)=
   if(gelap)ToleransiAngkaGelap else ToleransiAngkaTerang
- val ToleransiAlasGelap=Color(0xFF0B1220)
+ val ToleransiAlasGelap=Color(0xFF081022)
  val ToleransiAlasTerang=Color(0xFFDCE7F3)
  fun toleransiAlas(gelap:Boolean)=
   if(gelap)ToleransiAlasGelap else ToleransiAlasTerang
@@ -390,7 +390,7 @@ object SkyGlass{
  // Ikon numpad: Gelap persis v5.12; Terang digelapkan agar
  // kontras >=4.5 di atas putih kaca (pink lama 2.23, cyan lama 3.10).
  val HapusGelap=Color(0xFFB7A6A0);val HapusTerang=Color(0xFFDB2777)
- val TambahGelap=Color(0xFF78BDB4);val TambahTerang=Color(0xFF06B6D4)
+ val TambahGelap=Color(0xFF2DD4BF);val TambahTerang=Color(0xFF06B6D4)
  // Alias lama
  val KartuGelap=PermukaanGelap;val KartuTerang=Color.White;val TeksGelap=TeksTerang
  // Gerak v5.12: cubic-bezier(0.22,1,0.36,1)
@@ -434,13 +434,13 @@ object SkyGlass{
  // Garis satu-satunya yang boleh terlihat: aktif/fokus.
  val LebarGarisAktif=1.dp
  fun tepiAktif(gelap:Boolean)=
-   if(gelap)Color(0xFF9ACBC4) else Color(0xFF35665F)
+   if(gelap)Color(0xFF38BDF8) else Color(0xFF35665F)
  // Aurora soft v0.20 pilihan Mas: pastel cyan mint lavender.
  // Hanya aksen terbatas angka Hasil, tombol utama, ikon aktif,
  // dan border fokus; bukan latar atau permukaan penuh.
- val AuroraSoftCyanGelap=Color(0xFF9ACBC4)
- val AuroraSoftMintGelap=Color(0xFFB4D5C6)
- val AuroraSoftLavenderGelap=Color(0xFFB8C4D2)
+ val AuroraSoftCyanGelap=Color(0xFF38BDF8)
+ val AuroraSoftMintGelap=Color(0xFF5EEAD4)
+ val AuroraSoftLavenderGelap=Color(0xFFA78BFA)
  val AuroraSoftCyanTerang=Color(0xFF527F78)
  val AuroraSoftMintTerang=Color(0xFF527F78)
  val AuroraSoftLavenderTerang=Color(0xFF527F78)
@@ -462,12 +462,12 @@ object SkyGlass{
  // luminansi Gelap 0,040 dan Terang 0,004; kontras
  // tiap stop terhadap kartu Hasil dan lembar Rincian
  // minimal 4,5:1 kedua tema (TemaV022Test).
- val AngkaHasilVioletGelap=Color(0xFFC084FC)
- val AngkaHasilCyanGelap=Color(0xFF78BDB4)
+ val AngkaHasilVioletGelap=Color(0xFFA78BFA)
+ val AngkaHasilCyanGelap=Color(0xFF38BDF8)
  val AngkaHasilMintGelap=Color(0xFF5EEAD4)
  val AngkaHasilVioletTerang=Color(0xFF8B5CF6)
- val AngkaHasilCyanTerang=Color(0xFF06B6D4)
- val AngkaHasilMintTerang=Color(0xFF22C7E8)
+ val AngkaHasilCyanTerang=Color(0xFF0E7490)
+ val AngkaHasilMintTerang=Color(0xFF0F766E)
  private val AngkaHasilGelapBrush=Brush.horizontalGradient(
   0f to AngkaHasilVioletGelap,0.45f to AngkaHasilCyanGelap,
   1f to AngkaHasilMintGelap)
@@ -483,13 +483,13 @@ object SkyGlass{
  // v0.80: glow lebih rapat. Warna gradient angka tidak diubah;
  // hanya halo kabur yang dipersempit agar kontur glyph tetap tegas.
  val GlowAngkaHasilGelap=
-  AngkaHasilCyanGelap.copy(alpha=0.58f)
+  AngkaHasilCyanGelap.copy(alpha=0.46f)
  val GlowAngkaHasilTerang=
   AngkaHasilCyanTerang.copy(alpha=0.50f)
  val BlurGlowAngkaHasil=12f
  // Aksen champagne v0.24 pilihan Mas: sangat tipis
  // hanya garis Hasil Produksi, bukan permukaan lain.
- val ChampagneGelap=Color(0xFF78BDB4)
+ val ChampagneGelap=Color(0xFF2DD4BF)
  val ChampagneTerang=Color(0xFF688C88)
  fun champagne(gelap:Boolean)=
   if(gelap)ChampagneGelap else ChampagneTerang
@@ -549,7 +549,7 @@ object SkyGlass{
  // tenang glow sangat tipis, luar toleransi oranye tebal
  // glow tipis. Kolom Sisa Form Stamp memakai mint tenang
  // yang sama.
- val RincianFlexlinkDalamGelap=Color(0xFF7FE8BE)
+ val RincianFlexlinkDalamGelap=Color(0xFF5EEAD4)
  val RincianFlexlinkDalamTerang=Color(0xFF0B6355)
  val RincianFlexlinkLuarGelap=Color(0xFFFF9A3D)
  val RincianFlexlinkLuarTerang=Color(0xFFB33A08)
@@ -601,7 +601,7 @@ object SkyGlass{
   0f to Color(0xFF5B21E8),0.36f to Color(0xFF5A64F7),
   0.59f to Color(0xFF5FA5F8),0.78f to Color(0xFF5FD1FA),
   1f to Color(0xFF5CF4FA))
- val GlowTombolUtama=Color(0xFF67B8B0).copy(alpha=0.84f)
+ val GlowTombolUtama=Color(0xFF38BDF8).copy(alpha=0.84f)
  fun brushTombolUtama(gelap:Boolean)=
   if(gelap)TombolUtamaGelapBrush else TombolUtamaTerangBrush
  // Permukaan sekunder v0.53 sampel preview. Lihat
@@ -616,9 +616,9 @@ object SkyGlass{
  private val TombolResetTerangBrush=Brush.horizontalGradient(listOf(
   Color(0xE6F4F5FC),Color(0xE6F1F1FC)))
  private val TombolLihatGelapBrush=Brush.horizontalGradient(listOf(
-  Color(0xE60C1628),Color(0xE6121E33)))
+  Color(0xE60D1830),Color(0xE6101E3A)))
  private val TombolResetGelapBrush=Brush.horizontalGradient(listOf(
-  Color(0xE60C1628),Color(0xE6121E33)))
+  Color(0xE60D1830),Color(0xE6101E3A)))
  fun brushTombolSekunder(gelap:Boolean,lihatRincian:Boolean)=when{
   gelap&&lihatRincian->TombolLihatGelapBrush
   gelap->TombolResetGelapBrush
@@ -633,7 +633,7 @@ object SkyGlass{
  // atas preview #483C90.
  private val RimTombolUtamaBrush=Brush.horizontalGradient(listOf(
   Color.White.copy(alpha=0.55f),
-  Color(0xFF78BDB4).copy(alpha=0.45f)))
+  Color(0xFF2DD4BF).copy(alpha=0.45f)))
  private val RimTombolSekunderGelapBrush=
   Brush.horizontalGradient(listOf(
    Color(0xFF688C88).copy(alpha=0.55f),
@@ -675,7 +675,7 @@ object SkyGlass{
  // kategori terlemah 91 diperkuat tuntas. Alpha
  // Terang tetap di dalam batas tes lama 0.48.
  // v0.80: bayangan kartu lembut, tidak membentuk rim kedua.
- val BayanganGelap=Color(0xFF4E6C70).copy(alpha=0.46f)
+ val BayanganGelap=Color(0xFF465F8C).copy(alpha=0.46f)
  val BayanganTerang=Color(0xFF718B88).copy(alpha=0.32f)
  val ElevasiKartuGelap=32.dp
  val ElevasiKartuTerang=28.dp
@@ -688,7 +688,7 @@ object SkyGlass{
  // keluarga Bayangan kartu tanpa alpha bawaan;
  // alpha diatur gradasi elips bayanganLembutSkyGlass.
  val BayanganLembutTerang=Color(0xFF718B88)
- val BayanganLembutGelap=Color(0xFF4E6C70)
+ val BayanganLembutGelap=Color(0xFF465F8C)
  fun bayanganLembut(gelap:Boolean)=
   if(gelap)BayanganLembutGelap else BayanganLembutTerang
  // Highlight tipis tepi atas kartu/panel: satu garis 1dp
@@ -700,8 +700,8 @@ object SkyGlass{
  // (Gelap) dan putih-lavender (Terang) di perimeter kartu.
  // v0.80: satu rim perimeter. Intensitas dijaga pada satu stroke,
  // bukan tiga lapis alpha.
- val TepiKacaGelapA=Color(0xFF78BDB4).copy(alpha=0.44f)
- val TepiKacaGelapB=Color(0xFF8A9DAB).copy(alpha=0.50f)
+ val TepiKacaGelapA=Color(0xFF465F8C).copy(alpha=0.44f)
+ val TepiKacaGelapB=Color(0xFF9AAFCD).copy(alpha=0.50f)
  val TepiKacaTerangA=Color.White.copy(alpha=0.92f)
  val TepiKacaTerangB=Color(0xFF688C88).copy(alpha=0.36f)
  // Border kolom entry v0.52 dari ukur piksel preview
@@ -729,7 +729,7 @@ object SkyGlass{
   TepiKacaTerangA,TepiKacaTerangB))
  fun brushTepiKaca(gelap:Boolean)=
   if(gelap)TepiKacaGelapBrush else TepiKacaTerangBrush
- val SorotAtasGelap=Color(0xFF526B6B)
+ val SorotAtasGelap=Color(0xFF465F8C)
  val SorotAtasTerang=Color.White
  // Permukaan premium satu arah cahaya dari atas.
  // Brush permukaan dibuat sekali per tema dan dipakai ulang semua
@@ -743,7 +743,7 @@ object SkyGlass{
  // v0.80 material utama: Gelap lebih violet dan sedikit lebih
  // terbaca sebagai kaca; Terang pearl-cool dengan bidang atas
  // lebih bersih dan transisi tengah/bawah yang tetap terlihat.
- val KartuAuroraGelapAtas=Color(0xC4161050)
+ val KartuAuroraGelapAtas=Color(0xC412203C)
  val KartuAuroraGelapTengah=Color(0x8E26363B)
  val KartuAuroraGelapBawah=Color(0xA6334548)
  val KartuAuroraTerangAtas=Color(0xD8FFFFFF)
@@ -759,10 +759,10 @@ object SkyGlass{
  val SelCekungTerangAtas=Color(0xCCE8E7E0)
  val SelCekungTerangBawah=Color(0xC4E9E8E1)
  // Angka entry Preview Entry blend v0.21: Gelap putih
- // lembut EAF2F8 (bukan putih pekat/teks F2F6FA), Terang
+ // lembut F4F8FF (bukan putih pekat/teks F2F6FA), Terang
  // padanannya tinta lembut 1E2E47 (bukan 0F172A) supaya
  // kontras >=4,5:1 di atas sel blend kedua tema.
- val AngkaEntryGelap=Color(0xFFEAF2F8)
+ val AngkaEntryGelap=Color(0xFFF4F8FF)
  val AngkaEntryTerang=Color(0xFF7C3AED)
  fun angkaEntry(gelap:Boolean)=
   if(gelap)AngkaEntryGelap else AngkaEntryTerang
@@ -781,7 +781,7 @@ object SkyGlass{
  // sebelumnya) supaya kontras angka Hasil diuji terhadap
  // kartu Hasil sebenarnya, bukan kartu umum.
  val KartuHasilGelapAtas=Color(0x990C1526)
- val KartuHasilGelapTengah=Color(0xE60C1628)
+ val KartuHasilGelapTengah=Color(0xE60D1830)
  val KartuHasilGelapBawah=Color(0xF0050912)
  private val KartuHasilGelapBrush=Brush.linearGradient(listOf(
   KartuHasilGelapAtas,KartuHasilGelapTengah,
@@ -796,7 +796,7 @@ object SkyGlass{
   KartuHasilTerangAtas,KartuHasilTerangTengah,
   KartuHasilTerangBawah))
  private val PanelGelapBrush=Brush.linearGradient(listOf(
-  Color(0xFF0B1220),Color(0xFF08101F),Color(0xFF050914)))
+  Color(0xFF081022),Color(0xFF08101F),Color(0xFF050914)))
  private val PanelTerangBrush=Brush.linearGradient(listOf(
   Color(0xFFFFFFFF),Color(0xFFF6F6FF),Color(0xFFEAF6FC)))
  private val DockGelapBrush=Brush.linearGradient(listOf(
@@ -804,7 +804,7 @@ object SkyGlass{
  private val DockTerangBrush=Brush.linearGradient(listOf(
   KartuAuroraTerangAtas,DockTerang.copy(alpha=0.50f),KartuAuroraTerangBawah))
  private val LembarGelapBrush=Brush.linearGradient(listOf(
-  Color(0xFF0B1220),Color(0xFF08101F),Color(0xFF050914)))
+  Color(0xFF081022),Color(0xFF08101F),Color(0xFF050914)))
  private val LembarTerangBrush=Brush.linearGradient(listOf(
   Color(0xFFFFFFFF),Color(0xFFF6F6FF),Color(0xFFEAF6FC)))
  // Token pusat satu sumber v0.22 (optimasi disetujui
@@ -812,13 +812,13 @@ object SkyGlass{
  // token SkyGlass ini, tanpa Color(0x...) lokal. Nilai
  // di bawah persis warna pemanggil sebelumnya sehingga
  // pemusatan ini tidak mengubah tampilan selain tema.
- val DiAksenGelap=Color(0xFF06202E)
+ val DiAksenGelap=Color(0xFF061020)
  val ScrimPanel=Color(0xFF030810)
  val BannerWarnBgTerang=Color(0xFFFFF7E6)
  val BannerWarnTepiTerang=Color(0xFFB45309)
  val SplashVioletGelap=Ungu
  val SplashVioletTerang=Color(0xFF527F78)
- val SplashVioletLembutGelap=Color(0xFF8A9DAB)
+ val SplashVioletLembutGelap=Color(0xFF9AAFCD)
  val SplashVioletLembutTerang=Color(0xFF688C88)
  fun splashViolet(gelap:Boolean)=
   if(gelap)SplashVioletGelap else SplashVioletTerang
@@ -829,7 +829,7 @@ object SkyGlass{
   if(gelap)BgDalamGelap else BgGradBTerang,
   if(gelap)LatarGelap else LatarTerang,
   if(gelap)BgGradCGelap else BgGradCTerang)
- val IndikatorGeserGelap=Color(0xFF0E4A5E)
+ val IndikatorGeserGelap=Color(0xFF12203C)
  val IndikatorGeserTerang=Color(0xFFE0F2FE)
  fun indikatorGeser(gelap:Boolean)=
   if(gelap)IndikatorGeserGelap else IndikatorGeserTerang
@@ -847,9 +847,9 @@ object SkyGlass{
   NumpadGelapAtas,NumpadGelapTengah,NumpadGelapBawah)
   else listOf(NumpadTerangAtas,NumpadTerangTengah,
   NumpadTerangBawah)
- val TombolNumpadTekanGelap=Color(0xFF22487A)
+ val TombolNumpadTekanGelap=Color(0xFF101E3A)
  val TombolNumpadGelap=PanelGelap
- val TombolNumpadSorotGelap=Color(0xFF34464C)
+ val TombolNumpadSorotGelap=Color(0xFF12203C)
  val WarnTeksDiWarnGelap=Color(0xFF3A2A00)
  val KartuNettoGelap=KartuAuroraGelapAtas
  val KartuNettoTerang=KartuHasilTerangTengah
@@ -864,16 +864,16 @@ object SkyGlass{
  val GalatTeksTerang=Color(0xFF991B1B)
  fun galatTeks(gelap:Boolean)=
   if(gelap)GalatTeksGelap else GalatTeksTerang
- val PermukaanDalamGelap=Color(0xFF102446)
+ val PermukaanDalamGelap=Color(0xFF081022)
  val PermukaanDalamTerang=Color(0xFFE2EAF6)
  fun permukaanDalam(gelap:Boolean)=
   if(gelap)PermukaanDalamGelap else PermukaanDalamTerang
- val TintaFoto=Color(0xFF0C1628)
+ val TintaFoto=Color(0xFF0D1830)
  // Celah papan Grid Foto tipis gelap netral pilihan Mas:
  // satu warna untuk celah/pad editor dan ekspor, bukan
  // warna latar mencolok yang membingkai tiap sel.
  val PapanGridNetral=Color(0xFF101318)
- val BidangGridGelap=Color(0xC2141048)
+ val BidangGridGelap=Color(0xC20D1830)
  val BidangGridTerang=Color(0x9EF9F7FF)
  fun bidangGrid(gelap:Boolean)=
   if(gelap)BidangGridGelap else BidangGridTerang
@@ -914,9 +914,9 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
   Canvas(Modifier.fillMaxSize()){
    val w=size.width;val h=size.height
    drawRect(Brush.verticalGradient(
-    0f to if(gelap)Color(0xFF151B22) else Color(0xFFF6F5F1),
+    0f to if(gelap)Color(0xFF050A18) else Color(0xFFF6F5F1),
     0.45f to if(gelap)SkyGlass.LatarGelap else SkyGlass.LatarTerang,
-    1f to if(gelap)Color(0xFF344047) else Color(0xFFE2F2F0)))
+    1f to if(gelap)Color(0xFF081226) else Color(0xFFE2F2F0)))
    // Vignette bawah sangat samar untuk kedalaman tanpa ramai.
    drawRect(Brush.verticalGradient(
     0.62f to Color.Transparent,
@@ -942,7 +942,7 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
    // violet preview, bukan teal dominan.
    cahaya(Offset(if(gelap)w*-0.08f else w*1.04f,if(gelap)h*0.42f else h*0.50f),w*0.78f,
     if(gelap)SkyGlass.Cyan.copy(alpha=0.39f)
-    else Color(0xFF67B8B0).copy(alpha=0.44f))
+    else Color(0xFF38BDF8).copy(alpha=0.44f))
    // Cyan kanan atas Gelap preview dan violet kiri
    // tengah Terang preview dari sampel piksel v0.37.
    cahaya(Offset(if(gelap)w*1.02f else w*-0.06f,if(gelap)h*0.06f else h*0.48f),w*0.62f,
@@ -975,13 +975,13 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
    // menjaga kontras angka di atasnya.
    cahaya(Offset(w*0.18f,h*0.74f),w*0.72f,
     if(gelap)SkyGlass.Ungu.copy(alpha=0.32f)
-    else Color(0xFF8A9DAB).copy(alpha=0.42f))
+    else Color(0xFF9AAFCD).copy(alpha=0.42f))
    // v0.40: tepi kanan tengah Gelap sisa terbesar
    // tabel v0.38 terlalu terang teal melawan preview
    // gelap, cyan lokal kanan diturunkan saja.
    cahaya(Offset(w*0.88f,h*0.66f),w*0.66f,
-    if(gelap)Color(0xFF67B8B0).copy(alpha=0.20f)
-    else Color(0xFF78BDB4).copy(alpha=0.42f))
+    if(gelap)Color(0xFF38BDF8).copy(alpha=0.20f)
+    else Color(0xFF2DD4BF).copy(alpha=0.42f))
   }})
   isi()
  }
@@ -1340,7 +1340,7 @@ fun Modifier.permukaanRata(radius:Dp,isi:Color,
      close()}
     drawPath(jalur,Brush.linearGradient(listOf(
      Color.White.copy(alpha=if(gelap)0.04f else 0.08f),
-     Color(0xFF78BDB4).copy(alpha=if(gelap)0.05f else 0.08f),
+     Color(0xFF2DD4BF).copy(alpha=if(gelap)0.05f else 0.08f),
      Color.Transparent)))}
    else Modifier)
   .then(if(aktif)Modifier.sorotTepiAtasSkyGlass(gelap)
