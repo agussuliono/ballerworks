@@ -220,8 +220,8 @@ val LocalFaktorBayangan=compositionLocalOf<State<Float>>{
   surfaceVariant=SkyGlass.GelapSurface2,onSurfaceVariant=SkyGlass.RedupGelap,
   error=SkyGlass.WarnGelap)
  else lightColorScheme(
-  primary=SkyGlass.TerangPrimary,primaryContainer=SkyGlass.TerangSecondary,onPrimaryContainer=SkyGlass.Color(0xFF0F1E34),tertiary=Color(0xFF0D9488),onTertiary=Color.White,onPrimary=Color.White,
-  secondary=SkyGlass.TerangSecondary,onSecondary=SkyGlass.Color(0xFF0F1E34),secondaryContainer=SkyGlass.TerangSurface2,onSecondaryContainer=SkyGlass.Color(0xFF0F1E34),background=SkyGlass.LatarTerang,
+  primary=SkyGlass.TerangPrimary,primaryContainer=SkyGlass.TerangSecondary,onPrimaryContainer=Color(0xFF0F1E34),tertiary=Color(0xFF0D9488),onTertiary=Color.White,onPrimary=Color.White,
+  secondary=SkyGlass.TerangSecondary,onSecondary=Color(0xFF0F1E34),secondaryContainer=SkyGlass.TerangSurface2,onSecondaryContainer=Color(0xFF0F1E34),background=SkyGlass.LatarTerang,
   surface=Color.White,onSurface=SkyGlass.TeksTerang,
   onBackground=SkyGlass.TeksTerang,outline=SkyGlass.TepiTerang,
   surfaceVariant=SkyGlass.TerangSurface2,surfaceContainer=SkyGlass.TerangSurface,surfaceContainerHigh=SkyGlass.TerangSurface2,surfaceContainerHighest=SkyGlass.TerangSecondary,scrim=SkyGlass.TerangKanvas,onSurfaceVariant=SkyGlass.RedupTerang,
@@ -278,12 +278,12 @@ Color(0xFFF4F8FC)
 val TerangKanvas=
 Color(0xFF181C22)
 
- val NavyGridFoto=Color(0xFFFFFFFF);val NavyGridFotoBrush=SolidColor(Color(0xFF12203C));val MintGridFoto=Color(0xFFFFFFFF);val CyanGridFoto=Color(0xFFFFFFFF)
+ val NavyGridFoto=Color(0xFF101E3A);val NavyGridFotoBrush=SolidColor(Color(0xFF12203C));val MintGridFoto=Color(0xFF5EEAD4);val CyanGridFoto=Color(0xFF38BDF8)
  val LatarNavyGridFotoBrush=SolidColor(Color(0xFF080A0E));val LatarTerangGridFotoBrush=SolidColor(Color(0xFF181C22))
- val OrbNavyGridFoto=Color(0xFFFFFFFF);val OrbKacaGridFotoBrush=SolidColor(Color(0xFF101E3A));val OrbAktifGridFotoBrush=SolidColor(Color(0xFF0F766E))
+ val OrbNavyGridFoto=Color(0xFF101E3A);val OrbKacaGridFotoBrush=SolidColor(Color(0xFF101E3A));val OrbAktifGridFotoBrush=SolidColor(Color(0xFF0F766E))
  val SpektrumGridFoto=listOf(Color(0xFFC56F62),Color(0xFFD09A67),Color(0xFFD7C17B),Color(0xFF82AA83),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF668EAA),Color(0xFF647F91),Color(0xFF94AACD),Color(0xFFC56F62))
  // Gelap G7
- val SkyGlass.LatarGelap=Color(0xFF040914);val BgDalamGelap=Color(0xFF040914)
+ val LatarGelap=Color(0xFF040914);val BgDalamGelap=Color(0xFF040914)
  val BgGradCGelap=Color(0xFF040914)
  // v0.18: semua permukaan rounded OPAK. Fill tembus cahaya
  // ter-blend ganda pada persegi dalam hasil dekomposisi
@@ -310,9 +310,9 @@ Color(0xFF181C22)
  val TepiKuatGelap=Color(0xFF263A60)
  val SorotGelap=Color(0xFF0E1A32)
  val TeksGelapTema=Color(0xFFF2F7FF);val RedupGelap=Color(0xFF94AACD)
- val Cyan=Color(0xFFFFFFFF);val Teal=Color(0xFFFFFFFF)
- val Lime=Color(0xFFFFFFFF);val LimeMuda=Color(0xFFFFFFFF)
- val OkGelap=Color(0xFF0A1326);val PeriksaGelap=Color(0xFF0A1326)
+ val Cyan=Color(0xFF38BDF8);val Teal=Color(0xFF2DD4BF)
+ val Lime=Color(0xFF5EEAD4);val LimeMuda=Color(0xFF5EEAD4)
+ val OkGelap=Color(0xFF5EEAD4);val PeriksaGelap=Color(0xFFF59E0B)
  val DockGelap=Color(0xFF0A1326);val PadGelap=Color(0xFF0A1326)
  val RincianBgGelap=Color(0xFF040914)
  val WarnGelap=Color(0xFFF5B942);val WarnSoftGelap=Color(0xFF2E2410)
@@ -448,8 +448,8 @@ Color(0xFF181C22)
   val inti=if(gelap)SekatKilatGelap.copy(alpha=0.55f)
    else SekatKilatTerang.copy(alpha=0.38f)
   val warna=listOf(Color.Transparent,inti,Color.Transparent)
-  return if(vertikal)SolidColor(warna)
-   else SolidColor(warna)}
+  return if(vertikal)SolidColor(inti)
+   else SolidColor(inti)}
  // Tepi sel entry cekung Preview 1 v0.21: menyatu di antara
  // warna sel cekung dan kartu sehingga sel tidak aktif tanpa
  // garis terang; aktif memakai aksen Aurora soft setipis
@@ -812,7 +812,7 @@ Color(0xFF181C22)
   else SplashVioletLembutTerang
  fun splashLatar(gelap:Boolean)=listOf(
   if(gelap)BgDalamGelap else BgGradBTerang,
-  if(gelap)LatarGelap else LatarTerang,
+  if(gelap)SkyGlass.LatarGelap else SkyGlass.LatarTerang,
   if(gelap)BgGradCGelap else BgGradCTerang)
  val IndikatorGeserGelap=Color(0xFF2DD4BF)
  val IndikatorGeserTerang=Color(0xFF0D9488)
@@ -898,7 +898,7 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
  Box(modifier){
   Canvas(Modifier.fillMaxSize()){
    val w=size.width;val h=size.height
-   drawRect(SolidColor(if(gelap)LatarGelap else LatarTerang))
+   drawRect(SolidColor(if(gelap)SkyGlass.LatarGelap else SkyGlass.LatarTerang))
    // Vignette bawah sangat samar untuk kedalaman tanpa ramai.
    drawRect(SolidColor(Color.Transparent))
   }
