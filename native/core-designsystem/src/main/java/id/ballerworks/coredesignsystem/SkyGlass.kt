@@ -382,10 +382,10 @@ Color(0xFF181C22)
  // Trek kontrol geser tema cekung menyatu kartu, kenop
  // geser terangkat tanpa garis: Gelap biru kaca lebih
  // terang dari trek, Terang putih di atas trek biru muda.
- val TemaTrekGelap=Color(0xFF101E3A)
+ val TemaTrekGelap=Color(0xFF070E1E)
  val TemaTrekTerang=Color(0xFFE8EFF8)
- val TemaKenopGelap=Color(0xFFE2EEFF)
- val TemaKenopTerang=Color(0xFF0A2348)
+ val TemaKenopGelap=Color(0xFF101E3A)
+ val TemaKenopTerang=Color(0xFFFFFFFF)
  fun temaTrek(gelap:Boolean)=
   if(gelap)TemaTrekGelap else TemaTrekTerang
  fun temaKenop(gelap:Boolean)=
@@ -718,10 +718,10 @@ Color(0xFF181C22)
  // membentuk bingkai dalam sehingga rim tidak
  // terlihat. Gradasi horizontal violet ke cyan
  // diperkuat sampai komposit dekat puncak preview.
- val TepiInputGelapA=Color(0xFF070E1E).copy(alpha=0.72f)
- val TepiInputGelapB=Color(0xFF070E1E).copy(alpha=0.48f)
- val TepiInputTerangA=Color(0xFFE8EFF8).copy(alpha=0.62f)
- val TepiInputTerangB=Color(0xFFE8EFF8).copy(alpha=0.44f)
+ val TepiInputGelapA=Color(0xFF263A60)
+ val TepiInputGelapB=Color(0xFF263A60)
+ val TepiInputTerangA=Color(0xFFBECDE2)
+ val TepiInputTerangB=Color(0xFFBECDE2)
  private val TepiInputGelapBrush=SolidColor(TepiInputGelapA)
  private val TepiInputTerangBrush=SolidColor(TepiInputTerangA)
  fun brushTepiInput(gelap:Boolean)=
@@ -746,10 +746,10 @@ Color(0xFF181C22)
  // lebih bersih dan transisi tengah/bawah yang tetap terlihat.
  val KartuAuroraGelapAtas=Color(0xFF0A1326)
  val KartuAuroraGelapTengah=Color(0xFF0A1326)
- val KartuAuroraGelapBawah=Color(0xFF0A1326)
+ val KartuAuroraGelapBawah=Color(0xFF0E1A32)
  val KartuAuroraTerangAtas=Color(0xFFFFFFFF)
  val KartuAuroraTerangTengah=Color(0xFFFFFFFF)
- val KartuAuroraTerangBawah=Color(0xFFFFFFFF)
+ val KartuAuroraTerangBawah=Color(0xFFF4F8FC)
  // Sel entry v0.22: Gelap cekung menyatu kartu ramping
  // (sedikit lebih gelap dari semua stop kartu midnight);
  // Terang Putih Bersih FFFFFF/F8FAFD sedikit timbul

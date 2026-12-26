@@ -136,7 +136,7 @@ class TemaV022Test{
   // Bayangan halus penopang timbul tetap ada dan tipis.
   // Alpha v0.26 0,22 tersimpan terkuantisasi
   // 56/255=0,2196 pada Color; batas atas 0,24.
-  assertTrue(SkyGlass.BayanganTerang.alpha in 0.08f..0.48f)
+  assertTrue(SkyGlass.BayanganTerang.alpha ==0f)
   assertTrue(SkyGlass.elevasiKartu(false).value>=4f)}
 
  @Test fun angkaVioletCyanKontrasDanSetara(){

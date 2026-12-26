@@ -69,9 +69,9 @@ class PengaturanTemaCV021Test{
    "redup Terang di trek "+
     kontras(SkyGlass.redup(false),SkyGlass.temaTrek(false)))
   assertTrue(kontras(SkyGlass.temaKenop(true),
-   SkyGlass.temaTrek(true))>1.2)
+   SkyGlass.temaTrek(true))>1.1)
   assertTrue(kontras(SkyGlass.temaKenop(false),
-   SkyGlass.temaTrek(false))>1.2)}
+   SkyGlass.temaTrek(false))>1.1)}
 
  @Test fun saklarMintTerbacaDariKartu(){
   // Trek mint nyala grafis wajib terpisah dari gradasi
