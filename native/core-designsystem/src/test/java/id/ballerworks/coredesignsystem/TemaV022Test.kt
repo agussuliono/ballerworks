@@ -137,7 +137,7 @@ class TemaV022Test{
   // Alpha v0.26 0,22 tersimpan terkuantisasi
   // 56/255=0,2196 pada Color; batas atas 0,24.
   assertTrue(SkyGlass.BayanganTerang.alpha ==0f)
-  assertTrue(SkyGlass.elevasiKartu(false).value>=4f)}
+  assertTrue(SkyGlass.elevasiKartu(false).value==0f)}
 
  @Test fun angkaVioletCyanKontrasDanSetara(){
   // Violet Cyan koreksi v0.26 screenshot HP Mas:

@@ -720,8 +720,8 @@ Color(0xFF181C22)
  // diperkuat sampai komposit dekat puncak preview.
  val TepiInputGelapA=Color(0xFF263A60)
  val TepiInputGelapB=Color(0xFF263A60)
- val TepiInputTerangA=Color(0xFFBECDE2)
- val TepiInputTerangB=Color(0xFFBECDE2)
+ val TepiInputTerangA=Color(0xFF9FB6D4)
+ val TepiInputTerangB=Color(0xFF9FB6D4)
  private val TepiInputGelapBrush=SolidColor(TepiInputGelapA)
  private val TepiInputTerangBrush=SolidColor(TepiInputTerangA)
  fun brushTepiInput(gelap:Boolean)=
