@@ -75,7 +75,7 @@ class RincianV021Test{
  @Test fun tokenRincianPersisPilihan(){
   // Putih Gelap persis putih; Terang padanan tinta pekat
   // karena putih di lembar terang gagal 4,5:1.
-  assertEquals(Color.White,SkyGlass.rincianPutih(true))
+  assertEquals(Color(0xFFF2F7FF),SkyGlass.rincianPutih(true))
   assertEquals(Color(0xFFF0F1E34),SkyGlass.rincianPutih(false))
   // v0.24 Counter Case sama Netto Pres dan Output
   // Palet dan Konversi ke Pack sama Counter Case:

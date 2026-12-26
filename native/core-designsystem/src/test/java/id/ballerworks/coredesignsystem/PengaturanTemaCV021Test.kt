@@ -87,7 +87,7 @@ class PengaturanTemaCV021Test{
   // Gelap putih pekat persis; Terang padanan tinta pekat
   // karena putih di alas terang gagal kontras. Keduanya
   // jauh di atas syarat teks besar di alas cekungnya.
-  assertEquals(Color.White,SkyGlass.toleransiAngka(true))
+  assertEquals(Color(0xFFF2F7FF),SkyGlass.toleransiAngka(true))
   assertTrue(kontras(SkyGlass.toleransiAngka(true),
    SkyGlass.toleransiAlas(true))>=10.0)
   assertTrue(kontras(SkyGlass.toleransiAngka(false),

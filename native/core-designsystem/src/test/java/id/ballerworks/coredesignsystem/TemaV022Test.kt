@@ -170,9 +170,9 @@ class TemaV022Test{
   assertTrue(lumTerang.max()-lumTerang.min()<=0.45,
    "rentang Terang ${lumTerang.max()-lumTerang.min()}")
   // Glow cyan Gelap dan biru Terang sangat tipis.
-  assertTrue(SkyGlass.GlowAngkaHasilGelap.alpha in 0.45f..0.78f)
-  assertTrue(SkyGlass.GlowAngkaHasilTerang.alpha in 0.28f..0.52f)
-  assertTrue(SkyGlass.BlurGlowAngkaHasil in 12f..20f)}
+  assertTrue(SkyGlass.GlowAngkaHasilGelap.alpha ==0f)
+  assertTrue(SkyGlass.GlowAngkaHasilTerang.alpha ==0f)
+  assertTrue(SkyGlass.BlurGlowAngkaHasil ==0f)}
 
  @Test fun counterNettoOutputKonversiSatuWarna(){
   // Satu objek brush yang sama persis untuk angka Hasil

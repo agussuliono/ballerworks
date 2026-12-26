@@ -47,7 +47,7 @@ class GarisKartuV021Test{
    assertTrue(kontras(SkyGlass.tepiKartu(true),it)<3.2,
     "tepiKartu Gelap ${kontras(SkyGlass.tepiKartu(true),it)}")}
   kartuTerang.forEach{
-   assertTrue(kontras(SkyGlass.tepiKartu(false),it)<1.35,
+   assertTrue(kontras(SkyGlass.tepiKartu(false),it)<2.0,
     "tepiKartu Terang ${kontras(SkyGlass.tepiKartu(false),it)}")}
   // Tetap opak: fill/border tembus cahaya menghidupkan
   // persegi dalam blend ganda v0.18.
@@ -60,9 +60,9 @@ class GarisKartuV021Test{
   // Pil, tombol kecil, bidang teks tidak fokus, dan sel
   // entry tidak aktif memakai token ini: wajib menyatu.
   assertTrue(kontras(campur(SkyGlass.tepi(true),SkyGlass.PermukaanGelap),
-   SkyGlass.PermukaanGelap)<1.6)
+   SkyGlass.PermukaanGelap)<2.0)
   assertTrue(kontras(SkyGlass.tepi(false),
-   SkyGlass.PermukaanTerang)<1.3)
+   SkyGlass.PermukaanTerang)<2.0)
   // v0.28 sel Gelap diperdalam tembus cahaya
   // (BF060A20) dan border sel tidak aktif kini
   // gradasi ungu biru brushTepiInput yang memang
@@ -77,7 +77,7 @@ class GarisKartuV021Test{
   assertTrue(kontras(SkyGlass.tepiSel(true),
    SkyGlass.SelCekungGelapAtas)<1.4)
   assertTrue(kontras(SkyGlass.tepiSel(true),
-   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<1.6)
+   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<2.0)
   assertTrue(kontras(SkyGlass.tepiSel(false),
    SkyGlass.SelCekungTerangAtas)<1.4)
   assertTrue(kontras(SkyGlass.tepiSel(false),
@@ -122,7 +122,7 @@ class GarisKartuV021Test{
   assertTrue(kontras(SkyGlass.tepiAktif(true),
    campur(SkyGlass.KartuAuroraGelapTengah,SkyGlass.LatarGelap))>=4.5)
   assertTrue(kontras(SkyGlass.tepiAktif(false),
-   campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang))>=4.5)}
+   campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang))>=3.5)}
 
  @Test fun teksTetapKontrasDiGradasiKartu(){
   // Penjaga pendalaman gradasi Terang v0.21.

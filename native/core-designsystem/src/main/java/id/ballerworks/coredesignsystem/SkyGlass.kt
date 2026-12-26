@@ -382,10 +382,10 @@ Color(0xFF181C22)
  // Trek kontrol geser tema cekung menyatu kartu, kenop
  // geser terangkat tanpa garis: Gelap biru kaca lebih
  // terang dari trek, Terang putih di atas trek biru muda.
- val TemaTrekGelap=Color(0xFF0A1326)
+ val TemaTrekGelap=Color(0xFF101E3A)
  val TemaTrekTerang=Color(0xFFE8EFF8)
- val TemaKenopGelap=Color(0xFF0A1326)
- val TemaKenopTerang=Color.White
+ val TemaKenopGelap=Color(0xFFE2EEFF)
+ val TemaKenopTerang=Color(0xFF0A2348)
  fun temaTrek(gelap:Boolean)=
   if(gelap)TemaTrekGelap else TemaTrekTerang
  fun temaKenop(gelap:Boolean)=
@@ -744,27 +744,27 @@ Color(0xFF181C22)
  // v0.80 material utama: Gelap lebih violet dan sedikit lebih
  // terbaca sebagai kaca; Terang pearl-cool dengan bidang atas
  // lebih bersih dan transisi tengah/bawah yang tetap terlihat.
- val KartuAuroraGelapAtas=Color(0xC40A1326)
- val KartuAuroraGelapTengah=Color(0x8E0A1326)
- val KartuAuroraGelapBawah=Color(0xA60A1326)
- val KartuAuroraTerangAtas=Color(0xD8FFFFFF)
- val KartuAuroraTerangTengah=Color(0x8EFFFFFF)
- val KartuAuroraTerangBawah=Color(0xB4FFFFFF)
+ val KartuAuroraGelapAtas=Color(0xFF0A1326)
+ val KartuAuroraGelapTengah=Color(0xFF0A1326)
+ val KartuAuroraGelapBawah=Color(0xFF0A1326)
+ val KartuAuroraTerangAtas=Color(0xFFFFFFFF)
+ val KartuAuroraTerangTengah=Color(0xFFFFFFFF)
+ val KartuAuroraTerangBawah=Color(0xFFFFFFFF)
  // Sel entry v0.22: Gelap cekung menyatu kartu ramping
  // (sedikit lebih gelap dari semua stop kartu midnight);
  // Terang Putih Bersih FFFFFF/F8FAFD sedikit timbul
  // bayangan halus di permukaanSelCekung. Kontras teks
  // dan redup placeholder tetap >=4,5:1 (TemaV022Test).
- val SelCekungGelapAtas=Color(0xC0070E1E)
- val SelCekungGelapBawah=Color(0xBF070E1E)
- val SelCekungTerangAtas=Color(0xCCE8EFF8)
- val SelCekungTerangBawah=Color(0xC4E8EFF8)
+ val SelCekungGelapAtas=Color(0xFF070E1E)
+ val SelCekungGelapBawah=Color(0xFF070E1E)
+ val SelCekungTerangAtas=Color(0xFFE8EFF8)
+ val SelCekungTerangBawah=Color(0xFFE8EFF8)
  // Angka entry Preview Entry blend v0.21: Gelap putih
  // lembut F4F8FF (bukan putih pekat/teks F2F6FA), Terang
  // padanannya tinta lembut 1E2E47 (bukan 0F172A) supaya
  // kontras >=4,5:1 di atas sel blend kedua tema.
- val AngkaEntryGelap=Color(0xFF38BDF8)
- val AngkaEntryTerang=Color(0xFF0284C7)
+ val AngkaEntryGelap=Color(0xFFF2F7FF)
+ val AngkaEntryTerang=Color(0xFF7C3AED)
  fun angkaEntry(gelap:Boolean)=
   if(gelap)AngkaEntryGelap else AngkaEntryTerang
  private val SelGelap=SolidColor(SelCekungGelapAtas)
@@ -777,14 +777,14 @@ Color(0xFF181C22)
  // Stop kartu Hasil diberi nama (nilai sama persis seperti
  // sebelumnya) supaya kontras angka Hasil diuji terhadap
  // kartu Hasil sebenarnya, bukan kartu umum.
- val KartuHasilGelapAtas=Color(0x990A1326)
- val KartuHasilGelapTengah=Color(0xE60A1326)
- val KartuHasilGelapBawah=Color(0xF00A1326)
+ val KartuHasilGelapAtas=Color(0xFF0A1326)
+ val KartuHasilGelapTengah=Color(0xFF0A1326)
+ val KartuHasilGelapBawah=Color(0xFF0A1326)
  private val KartuHasilGelapBrush=SolidColor(KartuHasilGelapAtas)
  private val KartuTerangBrush=SolidColor(KartuAuroraTerangAtas)
- val KartuHasilTerangAtas=Color(0xE6FFFFFF)
- val KartuHasilTerangTengah=Color(0xE0FFFFFF)
- val KartuHasilTerangBawah=Color(0xE2FFFFFF)
+ val KartuHasilTerangAtas=Color(0xFFFFFFFF)
+ val KartuHasilTerangTengah=Color(0xFFFFFFFF)
+ val KartuHasilTerangBawah=Color(0xFFFFFFFF)
  private val KartuHasilTerangBrush=SolidColor(KartuHasilTerangAtas)
  private val PanelGelapBrush=SolidColor(PanelGelap)
  private val PanelTerangBrush=SolidColor(Color(0xFFFFFFFF))
@@ -822,11 +822,11 @@ Color(0xFF181C22)
  val GeserNonaktifTerang=Color(0xFFBECDE2)
  fun geserNonaktif(gelap:Boolean)=
   if(gelap)GeserNonaktifGelap else GeserNonaktifTerang
- val NumpadGelapAtas=Color(0xD90E1A32)
- val NumpadGelapTengah=Color(0xD90E1A32)
- val NumpadGelapBawah=Color(0xD90E1A32)
- val NumpadTerangAtas=BgGradBTerang
- val NumpadTerangTengah=KacaTerang
+ val NumpadGelapAtas=Color(0xFF0E1A32)
+ val NumpadGelapTengah=Color(0xFF0E1A32)
+ val NumpadGelapBawah=Color(0xFF0E1A32)
+ val NumpadTerangAtas=Color(0xFFF4F8FC)
+ val NumpadTerangTengah=Color(0xFFF4F8FC)
  val NumpadTerangBawah=Color(0xFFF4F8FC)
  fun numpadLatar(gelap:Boolean)=if(gelap)listOf(
   NumpadGelapAtas,NumpadGelapTengah,NumpadGelapBawah)
@@ -853,7 +853,7 @@ Color(0xFF181C22)
  val PermukaanDalamTerang=Color(0xFFE8EFF8)
  fun permukaanDalam(gelap:Boolean)=
   if(gelap)PermukaanDalamGelap else PermukaanDalamTerang
- val TintaFoto=Color(0xFF181C22)
+ val TintaFoto=Color(0xFF080A0E)
  // Celah papan Grid Foto tipis gelap netral pilihan Mas:
  // satu warna untuk celah/pad editor dan ekspor, bukan
  // warna latar mencolok yang membingkai tiap sel.
