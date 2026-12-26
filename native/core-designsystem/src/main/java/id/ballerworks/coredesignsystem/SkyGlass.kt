@@ -348,7 +348,7 @@ object SkyGlass{
  // terhadap alasnya di atas 3:1, PengaturanTemaCV021Test).
  val PengaturanIkonBgGelap=Color(0xFF12203C)
  val PengaturanIkonBgTerang=Color(0xFFEDE9FB)
- val PengaturanIkonGelap=Color(0xFFA78BFA)
+ val PengaturanIkonGelap=Color(0xFF5EEAD4)
  val PengaturanIkonTerang=Color(0xFF527F78)
  fun pengaturanIkonBg(gelap:Boolean)=
   if(gelap)PengaturanIkonBgGelap else PengaturanIkonBgTerang
