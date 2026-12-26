@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -1099,7 +1100,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
            translationX=with(densitas){(2.dp+12.dp*f).toPx()}
            translationY=with(densitas){2.dp.toPx()}
            // Bayangan kenop dikurangi di tengah gerak.
-           shadowElevation=with(densitas){2.dp.toPx()}*
+           shadowElevation=with(densitas){0.dp.toPx()}*
             (1f-0.7f*4f*f*(1f-f))
            shape=RoundedCornerShape(999.dp);clip=false}
           .size(11.dp)
@@ -1259,8 +1260,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
                 platformStyle=androidx.compose.ui.text
                  .PlatformTextStyle(includeFontPadding=false)),
                singleLine=true,
-               cursorBrush=Brush.verticalGradient(listOf(
-                SkyGlass.aksen(gelap),SkyGlass.aksen(gelap))),
+               cursorBrush=SolidColor(SkyGlass.aksen(gelap)),
                modifier=Modifier.fillMaxWidth()
                 .focusRequester(fokusMesin)
                 .semantics{contentDescription="Nama mesin"})}}}
@@ -1812,7 +1812,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           if(label=="Kirim ke WA"&&aktifTombol)0.90f else 0.65f,11f)
          .graphicsLayer{
            // Shadow kedalaman v0.51 searah kartu dan sel.
-           shadowElevation=(if(label=="Kirim ke WA"&&aktifTombol)18.dp else 9.dp).toPx()
+           shadowElevation=(if(label=="Kirim ke WA"&&aktifTombol)0.dp else 0.dp).toPx()
            shape=RoundedCornerShape(SkyGlass.RadiusTombol)
            clip=false
            ambientShadowColor=if(label=="Kirim ke WA"&&aktifTombol)
@@ -1836,7 +1836,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           color=when{
            // v0.25 tombol WA Gelap diperhidup; teks putih
            // kedua tema supaya kontras tetap >=4,5:1.
-           label=="Kirim ke WA"->if(aktifTombol)Color(0xFF0B1220) else teks.copy(alpha=1f)
+           label=="Kirim ke WA"->if(aktifTombol)Color(0xFF050E1E) else teks.copy(alpha=1f)
            else->teks})}}}
       TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
        Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
@@ -1851,8 +1851,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // ---- Numpad 267 overlay; isi dibekukan saat exit (+ tidak hilang)
    val lingkupPad=rememberCoroutineScope()
    var hapusDitekan by remember{mutableStateOf(false)}
-   val latarPad=remember(gelap){Brush.linearGradient(
-    SkyGlass.numpadLatar(gelap))}
+   val latarPad=remember(gelap){SolidColor(SkyGlass.numpadLatar(gelap).first())}
    LapisanGeserProgres(aktif!=null,progresPadState,
     modifier=Modifier.align(Alignment.BottomCenter),
     geserY=28.dp){
@@ -1894,9 +1893,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
            pegasKritisSpec(220),label="numpad")
           Box(Modifier.weight(1f).heightIn(min=50.dp)
            .tekanSkala(sumber,0.92f)
-           .permukaanRata(SkyGlass.RadiusKartu,Brush.verticalGradient(listOf(
-            if(gelap)SkyGlass.TombolNumpadSorotGelap else Color.White,
-            latarTombol)),
+           .permukaanRata(SkyGlass.RadiusKartu,SolidColor(latarTombol),
             if(ditekan)SkyGlass.aksen(gelap)
              else SkyGlass.tepiSel(gelap),
             if(ditekan)2.dp else 1.dp)
@@ -1989,7 +1986,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     .graphicsLayer{
      val f=faktorBayangan.value.coerceIn(0f,1f)
      // Bayangan lembar dikurangi selama bergerak.
-     shadowElevation=with(densitasDialog){4.dp.toPx()}*f*f
+     shadowElevation=with(densitasDialog){0.dp.toPx()}*f*f
      shape=RoundedCornerShape(topStart=SkyGlass.RadiusKartu,topEnd=SkyGlass.RadiusKartu)
      clip=false}
     .permukaanRata(
@@ -2713,7 +2710,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    .graphicsLayer{
     val f=faktorBayangan.value.coerceIn(0f,1f)
     // Bayangan kartu tanggal dikurangi selama bergerak.
-    shadowElevation=with(densitasTanggal){4.dp.toPx()}*f*f
+    shadowElevation=with(densitasTanggal){0.dp.toPx()}*f*f
     shape=RoundedCornerShape(SkyGlass.RadiusKartu);clip=false}
    .permukaanRata(SkyGlass.RadiusKartu,SkyGlass.permukaanLembar(gelap),
     SkyGlass.tepiKartu(gelap))

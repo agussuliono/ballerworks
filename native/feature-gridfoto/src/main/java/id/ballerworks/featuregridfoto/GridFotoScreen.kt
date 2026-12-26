@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1167,7 +1168,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
      Text("Selesai",
-      color=Color(0xFF0B1220),
+      color=Color(0xFF050E1E),
       fontSize=14.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
@@ -1208,7 +1209,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      Box(Modifier.heightIn(min=44.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
-      .background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelapPekat,SkyGlass.KacaGelapPekat)) else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
+      .background(if(gelap)SolidColor(SkyGlass.KacaGelapPekat) else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
       .tekanSkala(sumberKeluar)
       .clickable(sumberKeluar,indication=null,
        enabled=!sibuk){keluarKeLaporan(false)}
@@ -1339,7 +1340,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .clickable(sumberWa,indication=null){kirimWa()}
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
-      Text("Kirim WA",color=Color(0xFF0B1220),
+      Text("Kirim WA",color=Color(0xFF050E1E),
        fontSize=15.sp,lineHeight=20.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
@@ -1778,7 +1779,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // bar dock. Ikon aktif navy di atas mint supaya terlihat.
    Column(Modifier.padding(horizontal=22.dp)
     .padding(bottom=navBawahDp+4.dp,top=2.dp)){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelap,SkyGlass.KacaGelap)) else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)SolidColor(SkyGlass.KacaGelap) else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
      .height((tinggiDockDp-navBawahDp-6.dp).coerceAtLeast(54.dp)),
      horizontalArrangement=Arrangement.SpaceEvenly,
      verticalAlignment=Alignment.CenterVertically){
@@ -3277,7 +3278,7 @@ fun warnaTepiOtomatis(hexTeks:String):Color{
 fun namaWarna(hex:String):String=when(hex.lowercase()){
  "#ffffff"->"putih";"#e5e7eb"->"abu terang"
  "#9ca3af"->"abu";"#374151"->"abu gelap"
- "#0b1220"->"biru sangat gelap";"#f472b6"->"pink"
+ "#050E1E"->"biru sangat gelap";"#f472b6"->"pink"
  "#f87171"->"merah muda";"#22d3ee"->"cyan"
  "#111111"->"hitam lembut";"#fecaca"->"pink terang"
  "#a3e635"->"hijau lime";"#facc15"->"kuning"
@@ -3336,7 +3337,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      Box(Modifier.size(16.dp).clip(RoundedCornerShape(999.dp))
       .background(warnaHex(w))
       .border(if(hex.equals(w,true))2.dp else if(w.equals("#ffffff",true))1.5.dp else 1.dp,
-       if(w.equals("#ffffff",true))Color(0xFF64748B) else if(hex.equals(w,true))Color.White
+       if(w.equals("#ffffff",true))Color(0xFF526987) else if(hex.equals(w,true))Color.White
        else SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)))}}}
   Box(Modifier.fillMaxWidth().heightIn(min=32.dp).padding(horizontal=11.dp)
    .onSizeChanged{lebarBar=it.width}
@@ -3361,7 +3362,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     .size(22.dp).shadow(3.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
     .background(warnaHex(hex,Color.White))
-    .border(2.5.dp,if(hex.equals("#ffffff",true))Color(0xFF64748B) else Color.White,RoundedCornerShape(999.dp)))}}
+    .border(2.5.dp,if(hex.equals("#ffffff",true))Color(0xFF526987) else Color.White,RoundedCornerShape(999.dp)))}}
 }
 
 
