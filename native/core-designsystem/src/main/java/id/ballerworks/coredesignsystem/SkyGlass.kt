@@ -278,7 +278,7 @@ Color(0xFFF4F8FC)
 val TerangKanvas=
 Color(0xFF181C22)
 
- val NavyGridFoto=Color(0xFF101E3A);val NavyGridFotoBrush=SolidColor(Color(0xFF12203C));val MintGridFoto=Color(0xFF5EEAD4);val CyanGridFoto=Color(0xFF38BDF8)
+ val NavyGridFoto=Color(0xFF101E3A);val NavyGridFotoBrush=SolidColor(Color(0xFF0A1326));val MintGridFoto=Color(0xFF5EEAD4);val CyanGridFoto=Color(0xFF38BDF8)
  val LatarNavyGridFotoBrush=SolidColor(Color(0xFF080A0E));val LatarTerangGridFotoBrush=SolidColor(Color(0xFFEEF3F9))
  val OrbNavyGridFoto=Color(0xFF101E3A);val OrbKacaGridFotoBrush=SolidColor(Color(0xFF101E3A));val OrbAktifGridFotoBrush=SolidColor(Color(0xFF0F766E))
  val SpektrumGridFoto=listOf(Color(0xFFC56F62),Color(0xFFD09A67),Color(0xFFD7C17B),Color(0xFF82AA83),Color(0xFF2DD4BF),Color(0xFF22C7E8),Color(0xFF668EAA),Color(0xFF647F91),Color(0xFF94AACD),Color(0xFFC56F62))
