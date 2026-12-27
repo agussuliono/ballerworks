@@ -1838,13 +1838,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
            // kedua tema supaya kontras tetap >=4,5:1.
            label=="Kirim ke WA"->if(aktifTombol)Color(0xFF050E1E) else teks.copy(alpha=1f)
            else->teks})}}}
-      TombolDock("Lihat Rincian",40.dp,14.sp,FontWeight.Bold,true,
-       Modifier.fillMaxWidth().padding(horizontal=4.dp)){rincian=true}
+      TombolDock("Kirim ke WA",52.dp,15.sp,FontWeight.Bold,
+       bisaKirim,Modifier.fillMaxWidth().padding(horizontal=4.dp)){
+       mintaKirim()}
       Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
-       TombolDock("Kirim ke WA",36.dp,12.5.sp,FontWeight.SemiBold,
-        bisaKirim,Modifier.weight(1f).padding(horizontal=2.dp)){
-        mintaKirim()}
-       TombolDock("Reset",36.dp,12.5.sp,FontWeight.Bold,
+       TombolDock("Lihat Rincian",40.dp,13.sp,FontWeight.Bold,true,
+        Modifier.weight(1f).padding(horizontal=2.dp)){rincian=true}
+       TombolDock("Reset",40.dp,13.sp,FontWeight.Bold,
         adaIsi||akhirPekan||tanggalManual,
         Modifier.weight(1f).padding(horizontal=2.dp)){
         sesiDialog++;konfirmasiReset=true}}}}}
