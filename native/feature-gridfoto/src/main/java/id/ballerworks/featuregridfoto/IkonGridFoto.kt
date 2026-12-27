@@ -36,8 +36,8 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
  val pathCache=remember{Path()}
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f
-  val garis=Stroke(1.6f*s,cap=StrokeCap.Round,
-   join=StrokeJoin.Round)
+  val garis=Stroke(1.9f*s,cap=StrokeCap.Square,
+   join=StrokeJoin.Miter)
   fun titik(x:Float,y:Float)=Offset(x*s,y*s)
   fun jalur(vararg xy:Float):Path{
    val p=pathCache;p.reset()
