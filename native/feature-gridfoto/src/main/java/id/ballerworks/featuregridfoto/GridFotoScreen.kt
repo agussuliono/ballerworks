@@ -705,7 +705,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // setinggi 47 persen layar supaya papan tidak makin tertutup.
  val navBawahDp=WindowInsets.navigationBars.asPaddingValues()
   .calculateBottomPadding()
- val tinggiDockDp=maxOf(68.dp,
+ val tinggiDockDp=maxOf(76.dp,
   (38f+16f*densitasAwal.fontScale).dp)+navBawahDp
  val dockPx=with(densitasAwal){tinggiDockDp.toPx()}
  // Pecahan sheet tetap 0.45 untuk Tata dan Teks. Pecahan
@@ -1816,7 +1816,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          if(sibuk)disabled()},
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.Center){
-        Box(Modifier.size(42.dp)
+        Box(Modifier.size(48.dp)
          .shadow(8.dp,RoundedCornerShape(999.dp))
          .clip(RoundedCornerShape(999.dp))
          .background(if(aktifTab)SkyGlass.OrbAktifGridFotoBrush
@@ -1825,11 +1825,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           RoundedCornerShape(999.dp)),
          contentAlignment=Alignment.Center){
          when(k){
-          "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,21.dp)
-          "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
-          "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
-          else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,21.dp)}}
-        Text(l,color=warnaLabel,fontSize=10.5.sp,lineHeight=13.sp,
+          "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,24.dp)
+          "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,24.dp)
+          "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,24.dp)
+          else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,24.dp)}}
+        Text(l,color=warnaLabel,fontSize=11.5.sp,lineHeight=14.sp,
          maxLines=1,overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.ExtraBold
           else FontWeight.Medium)}}}}
