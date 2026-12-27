@@ -1159,7 +1159,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .clip(RoundedCornerShape(999.dp))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
      .background(SkyGlass.brushTombolUtama(gelap))
-     .border(1.dp,SkyGlass.MintGridFoto,RoundedCornerShape(999.dp))
+     .border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
@@ -1168,7 +1168,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
      Text("Selesai",
-      color=Color(0xFF050E1E),
+      color=if(gelap)Color(0xFF050E1E) else Color.White,
       fontSize=14.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
