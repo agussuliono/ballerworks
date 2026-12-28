@@ -526,7 +526,7 @@ internal fun pecahanTransisiSplash(progres:Float,
    latarHematGerak.value
   else pecahanTransisiSplash(p,gelap==gelapSistem)
   drawRect(SolidColor(gradasiLatar(gelap).first()))
-  val f=if(gelap)Color(0xFF38BDF8) else Color(0xFF0369A1)
+  val f=if(gelap)Color(0xFF22D3EE) else Color(0xFF0369A1)
   val reveal=easeOut(p/0.45f)
   val radius=unit*(0.42f+0.05f*reveal)
   drawCircle(SolidColor(Color.Transparent),

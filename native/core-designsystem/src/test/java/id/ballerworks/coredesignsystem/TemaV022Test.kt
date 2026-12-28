@@ -54,15 +54,15 @@ class TemaV022Test{
  @Test fun sapphireGelapDanPearlTerangPersis(){
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
-  assertEquals(Color(0xFF040914),SkyGlass.LatarGelap)
-  assertEquals(Color(0xFF0A1326),SkyGlass.KartuAuroraGelapAtas)
+  assertEquals(Color(0xFF04121F),SkyGlass.LatarGelap)
+  assertEquals(Color(0xFF0B1220),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    // Kontrak material baru: permukaan kartu terpisah lembut
    // dari latar charcoal, tanpa mengunci hue ke Sapphire lama.
    assertTrue(kontras(it,SkyGlass.LatarGelap)>1.0,
     "kartu Gelap vs latar ${kontras(it,SkyGlass.LatarGelap)}")}
   // Tema terang: latar ivory, kartu off-white dengan pemisahan halus.
-  assertEquals(Color(0xFFEEF3F9),SkyGlass.LatarTerang)
+  assertEquals(Color(0xFFEAF2FE),SkyGlass.LatarTerang)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.KartuAuroraTerangAtas)
   kartuTerang.forEach{
    // Stop bawah E4EFF5 sengaja sedikit lebih gelap dari
@@ -208,7 +208,7 @@ class TemaV022Test{
   assertEquals(SkyGlass.PanelGelap,SkyGlass.PilDialogGelap)
   assertEquals(SkyGlass.bahaya(true),Color(0xFFF87171))
   assertEquals(SkyGlass.bahaya(false),Color(0xFFB91C1C))
-  assertEquals(Color(0xFF080A0E),SkyGlass.TintaFoto)
+  assertEquals(Color(0xFF0B1220),SkyGlass.TintaFoto)
   listOf(SkyGlass.ScrimPanel,SkyGlass.DiAksenGelap,
    SkyGlass.galatBg(true),SkyGlass.galatBg(false),
    SkyGlass.galatTeks(true),SkyGlass.galatTeks(false),
