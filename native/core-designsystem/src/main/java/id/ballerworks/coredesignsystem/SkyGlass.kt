@@ -487,7 +487,7 @@ Color(0xFF181C22)
  // minimal 4,5:1 kedua tema (TemaV022Test).
  val AngkaHasilVioletGelap=Color(0xFFA78BFA)
  val AngkaHasilCyanGelap=Color(0xFF22D3EE)
- val AngkaHasilMintGelap=Color(0xFF22D3EE)
+ val AngkaHasilMintGelap=Color(0xFFA3E635)
  val AngkaHasilVioletTerang=Color(0xFF7C3AED)
  val AngkaHasilCyanTerang=Color(0xFF0284C7)
  val AngkaHasilMintTerang=Color(0xFF0D9488)
