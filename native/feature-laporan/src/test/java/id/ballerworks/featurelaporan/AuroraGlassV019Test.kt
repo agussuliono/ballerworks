@@ -41,8 +41,8 @@ class AuroraGlassV019Test{
   token.forEach{assertTrue(it.alpha in 0.20f..1f)}}
 
  @Test fun radiusAuroraLebihBulat(){
-  assertEquals(18f,SkyGlass.RadiusKartu.value)
-  assertEquals(13f,SkyGlass.RadiusSel.value)
+  assertEquals(14f,SkyGlass.RadiusKartu.value)
+  assertEquals(8f,SkyGlass.RadiusSel.value)
   assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))}
 
  @Test fun kontrasTeksDiAtasKartuAurora(){

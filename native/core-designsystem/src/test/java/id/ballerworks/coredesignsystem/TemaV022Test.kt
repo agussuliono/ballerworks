@@ -55,7 +55,7 @@ class TemaV022Test{
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
   assertEquals(Color(0xFF04121F),SkyGlass.LatarGelap)
-  assertEquals(Color(0xFF0B1220),SkyGlass.KartuAuroraGelapAtas)
+  assertEquals(Color(0xFF0B2A3D),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    // Kontrak material baru: permukaan kartu terpisah lembut
    // dari latar charcoal, tanpa mengunci hue ke Sapphire lama.
@@ -94,18 +94,19 @@ class TemaV022Test{
    SkyGlass.KartuHasilTerangBawah).forEach{
    assertTrue(it.alpha ==1f,
     "alpha kaca halus ${it.alpha}")}
-  assertEquals(Color(0xFF263A60),SkyGlass.SekatKilatGelap)
+  assertEquals(Color(0xFF164E63),SkyGlass.SekatKilatGelap)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.SekatKilatTerang)
   (angkaGelap+angkaTerang).forEach{
    assertEquals(1f,it.alpha)}}
 
  @Test fun sudutLengkungKecilSeragam(){
-  assertEquals(18f,SkyGlass.RadiusKartu.value)
-  assertEquals(13f,SkyGlass.RadiusSel.value)
-  assertEquals(13f,SkyGlass.RadiusTombol.value)
-  assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))
-  assertTrue(SkyGlass.RadiusKartu.value<=18f)
-  assertTrue(SkyGlass.RadiusSel.value<=13f)}
+  assertEquals(14f,SkyGlass.RadiusKartu.value)
+  assertEquals(8f,SkyGlass.RadiusSel.value)
+  assertEquals(8f,SkyGlass.RadiusTombol.value)
+  assertEquals(14f,SkyGlass.radius(true).value)
+  assertEquals(24f,SkyGlass.radius(false).value)
+  assertTrue(SkyGlass.RadiusKartu.value<=14f)
+  assertTrue(SkyGlass.RadiusSel.value<=8f)}
 
  @Test fun entryGelapCekungMenyatuKartuRamping(){
   listOf(SkyGlass.SelCekungGelapAtas,
@@ -122,8 +123,8 @@ class TemaV022Test{
   // Putih Bersih persis di atas, hampir putih di bawah:
   // lebih terang dari stop tengah/bawah kartu Pearl
   // sehingga terbaca timbul, bukan cekung pekat lama.
-  assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangAtas)
-  assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangBawah)
+  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangAtas)
+  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangBawah)
   // v0.32 sampel preview: input lavender #ECE9FD
   // sedikit lebih pekat dari kartu putih kaca.
   assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)<

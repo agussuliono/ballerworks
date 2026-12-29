@@ -43,7 +43,7 @@ class EntryBlendV021Test{
   SkyGlass.SelCekungTerangBawah)
 
  @Test fun radiusSelHampirKotak(){
-  assertEquals(13f,SkyGlass.RadiusSel.value)}
+  assertEquals(8f,SkyGlass.RadiusSel.value)}
 
  @Test fun selBlendSedikitLebihGelapDariKartu(){
   // Sedikit lebih gelap: luminansi di bawah semua stop
@@ -56,7 +56,7 @@ class EntryBlendV021Test{
     "blend Gelap ${kartuGelap.minOf{kontras(sel,it)}}")}
   // v0.22 Terang Putih Bersih sedikit timbul: sel
   // lebih terang dari stop bawah kartu Pearl.
-  assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangAtas)
+  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangAtas)
   selTerang.forEach{sel->
    assertTrue(luminansi(sel)<
     luminansi(campur(SkyGlass.KartuAuroraTerangBawah,SkyGlass.LatarTerang)))}

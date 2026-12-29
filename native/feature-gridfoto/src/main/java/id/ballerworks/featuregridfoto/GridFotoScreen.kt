@@ -705,18 +705,18 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // setinggi 47 persen layar supaya papan tidak makin tertutup.
  val navBawahDp=WindowInsets.navigationBars.asPaddingValues()
   .calculateBottomPadding()
- val tinggiDockDp=maxOf(76.dp,
-  (38f+16f*densitasAwal.fontScale).dp)+navBawahDp
+ val tinggiDockDp=maxOf(55.dp,
+  (44f+11f*densitasAwal.fontScale).dp)+navBawahDp
  val dockPx=with(densitasAwal){tinggiDockDp.toPx()}
  // Pecahan sheet tetap 0.45 untuk Tata dan Teks. Pecahan
  // berbeda per tab membuat tinggi sheet dan skala papan ikut
  // beranimasi tiap ganti tab bersamaan fade isi sehingga
  // pergantian terasa ribet dan papan ikut bergerak.
  val kurangiGerakSheet=LocalGerakKurangi.current
- val pecahanSheet=0.60f
+ val pecahanSheet=0.46f
  val tinggiSheetPx=(with(densitasAwal){
   (tinggiLayarDp*pecahanSheet).toPx()}-dockPx).coerceAtLeast(1f)
- val ciutSheetPx=with(densitasAwal){(tinggiLayarDp*0.05f).toPx()}
+ val ciutSheetPx=with(densitasAwal){(tinggiLayarDp*0.08f).toPx()}
  // Tutup penuh cukup sejauh tinggi sheet: wadah sheet ter-clip
  // tepat di atas dock sehingga sheet ciut tidak menutup dock.
  val tutupSheetPx=tinggiSheetPx
@@ -1144,10 +1144,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  Column(Modifier.fillMaxSize()){
   // Kepala Aurora Glass melayang: kartu kaca membulat di atas
   // latar bersama, permukaan dock SkyGlass yang sama.
-  Column(Modifier.padding(
+  Column(Modifier.background(barBg).padding(
    top=WindowInsets.statusBars.asPaddingValues()
-    .calculateTopPadding()+8.dp,
-   start=12.dp,end=12.dp)){
+    .calculateTopPadding(),
+   start=8.dp,end=8.dp)){
    // Font besar: SIMPAN pindah baris kedua supaya judul editor
    // tidak terpotong tombol yang ikut membesar.
    val kepalaDuaBaris=kepalaEditorDuaBaris(
@@ -1155,11 +1155,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    val tombolSimpan:@Composable (Modifier)->Unit={modifierSimpan->
     val sumberSimpan=remember{MutableInteractionSource()}
     Box(modifierSimpan.heightIn(min=44.dp)
-     .shadow(6.dp,RoundedCornerShape(999.dp))
-     .clip(RoundedCornerShape(999.dp))
+     .clip(RoundedCornerShape(14.dp))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(SkyGlass.brushTombolUtama(gelap))
-     .border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
+     .background(if(gelap)SolidColor(SkyGlass.Lime) else SkyGlass.brushTombolUtama(gelap))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
@@ -1167,13 +1165,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .semantics{contentDescription="Selesai, ekspor HD 4096"
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
-     Text("Selesai",
-      color=if(gelap)Color(0xFF050E1E) else Color.White,
-      fontSize=14.sp,lineHeight=20.sp,maxLines=1,
+     Text("SIMPAN",
+      color=if(gelap)Color(0xFF10240A) else Color.White,
+      fontSize=12.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
    Column(Modifier.fillMaxWidth().heightIn(min=56.dp)
-    .padding(horizontal=12.dp,vertical=4.dp),
+    .padding(horizontal=0.dp,vertical=4.dp),
     verticalArrangement=Arrangement.spacedBy(12.dp)){
    Row(Modifier.fillMaxWidth(),
     verticalAlignment=Alignment.CenterVertically,
@@ -1195,13 +1193,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      IkonChevron(if(gelap)Color(0xFFF4F8FF) else Color(0xFF334155),24.dp,kiri=true,tebal=2.2f)}
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
-      color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
-      lineHeight=25.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
+      color=if(gelap)Color(0xFF9FC3DD) else warnaTeks,
+      fontSize=16.sp,lineHeight=25.sp,
+      fontWeight=FontWeight.Bold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
-      modifier=Modifier.semantics{heading()})
-     if(langkah!="pratinjau")Text("Susun foto jadi kolase.",
-      color=SkyGlass.redup(gelap),fontSize=13.sp,lineHeight=22.sp,
-      maxLines=1,overflow=TextOverflow.Ellipsis)}
+      modifier=Modifier.semantics{heading()})}
     if(langkah=="editor"){
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
     if(langkah=="pratinjau"){
@@ -1775,64 +1771,38 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          "Ekspor berjalan" else "Memuat foto"
         liveRegion=LiveRegionMode.Polite})}
     }}
-   // Layout J orb alat melayang Pola Foto Teks Selesai tanpa
-   // bar dock. Ikon aktif navy di atas mint supaya terlihat.
-   Column(Modifier.padding(horizontal=22.dp)
-    .padding(bottom=navBawahDp+4.dp,top=2.dp)){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)SolidColor(SkyGlass.KacaGelap) else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
-     .height((tinggiDockDp-navBawahDp-6.dp).coerceAtLeast(54.dp)),
-     horizontalArrangement=Arrangement.SpaceEvenly,
+   // Bottombar v5.12: dua tab Tata Letak dan Teks.
+   Column(Modifier.background(barBg).padding(bottom=navBawahDp)) {
+    HorizontalDivider(color=SkyGlass.tepiKartu(gelap))
+    Row(Modifier.fillMaxWidth()
+     .height((tinggiDockDp-navBawahDp).coerceAtLeast(55.dp))
+     .padding(horizontal=14.dp,vertical=5.dp),
+     horizontalArrangement=Arrangement.spacedBy(6.dp),
      verticalAlignment=Alignment.CenterVertically){
-     listOf(Triple("tata","Pola","Tata letak"),
-      Triple("foto","Tata Letak","Tata Letak"),
-      Triple("teks","Teks","Teks"),
-      Triple("selesai","Tutup","Tutup sheet"))
+     listOf(Triple("tata","Tata Letak","Tata Letak"),Triple("teks","Teks","Teks"))
       .forEach{(k,l,deskripsi)->
-       val aktifTab=sheetTerbuka&&when(k){
-        "tata"->tab=="tata"&&subTata!="foto"
-        "foto"->tab=="tata"&&subTata=="foto"
-        "teks"->tab=="teks"
-        else->false}
+       val aktifTab=sheetTerbuka&&tab==k
        val sumberTab=remember(k){MutableInteractionSource()}
-       val warnaIkon=if(aktifTab)Color.White
-        else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap)
-       val warnaLabel=if(aktifTab&&gelap)SkyGlass.MintGridFoto else if(aktifTab)SkyGlass.teks(gelap)
-        else SkyGlass.teks(gelap).copy(alpha=0.96f)
+       val warnaTab=if(aktifTab)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap)
        Column(Modifier.weight(1f).fillMaxHeight()
+        .clip(RoundedCornerShape(14.dp))
         .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
         .tekanSkala(sumberTab,0.96f)
-        .selectable(aktifTab,sumberTab,indication=null,
-         role=Role.Tab,enabled=!sibuk){
+        .selectable(aktifTab,sumberTab,indication=null,role=Role.Tab,enabled=!sibuk){
          manajerFokus.clearFocus()
-         when(k){
-          "selesai"->{sheetTerbuka=false;sheetExpanded=false}
-          "foto"->{if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
-           else{tab="tata";subTata="foto";sheetTerbuka=true;sheetExpanded=false}}
-          "tata"->{if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
-           else{tab="tata";subTata="pola";sheetTerbuka=true;sheetExpanded=false}}
-          else->{if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
-           else{tab="teks";subTeks="warna";sheetTerbuka=true;sheetExpanded=false}}}}
-        .semantics{contentDescription=deskripsi
-         if(sibuk)disabled()},
+         if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
+         else if(k=="tata"){tab="tata";subTata="pola";sheetTerbuka=true;sheetExpanded=false}
+         else{tab="teks";subTeks="warna";sheetTerbuka=true;sheetExpanded=false}}
+        .semantics{contentDescription=deskripsi;if(sibuk)disabled()},
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.Center){
-        Box(Modifier.size(48.dp)
-         .shadow(8.dp,RoundedCornerShape(999.dp))
-         .clip(RoundedCornerShape(999.dp))
-         .background(if(aktifTab)SkyGlass.OrbAktifGridFotoBrush
-          else if(gelap)SkyGlass.OrbKacaGridFotoBrush else barBg)
-         .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=if(aktifTab)1f else 0.65f),
-          RoundedCornerShape(999.dp)),
-         contentAlignment=Alignment.Center){
-         when(k){
-          "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,24.dp)
-          "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,24.dp)
-          "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,24.dp)
-          else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,24.dp)}}
-        Text(l,color=warnaLabel,fontSize=11.5.sp,lineHeight=14.sp,
-         maxLines=1,overflow=TextOverflow.Ellipsis,
-         fontWeight=if(aktifTab)FontWeight.ExtraBold
-          else FontWeight.Medium)}}}}
+        if(k=="tata")IkonGF(JenisIkonGF.POLA_TAJAM,warnaTab,22.dp)
+        else IkonGF(JenisIkonGF.DOCK_TEKS,warnaTab,22.dp)
+        Text(l,color=warnaTab,fontSize=11.sp,lineHeight=14.sp,maxLines=1,
+         overflow=TextOverflow.Ellipsis,
+         fontWeight=if(aktifTab)FontWeight.SemiBold else FontWeight.Medium)
+        Box(Modifier.width(22.dp).height(2.dp).clip(RoundedCornerShape(99.dp))
+         .background(if(aktifTab)SkyGlass.aksen(gelap) else Color.Transparent))}}}}
   }
  }
  }
@@ -1928,15 +1898,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // Sheet Aurora Glass melayang membulat penuh dengan margin
   // kecil; tinggi dan progres geser tidak berubah.
   Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-   .padding(horizontal=8.dp)
-   .padding(bottom=8.dp)
    .height(tinggiLayarDp*pecahanSheet-tinggiDockDp)
    .graphicsLayer{translationY=geserSheetPx
     shadowElevation=with(densitasAwal){
      if(sheetBergerak||sheetMenyeret)5.dp.toPx()
      else 18.dp.toPx()}
-    shape=RoundedCornerShape(SkyGlass.RadiusKartu)}
-   .permukaanRata(SkyGlass.RadiusKartu,if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap),
+    shape=RoundedCornerShape(topStart=24.dp,topEnd=24.dp)}
+   .permukaanRata(RoundedCornerShape(topStart=24.dp,topEnd=24.dp),if(gelap)SkyGlass.NavyGridFotoBrush else Brush.verticalGradient(listOf(Color(0xFFF4F8FE),Color(0xFFEDE7FB))),
     SkyGlass.tepiKartu(gelap))
    .telanGestur()
    .then(if(sheetTerbuka)Modifier else Modifier
@@ -1948,7 +1916,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       while(true){
        val peristiwa=awaitPointerEvent(PointerEventPass.Initial)
        peristiwa.changes.forEach{it.consume()}}}})
-   .padding(start=8.dp,end=16.dp)){
+   .padding(start=14.dp,end=14.dp)){
    // Kepala sheet padat minimal 52dp. Area seret meliputi gagang
    // dan kepala dan sheet mengikuti jari.
    Column(Modifier.fillMaxWidth().heightIn(min=52.dp)
@@ -1989,33 +1957,33 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      "Gagang sheet, seret untuk perluas atau tutup"}){
     Box(Modifier.align(Alignment.CenterHorizontally)
      .padding(top=8.dp)
-     .width(44.dp).height(4.dp)
+     .width(48.dp).height(5.dp)
      .clip(RoundedCornerShape(999.dp))
-     .background(SkyGlass.redup(gelap).copy(alpha=0.45f)))
+     .background(SkyGlass.aksen(gelap).copy(alpha=0.55f)))
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     Text(if(tab=="tata")if(subTata=="foto")"Tata Letak" else "Pola" else "Teks",
-      color=warnaTeks,fontSize=17.sp,lineHeight=23.sp,
+     Text(if(tab=="tata")"Tata Letak" else "Teks",
+      color=warnaTeks,fontSize=14.sp,lineHeight=23.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.weight(1f).semantics{heading()})
      if(bitmaps.isNotEmpty())Text("${bitmaps.size} foto",
-      color=SkyGlass.redup(gelap),fontSize=12.5.sp,
+      color=SkyGlass.aksen(gelap),fontSize=11.sp,
       lineHeight=18.sp,fontWeight=FontWeight.ExtraBold,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
      val sumberSelesai=remember{MutableInteractionSource()}
-     Box(Modifier.size(48.dp).clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}.padding(6.dp)
-      .shadow(6.dp,RoundedCornerShape(999.dp))
-      .clip(RoundedCornerShape(999.dp))
-      .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
+     Box(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(999.dp))
+      .background(if(tab=="tata")SkyGlass.aksen(gelap) else Color.Transparent)
       .tekanSkala(sumberSelesai)
-      
-      .semantics{contentDescription="Tutup sheet"},
+      .clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}
+      .padding(horizontal=13.dp)
+      .semantics{contentDescription="Selesai, tutup sheet"},
       contentAlignment=Alignment.Center){
-      IkonGF(JenisIkonGF.HAPUS,
-       if(gelap)SkyGlass.NavyGridFoto else Color.White,18.dp)}}}
+      Text("Selesai",color=if(tab=="tata")SkyGlass.diAksen(gelap) else SkyGlass.aksen(gelap),
+       fontSize=if(tab=="tata")12.sp else 14.sp,lineHeight=20.sp,maxLines=1,
+       fontWeight=if(tab=="tata")FontWeight.ExtraBold else FontWeight.Bold)}}}
    // Isi tab berganti dengan satu spec pegas kritis 260ms untuk
    // masuk dan keluar sekaligus tanpa animasi ukuran layout.
    // Spec dibuat di konteks Composable karena membaca
@@ -3500,9 +3468,20 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  onGanti:()->Unit,onTambah:()->Unit,onHapus:()->Unit,
  onBalikUrutan:()->Unit,onHapusSemua:()->Unit,
  onTransform:(Sel)->Unit){
- // Seg subtab di luar area scroll: tetap terlihat saat isi
- // sheet digulir atau badan sheet diseret.
- // Layout J: tanpa subtab, pola dan jarak dan sudut satu panel.
+ // Seg Pola/Jarak/Sudut v5.12 di luar area scroll.
+ Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+  .background(if(gelap)Color(0xFF081426) else Color.White).padding(3.dp),
+  horizontalArrangement=Arrangement.spacedBy(2.dp)){
+  listOf("pola" to "Pola","jarak" to "Jarak","sudut" to "Sudut").forEach{(k,l)->
+   val aktifSeg=(if(sub=="foto")"pola" else sub)==k
+   Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(999.dp))
+    .background(if(aktifSeg)SkyGlass.aksen(gelap) else Color.Transparent)
+    .clickable(enabled=!sibuk){ubahSub(k)}
+    .semantics{contentDescription=l;selected=aktifSeg},
+    contentAlignment=Alignment.Center){
+    Text(l,color=if(aktifSeg)SkyGlass.diAksen(gelap) else SkyGlass.redup(gelap),
+     fontSize=11.5.sp,fontWeight=FontWeight.Bold,maxLines=1)}}}
+ Spacer(Modifier.height(4.dp))
  val urutanSub=listOf("foto","pola","jarak","sudut")
  val geserSubPx=with(LocalDensity.current){8.dp.roundToPx()}
  // Berganti berurutan seperti tab sheet: isi lama memudar
@@ -3542,7 +3521,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   // Thumbnail mencerminkan gap, pad, sudut, dan warna latar
   // yang sedang aktif. Semua pola tampil tanpa scroll dalam
   // (maksimal dua baris) dan indikator scroll sheet di kanan.
-  polaUntuk(jumlah).chunked(6).forEach{barisPola->
+  polaUntuk(jumlah).chunked(4).forEach{barisPola->
    Row(Modifier.fillMaxWidth(),
     horizontalArrangement=Arrangement.spacedBy(12.dp)){
     barisPola.forEach{p->
@@ -3552,7 +3531,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      // menggantikan RadiusKartu 12dp hanya di kartu pola ini.
      Column(Modifier.weight(1f)
       .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
-      .clip(RoundedCornerShape(4.dp))
+      .clip(RoundedCornerShape(16.dp))
       .then(if(pola==p)Modifier.background(warnaOpakBlend(
        SkyGlass.aksen(gelap).copy(alpha=0.12f),
        SkyGlass.bidangGridDalam(gelap)))
@@ -3561,14 +3540,14 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       .border(if(pola==p)1.5.dp else 1.dp,
        if(pola==p)SkyGlass.aksen(gelap)
        else SkyGlass.tepiKartu(gelap),
-       RoundedCornerShape(4.dp))
+       RoundedCornerShape(16.dp))
       .clickable(enabled=!sibuk){onPola(p)}
       .padding(6.dp)
       .semantics{contentDescription=p.nama+
        if(adalahFavorit)" (favorit)" else ""
        selected=pola==p;if(sibuk)disabled()},
       horizontalAlignment=Alignment.CenterHorizontally){
-      Box(Modifier.fillMaxWidth().height(60.dp)){
+      Box(Modifier.fillMaxWidth().height(72.dp)){
        // Thumbnail pola: sel outline tegas bersudut kecil
        // tanpa lingkaran lencana. Radius lama 5dp membuat sel
        // kecil terlihat bulat bulat dan bentuk polanya hilang,
@@ -3589,14 +3568,9 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
           sel.y*size.height+inset)
          val ukuranSel=androidx.compose.ui.geometry.Size(w,h)
          drawRoundRect(
-          if(pola==p)SkyGlass.MintGridFoto.copy(alpha=0.22f) else if(gelap)SkyGlass.OrbNavyGridFoto.copy(alpha=0.55f) else SkyGlass.aksen(gelap).copy(alpha=0.16f),
-          posisi,ukuranSel,sudut)
-         drawRoundRect(
           if(pola==p)SkyGlass.aksen(gelap)
-          else SkyGlass.redup(gelap).copy(alpha=0.95f),
-          posisi,ukuranSel,sudut,
-          style=Stroke(garisThumb,cap=StrokeCap.Butt,
-           join=StrokeJoin.Miter))}}
+          else if(gelap)Color(0xFF1D3A56) else Color(0xFFDCE9F7),
+          posisi,ukuranSel,sudut)}}
        // Lencana beralas lingkaran opak supaya centang dan
        // bintang tidak menimpa garis sel ikon pola dan tetap
        // terbaca tegas di kedua tema.
@@ -3619,7 +3593,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
         IkonGF(JenisIkonGF.CENTANG,
          SkyGlass.aksen(gelap),12.dp)}}
 }}
-    repeat(6-barisPola.size){
+    repeat(4-barisPola.size){
      Spacer(Modifier.weight(1f))}}}
   SliderGridFoto(gelap,"Jarak",setup.gfGap.toFloat(),
    0f..16f,"px",aktif=!sibuk,rapat=true,onLepas=onFlush){

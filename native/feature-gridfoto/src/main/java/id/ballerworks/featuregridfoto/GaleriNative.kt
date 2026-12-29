@@ -424,19 +424,18 @@ private val izinThumb=Semaphore(4)
  Column(Modifier.fillMaxSize()){
   // Kepala Aurora Glass melayang: chevron keluar/kembali +
   // "Pilih foto" pada kartu kaca membulat.
-  Row(Modifier.fillMaxWidth().heightIn(min=64.dp)
+  Row(Modifier.fillMaxWidth().heightIn(min=56.dp)
+   .background(panelKaca)
    .padding(top=WindowInsets.statusBars.asPaddingValues()
-    .calculateTopPadding()+8.dp,start=12.dp,end=12.dp)
-   .shadow(10.dp,BentukRadiusKartu)
-   .permukaanRata(SkyGlass.RadiusKartu,panelKaca,garis)
+    .calculateTopPadding(),start=8.dp,end=8.dp)
    .then(latarSemantik)
-   .padding(horizontal=12.dp,vertical=10.dp),
+   .padding(horizontal=0.dp,vertical=4.dp),
    verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.size(44.dp)
     .clickable(enabled=!panelTerbuka){onBatal()}
     .semantics{contentDescription=labelKembali},
     contentAlignment=Alignment.Center){IkonChevron(teks,22.dp,kiri=true)}
-   Text("Pilih foto",color=teks,fontSize=18.sp,lineHeight=27.sp,fontWeight=FontWeight.Bold,
+   Text("Pilih Foto",color=teks,fontSize=16.sp,lineHeight=27.sp,fontWeight=FontWeight.Bold,
     modifier=Modifier.weight(1f).padding(start=12.dp).semantics{heading()})
    Text("${dipilih.size}/$maksPilih",color=aksen,fontSize=13.sp,
     fontWeight=FontWeight.ExtraBold,
@@ -563,8 +562,8 @@ private val izinThumb=Semaphore(4)
        catch(e:Exception){keadaan="error"}}}}
     else->LazyVerticalGrid(GridCells.Fixed(4),
      Modifier.fillMaxSize().padding(start=8.dp,top=10.dp,end=14.dp,bottom=10.dp),state=keadaanGrid, // Layout115 napas scrollbar-x
-     horizontalArrangement=Arrangement.spacedBy(8.dp),
-     verticalArrangement=Arrangement.spacedBy(8.dp)){
+     horizontalArrangement=Arrangement.spacedBy(6.dp),
+     verticalArrangement=Arrangement.spacedBy(6.dp)){
      itemsIndexed(foto,key={_,f->f.uri.toString()}){i,f->
       val urutanPilih=petaPilihan[f.uri]?:-1
       Box(Modifier.aspectRatio(1f)
