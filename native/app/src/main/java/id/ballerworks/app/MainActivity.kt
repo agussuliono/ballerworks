@@ -827,6 +827,11 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .calculateTopPadding()+12.dp),
     bottom=64.dp+WindowInsets.navigationBars.asPaddingValues()
      .calculateBottomPadding())){
+   // Skala font Pengaturan dibatasi 1,3x seperti basis
+   // Beranda: fontScale 2 membuat judul dan kartu
+   // membengkak untuk isi sedikit (render CI 151).
+   val skalaKartu=LocalDensity.current.fontScale
+    .coerceAtMost(1.3f)/LocalDensity.current.fontScale
    Row(verticalAlignment=Alignment.CenterVertically,
     horizontalArrangement=Arrangement.spacedBy(12.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
@@ -837,16 +842,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
      IkonChevron(teks,18.dp,kiri=true,tebal=2.2f)}
-    Text("Pengaturan",color=teks,fontSize=20.sp,lineHeight=28.sp,
+    Text("Pengaturan",color=teks,fontSize=(20f*skalaKartu).sp,
+     lineHeight=(28f*skalaKartu).sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})}
    // Kartu-kartu v5.12 berurutan: Tema, Tanggal Otomatis,
    // Getar, Toleransi Flexlink, Pembaruan, Tentang.
-   // Skala font kartu dibatasi 1,3x seperti basis Beranda:
-   // fontScale 2 membuat kartu Pengaturan membengkak dan
-   // isi sedikit terasa kosong (render CI 150).
-   val skalaKartu=LocalDensity.current.fontScale
-    .coerceAtMost(1.3f)/LocalDensity.current.fontScale
    @Composable fun JudulKartu(judul:String){
     Text(judul,color=teks,fontSize=(14f*skalaKartu).sp,
      lineHeight=(20f*skalaKartu).sp,
@@ -878,7 +879,8 @@ private class PemilikSiklusLayar:LifecycleOwner{
        .padding(horizontal=4.dp,vertical=4.dp),
        contentAlignment=Alignment.Center){
        Text(l,color=if(aktif)SkyGlass.aksen(gelap) else teks,
-        fontSize=13.sp,lineHeight=17.sp,
+        fontSize=(13f*skalaKartu).sp,
+        lineHeight=(17f*skalaKartu).sp,
         fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}}}
     Spacer(Modifier.height(8.dp))
     Keterangan("Sesuai Sistem mengikuti mode gelap/terang HP.")}
@@ -914,7 +916,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      BidangTeksBallerWorks(tolBawah,{v->
        tolBawah=saring(v);terapkan(tolBawah,tolAtas,false)},
       gelap,Modifier.weight(1f),tinggi=44.dp,radius=8.dp,
-      ukuranFont=16.sp,tebal=FontWeight.Bold,rataTengah=true,
+      ukuranFont=(16f*skalaKartu).sp,tebal=FontWeight.Bold,rataTengah=true,
       keyboard=KeyboardType.Number,
       deskripsi="Toleransi Flexlink bawah",
       onFokusHilang={terapkan(tolBawah,tolAtas,true)},
@@ -923,7 +925,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      BidangTeksBallerWorks(tolAtas,{v->
        tolAtas=saring(v);terapkan(tolBawah,tolAtas,false)},
       gelap,Modifier.weight(1f),tinggi=44.dp,radius=8.dp,
-      ukuranFont=16.sp,tebal=FontWeight.Bold,rataTengah=true,
+      ukuranFont=(16f*skalaKartu).sp,tebal=FontWeight.Bold,rataTengah=true,
       keyboard=KeyboardType.Number,
       deskripsi="Toleransi Flexlink atas",
       onFokusHilang={terapkan(tolBawah,tolAtas,true)},

@@ -1657,8 +1657,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
         else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh — hasil muncul otomatis."},
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
        modifier=Modifier.padding(top=6.dp))
-     if(modeIsi)Spacer(Modifier.height(6.dp))
-     else Spacer(Modifier.height(6.dp))
+     // mt-auto pertama v5.12: kelebihan tinggi kartu Hasil
+     // dibagi sebelum grid uraian dan sebelum split, bukan
+     // menumpuk kosong di bawah split (render CI 151).
+     // Minimum 6dp tetap; mode gulir tanpa weight.
+     Spacer(Modifier.height(6.dp))
+     if(modeIsi)Spacer(Modifier.weight(1f))
      // Angka v0.24: satu brush Violet Cyan
      // dan satu glow tipis yang sama untuk semua angka kartu
      // Hasil Produksi, Netto Pres tidak lebih terang.
@@ -1714,8 +1718,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
        style=TextStyle(fontFeatureSettings="tnum",
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
-     if(modeIsi)Spacer(Modifier.height(6.dp))
-     else Spacer(Modifier.height(6.dp))
+     // mt-auto kedua v5.12 sebelum split Counter Case /
+     // Netto Pres, sama besar dengan mt-auto pertama.
+     Spacer(Modifier.height(6.dp))
+     if(modeIsi)Spacer(Modifier.weight(1f))
      SekatKilat(gelap,
       Modifier.fillMaxWidth().padding(bottom=8.dp))
      Row(Modifier.fillMaxWidth(),

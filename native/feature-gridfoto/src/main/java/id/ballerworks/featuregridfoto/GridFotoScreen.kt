@@ -1368,9 +1368,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
     .padding(horizontal=8.dp,vertical=8.dp),
     // Papan persegi dibatasi lebar: sisa vertikal layar
-    // tinggi dibagi bias ke atas supaya kolase tidak
-    // melayang di tengah ruang kosong (render CI 150).
-    contentAlignment=BiasAlignment(0f,-0.22f)){
+    // tinggi dibagi sama atas-bawah (tengah panggung,
+    // render CI 151 kosong bawah jauh lebih besar) dan
+    // fitPapanDiAtasSheet memang mengasumsikan papan
+    // mulai dari tengah saat sheet terbuka.
+    contentAlignment=Alignment.Center){
     val aksiDp=0.dp
     val papan=minOf(maxWidth,
      (maxHeight-aksiDp).coerceAtLeast(0.dp))
