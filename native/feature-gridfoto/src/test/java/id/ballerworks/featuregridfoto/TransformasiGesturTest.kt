@@ -52,6 +52,21 @@ class TransformasiGesturTest{
   dekat(0f,snapRotasi(Float.NaN))
   dekat(0f,snapRotasi(Float.POSITIVE_INFINITY))}
 
+ @Test fun snapRotasiHalusKontinuTanpaLompatan(){
+  // Tepi zona snap: nilai tampil menyambung nilai mentah,
+  // bukan melompat dari kardinal ke mentah.
+  dekat(6f,snapRotasiHalus(6f));dekat(84f,snapRotasiHalus(84f))
+  dekat(0f,snapRotasiHalus(0f));dekat(90f,snapRotasiHalus(90f))
+  // Di dekat kardinal tarikan kuat, di tengah zona sebagian.
+  assertTrue(snapRotasiHalus(1f)<0.2f)
+  assertTrue(snapRotasiHalus(3f) in 1f..2f)
+  assertTrue(snapRotasiHalus(359f)>359.8f)
+  // Monoton naik melewati zona snap.
+  var sebelum=-1f
+  for(i in 0..24){val v=snapRotasiHalus(i*0.5f)
+   assertTrue(v>=sebelum);sebelum=v}
+  dekat(0f,snapRotasiHalus(Float.NaN))}
+
  @Test fun usapDuaJariDominanMenjadiBalik(){
   assertEquals(BalikDuaJari.HORIZONTAL,
    klasifikasiBalikDuaJari(Offset(120f,30f),1f,0f,false))
