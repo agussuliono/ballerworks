@@ -734,6 +734,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  val labelGuidePapanState=remember{mutableStateOf("")}
  var labelGuidePapan by labelGuidePapanState
  val alphaGuidePapan=remember{Animatable(0f)}
+ // durasiGerak itu @Composable: dibaca di sini, dipakai
+ // coroutine gestur yang bukan konteks Composable.
+ val durasiGuidePapan=durasiGerak(350)
  var jobGuidePapan by remember{mutableStateOf<Job?>(null)}
  var ketukDuaPapanTerakhir by remember{
   mutableStateOf<KetukDuaJariTerakhir?>(null)}
@@ -1496,7 +1499,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .border(1.dp,SkyGlass.tepiKartu(gelap),
        RoundedCornerShape(12.dp))
       .background(warnaHex(setup.gfBg))
-      .pointerInput(papan){
+      .pointerInput(papan,durasiGuidePapan){
        val papanPxGestur=papan.toPx()
        awaitEachGesture{
         // Geometri terbaru dibaca saat gestur mulai: pola, gap,
@@ -1565,7 +1568,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
             simpanSels();invalidasiEkspor()}
            gesturPapanState.value=null
            jobGuidePapan?.cancel();jobGuidePapan=scope.launch{
-            delay(450);alphaGuidePapan.animateTo(0f,tween(durasiGerak(350)))}}
+            delay(450);alphaGuidePapan.animateTo(0f,tween(durasiGuidePapan))}}
           break}
          tertekan.forEach{posisi[it.id]=it.position}
          posisi.keys.retainAll(tertekan.map{it.id}.toSet())
@@ -2208,7 +2211,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        jobGuidePapan?.cancel()
        jobGuidePapan=scope.launch{
         alphaGuidePapan.snapTo(1f);delay(1400)
-        alphaGuidePapan.animateTo(0f,tween(350))}})
+        alphaGuidePapan.animateTo(0f,tween(durasiGuidePapan))}})
     }
    }
   }
