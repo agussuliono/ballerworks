@@ -110,7 +110,7 @@ class RenderV020Test{
   pintasanApp=pintasan
   pasangIsi{ App(layarAwal=0,
    permintaanPintasan=pintasanApp) } }
- private fun simpan(nama:String){
+ private fun simpan(nama:String,rootTerakhir:Boolean=false){
   // Satu frame eksplisit supaya layout/gambar keadaan kini
   // terpasang sebelum tangkap; tidak menunggu idle supaya
   // frame tengah animasi tetap tertangkap apa adanya.
@@ -129,7 +129,17 @@ class RenderV020Test{
    .fetchSemanticsNodes()
   println("RENDER_ROOTS $nama jumlah=${roots.size} "+
    roots.joinToString{it.boundsInWindow.toString()})
-  rule.onRoot().captureRoboImage(file=f)
+  // AlertDialog (Petunjuk Gestur) adalah jendela/root kedua:
+  // onRoot() tunggal gagal AssertionError di baris ini
+  // (CI 153 dialogResetWaGridFoto). Bawaan tangkap root
+  // terbesar (jendela utama); rootTerakhir menangkap jendela
+  // dialog yang ditambahkan terakhir.
+  val idxRoot=if(rootTerakhir)roots.lastIndex
+   else roots.indices.maxByOrNull{
+    roots[it].boundsInWindow.width*
+     roots[it].boundsInWindow.height}?:0
+  rule.onAllNodes(isRoot())[idxRoot]
+   .captureRoboImage(file=f)
   println("RENDER_OK $nama ${f.length()}") }
  private fun maju(ms:Long){ rule.mainClock.advanceTimeBy(ms) }
  /** Jam tes deterministik (run 48702653877: sepuluh tes
@@ -427,13 +437,13 @@ class RenderV020Test{
   * saat itu ditelan dan sheet tidak pernah terbuka, jadi
   * tunggu dock benar-benar aktif dulu sebelum mengetuk. */
  private fun tungguDockAktif(){
-  tungguKondisi(15000){ada("Tata letak")&&
+  tungguKondisi(15000){ada("Tata Letak")&&
    !ada("Memuat foto")&&!ada("Ekspor berjalan")&&
-   !node("Tata letak").fetchSemanticsNode().config
+   !node("Tata Letak").fetchSemanticsNode().config
     .contains(SemanticsProperties.Disabled)} }
  private fun bukaSheetTataFoto(){
   tungguDockAktif()
-  klikKoordinat("Tata letak")
+  klikKoordinat("Tata Letak")
   tungguAda("Jarak","sheet Tata panel pola gagal") }
  /** Panel dipasang lewat LaunchedEffect lapisan geser:
   * tunggu semantics baris panel benar-benar ada, bukan
@@ -474,7 +484,7 @@ class RenderV020Test{
    Manifest.permission.READ_MEDIA_IMAGES,
    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
   val warna=listOf(0xFF2563EB,0xFFDC2626,0xFF16A34A,
-   0xFFF59E0B,0xFF8B5CF6,0xFF0891B2,0xFFDB2777,0xFF65A30D,
+   0xFFF59E0B,0xFFBECDE2,0xFF0891B2,0xFFDB2777,0xFF65A30D,
    0xFF0EA5E9,0xFF84CC16)
   val berkas=(0 until jumlah).map{i->
    val b=Bitmap.createBitmap(800,600,Bitmap.Config.ARGB_8888)
@@ -533,11 +543,14 @@ class RenderV020Test{
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks tidak terbuka dari dock")
   simpan("61-sheet-teks-ciut-gelap")
+  seretVertikalKoordinat("Warna huruf",-260f)
   simpan("62-sheet-teks-scroll-gelap")
-  maju(600)
+  klikTepat("Setup teks Posisi"); maju(600)
+  tungguAda("Posisi bebas","subtab Posisi tidak terbuka")
   check(setupTerakhir?.gfTeksGaya!="posisi"){
    "pil Posisi menghapus gaya: ${setupTerakhir?.gfTeksGaya}"}
-  simpan("63-sheet-teks-posisi-gelap") }
+  simpan("63-sheet-teks-posisi-gelap")
+  simpan("176-sheet-teks-seg-gelap") }
 
  @Test fun alurKembaliDanTrayTerakhir(){
   pasangGaleri(6); bukaGridFoto()
@@ -596,15 +609,25 @@ class RenderV020Test{
   bukaGridFoto(Pengaturan(gfPetunjukSembunyi=true,gfGap=16))
   pilihDanSelesai(8)
   bukaSheetTataFoto()
+  klikTepat("Foto"); maju(600)
+  simpan("175-sheet-foto-seg-gelap")
   tungguAda("Reset transformasi foto terpilih",
    "reset transformasi tidak ada di subtab Foto")
   klik("Putar Kanan")
   klik("Reset transformasi foto terpilih")
+  // Thumbnail Acuan ada di subtab Pola, bukan Foto:
+  // berpindah seg dulu sebelum menunggunya (CI 163
+  // tungguAda timeout karena Acuan tidak terkomposisi
+  // selama subtab Foto aktif).
+  klikTepat("Pola"); maju(600)
   tungguAda("Acuan 8 Foto","thumbnail Acuan 8 tidak ada")
   klik("Acuan 8 Foto"); maju(600)
   check(setupTerakhir==null||setupTerakhir?.gfGap==16){
    "Acuan 8 mereset gap diam-diam: ${setupTerakhir?.gfGap}"}
+  klikTepat("Pola"); maju(600)
   simpan("66-subtab-pola-gelap")
+  klikTepat("Sudut"); maju(600)
+  tungguAda("Warna latar papan","subtab Sudut tidak terbuka")
   simpan("67-subtab-sudut-bulat-gelap") }
 
  /** Lepas komposisi lama dan beri waktu simpan draft
@@ -716,6 +739,14 @@ class RenderV020Test{
   maju(120); simpan("87-akhir-pekan-frame-tengah")
   maju(500); simpan("88-akhir-pekan-nyala-gelap")
   tungguAda("Bal Aktual","blok Aktual tidak tampil")
+  // Rincian Akhir Pekan: sisa akhir Bal/Pres dari Aktual dan
+  // Netto Pack dari Netto Pres tampil termasuk aktual.
+  klik("Lihat Rincian"); maju(900); cekRincianTerbuka()
+  check(rule.onAllNodesWithText("289.300")
+   .fetchSemanticsNodes().isNotEmpty()){
+   "Netto Pack Rincian Akhir Pekan bukan 289.300"}
+  simpan("174-rincian-akhir-pekan-gelap")
+  klik("Tutup Rincian"); maju(900)
   klikFrame("Akhir Pekan"); maju(120); simpan("89-akhir-pekan-mati-frame")
   maju(600); simpan("90-akhir-pekan-mati-gelap") }
 
@@ -730,22 +761,26 @@ class RenderV020Test{
   tungguEditorSiap(6)
   simpan("75-grid-editor-terang")
   bukaSheetTataFoto()
+  klikTepat("Foto"); maju(600)
   simpan("76-sheet-tata-terang")
+  klikTepat("Pola"); maju(600)
   simpan("77-subtab-pola-terang")
+  klikTepat("Jarak"); maju(600)
   simpan("78-subtab-jarak-terang")
+  klikTepat("Sudut"); maju(600)
   simpan("79-subtab-sudut-terang")
   klikKoordinat("Teks")
   tungguAda("Warna","sheet Teks terang gagal")
-  simpan("80-sheet-teks-terang"); simpan("120-sheet-jarak-besar"); simpan("126-sheet-teks-latar-toggle-kapsul-x");simpan("132-sheet-tinggi058-latar-utuh"); simpan("143-sheet-ring-titik-putih-thumb-padding-grid-hasil"); simpan("148-sheet-row13-grid-hasil");simpan("134-sheet-thumb-ring-titik-putih") }
+  simpan("80-sheet-teks-terang") }
 
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
-  simpan("81-grid-editor-gelap"); simpan("121-scrollbar-x-netral"); simpan("127-grid-scrollbar-x-padding12-siku-l"); simpan("122-kolase-besar-siku"); simpan("128-kolase-siku-tipis-l-foto1");simpan("135-beranda-grid-scrollbar-x-napas14"); simpan("140-grid-hasil-napas8-scrollbar-x14"); simpan("151-grid-kolase-sheet-row13"); simpan("153-grid-kolase-margin12-siku25");simpan("158-grid-kolase-margin12-siku25-persis"); simpan("154-sheet-napas8-end16-x36");simpan("159-sheet-napas8-end16-x36-row14"); simpan("155-hasil-kolase-caption-tombol-margin12");simpan("160-hasil-kolase-caption-tombol-margin12-persis")
+  simpan("81-grid-editor-gelap")
   klik("Selesai, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
-  maju(1000); simpan("82-sesudah-simpan-gelap"); simpan("123-hasil-caption-jarak"); simpan("129-hasil-garis-tipis-caption-6foto");simpan("133-hasil-tanpa-garis-caption-siap");simpan("136-hasil-thumb-ring-scrollbar-x") }
+  maju(1000); simpan("82-sesudah-simpan-gelap") }
 
  @Test @Config(qualifiers="w393dp-h873dp-night-xhdpi",
   fontScale=2.0f)
@@ -773,11 +808,143 @@ class RenderV020Test{
  fun laporanLayarPendekTerang(){
   laporan(false); simpan("95-laporan-layar-pendek-terang") }
 
+ @Test fun dialogResetWaGridFoto(){
+  // Bukti render dialog (audit CI 152 belum ada):
+  // Reset dan Kirim WA Laporan, Petunjuk Gestur Grid Foto.
+  laporanSeed(true,"33|2|33|22|53|23|379|28900||",null)
+  klik("Reset"); maju(700)
+  simpan("162-dialog-reset-gelap")
+  klik("Batal"); maju(700)
+  klik("Kirim ke WA"); maju(700)
+  simpan("163-dialog-wa-gelap")
+  klik("Batal"); maju(700)
+  pasangGaleri(4)
+  bukaGridFoto(Pengaturan(gfPetunjukSembunyi=false))
+  pilihDanSelesai(4); maju(700)
+  tungguTeks("Petunjuk Gestur","dialog Petunjuk tidak terbuka")
+  simpan("164-dialog-petunjuk-gridfoto",true) }
+
+
+ /** Klik teks persis (tombol AlertDialog Material tidak
+  * punya contentDescription, hanya teks). Aksi semantik
+  * pada node merged (tombolnya), bukan performClick
+  * koordinat: dialog adalah jendela/root kedua sehingga
+  * sentuh koordinat bisa mendarat di jendela utama di
+  * bawahnya dan tombol dialog tidak pernah terpicu
+  * (CI 156 dialogTanggalHapusBuangGelap gagal tungguTeks
+  * baris 191). Node terakhir = jendela dialog. */
+ private fun klikTeksPersis(teks:String){
+  tungguTeks(teks,"teks tidak tampil")
+  maju(700)
+  val semua=rule.onAllNodesWithText(teks)
+  semua[semua.fetchSemanticsNodes().lastIndex]
+   .performSemanticsAction(
+    androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  maju(600) }
+ /** Klik semantik node contentDescription yang sah berada
+  * di luar viewport sheet (Hapus Semua dan Putar Kanan di
+  * bawah lipatan scroll Sheet Tata): performClick
+  * koordinat pusatnya di luar jendela/sheet sehingga
+  * handler tidak terpicu dan dialog tidak terbuka. */
+ private fun klikSemantik(desc:String){
+  tungguKondisi(8000){ada(desc)&&node(desc)
+   .fetchSemanticsNode().config.contains(
+    androidx.compose.ui.semantics.SemanticsActions.OnClick)}
+  maju(700)
+  node(desc).performSemanticsAction(
+   androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  maju(600) }
+ /** Klik node contentDescription substring ke-idx (band
+  * tanggal/mesin/shift sama-sama "ketuk untuk mengubah",
+  * tanggal selalu pertama). */
+ private fun klikDescIndeks(desc:String,idx:Int){
+  tungguKondisi(8000){rule
+   .onAllNodesWithContentDescription(desc,substring=true,
+    useUnmergedTree=true).fetchSemanticsNodes().size>idx}
+  maju(700)
+  rule.onAllNodesWithContentDescription(desc,substring=true,
+   useUnmergedTree=true)[idx].performClick(); maju(600) }
+
+ @Test fun dialogTanggalHapusBuangGelap(){
+  // Bukti render sisa audit: dialog tanggal Laporan,
+  // Hapus Semua dan Buang Edit Grid Foto.
+  laporan(true)
+  klikDescIndeks("ketuk untuk mengubah",0)
+  tungguAda("Pilih tanggal","band tanggal tidak terbuka")
+  klik("Pilih tanggal"); maju(700)
+  tungguAda("Bulan berikutnya","dialog tanggal tidak terbuka")
+  simpan("165-dialog-tanggal-gelap")
+  klik("Batal"); maju(700)
+  pasangGaleri(4); bukaGridFoto(); pilihDanSelesai(4)
+  bukaSheetTataFoto()
+  // Hapus Semua dan Putar Kanan hanya terkomposisi di
+  // subtab Foto (bawaan sheet Pola): berpindah seg dulu
+  // (CI 163 klikSemantik timeout menunggu node yang
+  // tidak ada di subtab Pola).
+  klikTepat("Foto"); maju(600)
+  klikSemantik("Hapus semua foto")
+  tungguTeks("Hapus semua foto?","dialog Hapus Semua tidak terbuka")
+  simpan("166-dialog-hapus-semua-gelap",true)
+  klikTeksPersis("Batal")
+  tungguKondisi(8000){rule.onAllNodesWithText(
+   "Hapus semua foto?",useUnmergedTree=true)
+   .fetchSemanticsNodes().isEmpty()}
+  // Edit kotor lalu chevron: konfirmasi Buang Edit.
+  // Sheet wajib ditutup dulu: selama sheet terbuka
+  // chevron berlabel "Tutup sheet", bukan "Kembali ke
+  // Pilih Foto", dan aksinya hanya menutup sheet.
+  klikSemantik("Putar Kanan")
+  klikSemantik("Tutup sheet")
+  tungguAda("Kembali ke Pilih Foto","sheet tidak tertutup")
+  klikKoordinat("Kembali ke Pilih Foto"); maju(700)
+  tungguTeks("Buang edit?","dialog Buang Edit tidak terbuka")
+  simpan("167-dialog-buang-edit-gelap",true)
+  klikTeksPersis("Tetap Edit") }
+
+ @Test @Config(qualifiers="w320dp-h640dp-night-xhdpi")
+ fun lebar320Gelap(){
+  // Bukti lebar sempit 320dp: Beranda dan Grid Foto.
+  laporan(true); simpan("168-beranda-320-gelap")
+  pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
+  simpan("169-gridfoto-320-gelap")
+  bukaSheetTataFoto()
+  simpan("170-sheet-tata-320-gelap") }
+
+ @Test @Config(qualifiers="w320dp-h640dp-notnight-xhdpi")
+ fun lebar320Terang(){
+  laporan(false); simpan("171-beranda-320-terang")
+  pasangGaleri(6); bukaGridFoto(gelap=false)
+  pilihDanSelesai(6)
+  simpan("172-gridfoto-320-terang") }
+
  @Test fun laporanNumpadTerbuka(){
   laporan(true)
   klik("Case Sisa Awal"); maju(700)
   tungguAda("Angka 1","numpad tidak terbuka")
+  // Kartu Hasil tidak terpotong kepala numpad: split
+  // Counter Case dan Netto Pres di dalam kartu berakhir
+  // di atas tepi atas numpad, dan pesan penjelas tetap
+  // tampil (render CI 157 kartu terpotong di tengah).
+  val atasNumpad=rule.onNodeWithTag("numpad-laporan")
+   .fetchSemanticsNode().boundsInWindow.top
+  listOf("Counter Case: kosong","Netto Pres: kosong")
+   .forEach{label->
+    val bawahSplit=rule.onNodeWithContentDescription(label)
+     .fetchSemanticsNode().boundsInWindow.bottom
+    check(bawahSplit<=atasNumpad){
+     "$label terpotong numpad: bawah=$bawahSplit "+
+      "atasNumpad=$atasNumpad"}}
+  rule.onNodeWithText(
+   "Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh.")
+   .assertIsDisplayed()
   simpan("96-laporan-numpad-gelap") }
+
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun laporanNumpadTerang(){
+  laporan(false)
+  klik("Case Sisa Awal"); maju(700)
+  tungguAda("Angka 1","numpad terang tidak terbuka")
+  simpan("173-laporan-numpad-terang") }
 
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
  fun laporanAkhirPekanFrameTerang(){
@@ -795,10 +962,10 @@ class RenderV020Test{
   klikHeader()
   tungguPanel("Pengaturan — buka Pengaturan",
    "panel tidak terbuka")
-  simpan("$awalan-panel"); simpan("124-beranda-jarak-padding-alpha"); simpan("130-beranda-baris12-kartu16-wa-alpha"); simpan("142-beranda-napas14-kartu-grid-hasil"); simpan("149-beranda-panel-spacer13-label1baris"); simpan("152-beranda-kartu-tengah12-flexlink16-wa-alpha055");simpan("157-beranda-panel12-kartu12-flexlink16-wa055")
+  simpan("$awalan-panel")
   maju(700); ketukNode(nodeTag("panel-pengaturan")); maju(900)
   tungguAda("Tema Gelap","Pengaturan tidak terbuka")
-  simpan("$awalan-pengaturan"); simpan("125-pengaturan-kotak-label-ikon"); simpan("131-pengaturan-ramping-bawah-atas-ikon24"); simpan("141-pengaturan-napas20-grid-beranda-hasil"); simpan("150-pengaturan-chip7-kotak36-chevron"); simpan("156-pengaturan-kotak-sempit-kembali24-tanggal1baris");simpan("161-pengaturan-chip8-kotak36-kembali24-tanggal1baris") }
+  simpan("$awalan-pengaturan") }
 
  @Test @Config(qualifiers="w393dp-h640dp-night-xhdpi",
   fontScale=2.0f)

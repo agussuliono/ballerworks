@@ -98,6 +98,9 @@ class LaporanV021Test{
    158f,158f,142f,142f,0f,1f,0f)
   val pekanSaja=tinggiKartuPekanDp(1f,ruang,
    205f,205f,190f,190f,0f,1f,0f)
+  // Entry dibatasi basis+33 di layar tinggi supaya celah
+  // Sisa Awal ke Total Hasil tidak melar (CI 150).
+  assertTrue(tinggi(0f).first<=354f)
   assertEquals(normalSaja.first,tinggi(0f).first,0.001f)
   assertEquals(normalSaja.second,tinggi(0f).second,0.001f)
   assertEquals(pekanSaja.first,tinggi(1f).first,0.001f)
@@ -109,6 +112,30 @@ class LaporanV021Test{
     "entry melompat di f=${i/100f}")
    assertTrue(abs(kini.second-sebelum.second)<=1.2f,
     "hasil melompat di f=${i/100f}")
+   sebelum=kini}}
+
+ @Test fun alokasiNumpadKartuHasilUtuhDiAtasNumpad(){
+  // Ruang kartu menyusut penuh selisih cadangan numpad dan
+  // dock (611 ke 456) dan lantai alokasi ikut turun oleh
+  // progres yang sama: entry 284 dan Hasil 184 pada
+  // numpad terbuka penuh, bukan berhenti di basis lama
+  // 321/190 yang memotong kartu Hasil (render CI 157).
+  fun tinggi(p:Float)=tinggiKartuPekanDp(0f,611f-155f*p,
+   basisHasilNormalDp=205f,basisHasilPekanDp=205f,
+   hasilMinNormalDp=190f,hasilMinPekanDp=190f,
+   extraEntryDp=0f,skalaBasis=1f,pecahanAdaTeks=0f,
+   pecahanNumpad=p)
+  assertEquals(284f,tinggi(1f).first,0.001f)
+  assertEquals(184f,tinggi(1f).second,0.001f)
+  // Kontinu di seluruh progres: tidak ada lompatan tinggi
+  // kartu saat numpad membuka atau menutup.
+  var sebelum=tinggi(0f)
+  for(i in 1..100){
+   val kini=tinggi(i/100f)
+   assertTrue(abs(kini.first-sebelum.first)<=2f,
+    "entry melompat di p=${i/100f}")
+   assertTrue(abs(kini.second-sebelum.second)<=2f,
+    "hasil melompat di p=${i/100f}")
    sebelum=kini}}
 
  @Test fun angkaHasilTalkBackSatuanTerikat(){

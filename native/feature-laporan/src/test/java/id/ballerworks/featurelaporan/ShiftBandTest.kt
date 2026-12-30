@@ -80,11 +80,11 @@ class ShiftBandTest{
  }
 
  @Test fun tinggiBandMengikutiJenis(){
-  // Spacer 8 + pil Shift 50 memberi opsi sentuh 44 sesudah
-  // padding 3 di tiap sisi; editor lain tetap 44.
-  assertEquals(58f,tinggiBandTerbukaDp("shift"))
-  assertEquals(52f,tinggiBandTerbukaDp("tanggal"))
-  assertEquals(52f,tinggiBandTerbukaDp("mesin"))
-  assertEquals(52f,tinggiBandTerbukaDp(null))
+  // Spacer 8 + pil Shift 54 memberi opsi sentuh 48 sesudah
+  // padding 3 di tiap sisi; editor lain tetap 48.
+  assertEquals(62f,tinggiBandTerbukaDp("shift"))
+  assertEquals(56f,tinggiBandTerbukaDp("tanggal"))
+  assertEquals(56f,tinggiBandTerbukaDp("mesin"))
+  assertEquals(56f,tinggiBandTerbukaDp(null))
  }
 }

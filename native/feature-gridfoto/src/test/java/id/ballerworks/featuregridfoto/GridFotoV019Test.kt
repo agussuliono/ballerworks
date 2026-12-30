@@ -55,7 +55,10 @@ class GridFotoV019Test{
   * normalisasi Penuh: tidak ada ruang kosong. */
  private fun sudutTertutup(sel:Sel,bmpW:Int,bmpH:Int,
   selW:Float,selH:Float):Boolean{
-  val dasar=max(selW/bmpW,selH/bmpH)
+  // Dasar cover sadar rotasi v5.12: zoom tersimpan
+  // dikali dasar ini yang menutup sudut sel.
+  val dasar=skalaDasarV512(true,bmpW,bmpH,selW,selH,
+   sel.rotasi)
   val tampilW=bmpW*dasar*sel.scale
   val tampilH=bmpH*dasar*sel.scale
   val rad=Math.toRadians(sel.rotasi.toDouble())
@@ -89,12 +92,11 @@ class GridFotoV019Test{
     assertTrue(sudutTertutup(hasil,bw,bh,sw,sh),
      "kosong bmp ${bw}x$bh sel ${sw}x$sh rot $rot "+
       "awal $awal hasil $hasil")
-    // Skala tidak pernah di bawah minimum cover rotasi dan
-    // zoom lama yang sudah menutup tidak diperkecil.
-    val minRel=skalaRelatifPenuhMinimal(bw,bh,sw,sh,
-     rot.toFloat())
-    assertTrue(hasil.scale>=minRel-0.0001f)
-    if(awal.scale>=minRel)
+    // Zoom v5.12 tidak pernah di bawah 1 dan zoom lama
+    // yang sudah sah tidak diperkecil; yang menutup sel
+    // adalah skala dasar cover sadar rotasi.
+    assertTrue(hasil.scale>=1f)
+    if(awal.scale>=1f)
      dekat(awal.scale,hasil.scale,0.0001f)}}
 
  /** Minimum cover rotasi persis: pada skala minimum satu
@@ -129,11 +131,12 @@ class GridFotoV019Test{
    Sel(scale=2f,off=Offset(0.1f,0f),penuh=true),
    4000,1000,1f,1f)
   dekat(0.1f,sah.off.x);dekat(0f,sah.off.y)
-  // Geser tegak panorama skala 1 tidak punya ruang: dijepit 0.
+  // Geser tegak panorama zoom 1 nyaris tidak punya ruang:
+  // dijepit ke epsilon cover v5.12 saja.
   val tegak=normalisasiPenuh(
    Sel(scale=1f,off=Offset(0f,0.3f),penuh=true),
    4000,1000,1f,1f)
-  dekat(0f,tegak.off.y)}
+  dekat(0f,tegak.off.y,0.01f)}
 
  /** Slider font: rentang 4..22 langkah 1 terasa, kuantisasi
   * menjepit nilai lama/rusak, dan satu sumber ukuran untuk

@@ -2,6 +2,11 @@ package id.ballerworks.featuregridfoto
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
@@ -78,15 +83,16 @@ const val MAKS_PIKSEL_BITMAP_EKSPOR=12_000_000L
 const val MAKS_SISI_BITMAP_EKSPOR=32768
 
 /**
- * Anggaran piksel satu bitmap ekspor. Koreksi EXIF membuat salinan
- * sementara selagi bitmap decode asal masih hidup, jadi anggaran
- * per bitmap dibagi dua. Puncak pasangan asal+salinan tetap setara
- * satu bitmap tanpa koreksi, bukan dua kali batas 12 MP.
+ * Anggaran piksel satu bitmap ekspor. Koreksi EXIF tidak lagi
+ * membuat salinan bitmap: orientasi dilipat ke matriks gambar
+ * ekspor (HasilDecodeEkspor.koreksi), jadi anggaran penuh dipakai
+ * satu bitmap. Pembagian dua lama membuat foto portrait EXIF
+ * 3000x4000 di sel 4096 ter-decode 1500x2000 lalu di-upscale
+ * 2,7x buram. Parameter salinan dipertahankan untuk pemanggil
+ * lama dan tidak lagi mengurangi anggaran.
  */
 fun anggaranPikselDecodeEkspor(maksPiksel:Long,
- perluSalinanOrientasi:Boolean):Long{
- val aman=maksPiksel.coerceAtLeast(1L)
- return if(perluSalinanOrientasi)(aman/2L).coerceAtLeast(1L) else aman}
+ perluSalinanOrientasi:Boolean):Long=maksPiksel.coerceAtLeast(1L)
 
 /**
  * Kebutuhan decode ekspor satu sel. lebar/tinggiDibutuhkan adalah
@@ -97,7 +103,12 @@ fun anggaranPikselDecodeEkspor(maksPiksel:Long,
  */
 data class KebutuhanDecodeEkspor(
  val lebarDibutuhkan:Int,val tinggiDibutuhkan:Int,val sampel:Int,
- val lebarHasil:Int,val tinggiHasil:Int,val pikselHasil:Long)
+ val lebarHasil:Int,val tinggiHasil:Int,val pikselHasil:Long,
+ // True bila hasil sampel pangkat dua yang menutup kebutuhan
+ // melewati anggaran memori: decode presisi per strip ke ukuran
+ // dibutuhkan persis, bukan menaikkan sampel sampai hasil jauh
+ // di bawah kebutuhan (upscale buram di kanvas ekspor).
+ val presisi:Boolean=false)
 
 /**
  * Fungsi murni kebutuhan decode ekspor dari rasio aspek sumber dan
@@ -160,15 +171,18 @@ fun kebutuhanDecodeEkspor(lebarSumber:Int,tinggiSumber:Int,
  while(sampel<max(w,h)){
   val (hw,hh)=hasil(sampel*2)
   if(hw>=perluWi&&hh>=perluHi)sampel*=2 else break}
- // Granularitas pangkat dua bisa membuat hasil jauh di atas batas
- // memori walau kebutuhannya di bawah batas; batas memori menang.
- while(sampel<(1 shl 30)){
-  val (hw,hh)=hasil(sampel)
-  if(hw.toLong()*hh>batasPiksel||max(hw,hh)>batasSisi)sampel*=2
-  else break}
- val (hasilW,hasilH)=hasil(sampel)
+ val (sampelW,sampelH)=hasil(sampel)
+ // Granularitas pangkat dua bisa membuat hasil sampel jauh di
+ // atas anggaran walau kebutuhannya di bawah anggaran (sumber
+ // 6000x4000 sel 4096: sampel 1 hasil 24 MP, sampel 2 hasil
+ // 3000x2000 di-upscale 2x). Jalur presisi men-decode per strip
+ // ke ukuran dibutuhkan persis dalam anggaran yang sama.
+ val presisi=sampelW.toLong()*sampelH>batasPiksel||
+  max(sampelW,sampelH)>batasSisi
+ val hasilW=if(presisi)perluWi else sampelW
+ val hasilH=if(presisi)perluHi else sampelH
  return KebutuhanDecodeEkspor(perluWi,perluHi,sampel,
-  hasilW,hasilH,hasilW.toLong()*hasilH)
+  hasilW,hasilH,hasilW.toLong()*hasilH,presisi)
 }
 
 private fun bacaOrientasiExif(ctx:Context,uri:Uri):Int=try{
@@ -206,15 +220,106 @@ fun pakaiRgb565Ekspor(mime:String?):Boolean=
  mime.equals("image/jpeg",ignoreCase=true)
 
 /**
+ * Hasil decode ekspor: bitmap mentah apa adanya dari berkas dan
+ * koreksi orientasi EXIF yang dilipat pemanggil ke matriks
+ * gambar. Tanpa salinan bitmap terotasi, anggaran piksel penuh
+ * untuk satu bitmap dan foto portrait EXIF tidak lagi
+ * ter-decode separuh lalu di-upscale buram.
+ */
+data class HasilDecodeEkspor(val bitmap:Bitmap,
+ val koreksi:KoreksiOrientasi?){
+ val lebarEfektif:Int get()=
+  if(koreksi?.rotasi==90f||koreksi?.rotasi==270f)
+   bitmap.height else bitmap.width
+ val tinggiEfektif:Int get()=
+  if(koreksi?.rotasi==90f||koreksi?.rotasi==270f)
+   bitmap.width else bitmap.height}
+
+/** Ukuran target decode presisi dalam sumbu berkas mentah:
+ * kebutuhan dihitung dalam sumbu sesudah koreksi EXIF, jadi
+ * rotasi 90/270 menukar sumbunya kembali. */
+fun targetDecodePresisi(lebarDibutuhkan:Int,
+ tinggiDibutuhkan:Int,tukarSumbu:Boolean):Pair<Int,Int> =
+ if(tukarSumbu)tinggiDibutuhkan.coerceAtLeast(1) to
+  lebarDibutuhkan.coerceAtLeast(1)
+ else lebarDibutuhkan.coerceAtLeast(1) to
+  tinggiDibutuhkan.coerceAtLeast(1)
+
+/**
+ * Decode presisi per strip mendatar dengan BitmapRegionDecoder:
+ * tiap strip sumber di-decode pada sampel cover lalu digambar
+ * berskala ke bitmap target ukuran dibutuhkan persis. Puncak
+ * memori hanya bitmap target dalam anggaran plus satu strip,
+ * bukan bitmap sumber utuh. Overlap dua baris sampel di tiap
+ * sambungan strip menjaga penyaringan bilinear tidak berjahit.
+ * Null bila format tidak didukung region decoder atau gagal;
+ * pemanggil jatuh ke decode sampel biasa.
+ */
+private fun decodePresisiStrip(ctx:Context,uri:Uri,
+ lebarSumber:Int,tinggiSumber:Int,targetW:Int,targetH:Int,
+ sampel:Int,config:Bitmap.Config):Bitmap?{
+ var target:Bitmap?=null
+ try{
+  val decoder=ctx.contentResolver.openInputStream(uri)?.use{
+   BitmapRegionDecoder.newInstance(it,false)}?:return null
+  try{
+   if(decoder.width<=0||decoder.height<=0)return null
+   val hasil=Bitmap.createBitmap(targetW,targetH,config)
+   target=hasil
+   val kanvas=Canvas(hasil)
+   val cat=Paint(Paint.FILTER_BITMAP_FLAG)
+   val bandTarget=384
+   var dstY=0
+   while(dstY<targetH){
+    val dstY1=min(targetH,dstY+bandTarget)
+    val srcY0=floor(dstY.toDouble()*tinggiSumber/targetH)
+     .toInt().coerceIn(0,tinggiSumber-1)
+    val srcY1=ceil(dstY1.toDouble()*tinggiSumber/targetH)
+     .toInt().coerceIn(srcY0+1,tinggiSumber)
+    val overlap=max(1,sampel*2)
+    val stripY0=max(0,srcY0-overlap)
+    val stripY1=min(tinggiSumber,srcY1+overlap)
+    val opsi=BitmapFactory.Options().apply{
+     inSampleSize=sampel;inPreferredConfig=config}
+    val strip=decoder.decodeRegion(
+     Rect(0,stripY0,lebarSumber,stripY1),opsi)?:run{
+      hasil.recycle();return null}
+    try{
+     // Kotak sumber di dalam strip untuk pita target ini:
+     // posisi strip ter-decode diskala sampel dari berkas.
+     val skalaStripY=strip.height.toDouble()/
+      (stripY1-stripY0).coerceAtLeast(1)
+     val srcAtas=floor((srcY0-stripY0)*skalaStripY).toInt()
+      .coerceIn(0,strip.height-1)
+     val srcBawah=ceil((srcY1-stripY0)*skalaStripY).toInt()
+      .coerceIn(srcAtas+1,strip.height)
+     kanvas.drawBitmap(strip,
+      Rect(0,srcAtas,strip.width,srcBawah),
+      RectF(0f,dstY.toFloat(),targetW.toFloat(),
+       dstY1.toFloat()),cat)
+    }finally{if(!strip.isRecycled)strip.recycle()}
+    dstY=dstY1}
+   return hasil
+  }finally{decoder.recycle()}
+ }catch(e:OutOfMemoryError){
+  target?.let{if(!it.isRecycled)it.recycle()}
+  return null
+ }catch(e:Exception){
+  target?.let{if(!it.isRecycled)it.recycle()}
+  return null}}
+
+/**
  * Decode ekspor satu sel dari Uri memakai kebutuhanDecodeEkspor:
- * panorama/portrait ekstrem tidak buram karena sumbu pendeknya tidak
- * ikut terpotong batas sisi terpanjang, dan memori dibatasi piksel
- * total. Orientasi EXIF dikoreksi sama seperti decodeSampel.
+ * panorama/portrait ekstrem tidak buram karena sumbu pendeknya
+ * tidak ikut terpotong batas sisi terpanjang, memori dibatasi
+ * piksel total, dan granularitas sampel pangkat dua ditutup
+ * decode presisi per strip. Orientasi EXIF dikembalikan sebagai
+ * koreksi untuk matriks gambar, bukan salinan bitmap.
  */
 fun decodeEkspor(ctx:Context,uri:Uri,lebarSelPx:Int,tinggiSelPx:Int,
  penuh:Boolean,rotasi:Float=0f,skala:Float=1f,
  maksPiksel:Long=MAKS_PIKSEL_BITMAP_EKSPOR,
- maksSisi:Int=MAKS_SISI_BITMAP_EKSPOR):Bitmap?{
+ maksSisi:Int=MAKS_SISI_BITMAP_EKSPOR):HasilDecodeEkspor?{
  val batas=BitmapFactory.Options().apply{inJustDecodeBounds=true}
  ctx.contentResolver.openInputStream(uri)?.use{
   BitmapFactory.decodeStream(it,null,batas)}
@@ -227,26 +332,34 @@ fun decodeEkspor(ctx:Context,uri:Uri,lebarSelPx:Int,tinggiSelPx:Int,
   if(tukarSumbu)batas.outHeight else batas.outWidth,
   if(tukarSumbu)batas.outWidth else batas.outHeight,
   lebarSelPx,tinggiSelPx,penuh,rotasi,skala,anggaran,maksSisi)
+ val config=if(pakaiRgb565Ekspor(batas.outMimeType))
+  Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
+ if(kebutuhan.presisi){
+  val (targetW,targetH)=targetDecodePresisi(
+   kebutuhan.lebarDibutuhkan,kebutuhan.tinggiDibutuhkan,
+   tukarSumbu)
+  val presisi=decodePresisiStrip(ctx,uri,batas.outWidth,
+   batas.outHeight,targetW,targetH,kebutuhan.sampel,config)
+  if(presisi!=null)return HasilDecodeEkspor(presisi,koreksi)}
+ // Jalur sampel biasa, juga cadangan bila strip tidak bisa:
+ // sampel dinaikkan sampai hasil masuk anggaran memori.
+ var sampel=kebutuhan.sampel
+ while(sampel<(1 shl 30)){
+  val hw=(batas.outWidth+sampel-1)/sampel
+  val hh=(batas.outHeight+sampel-1)/sampel
+  if(hw.toLong()*hh>anggaran||
+   max(hw,hh)>maksSisi.coerceAtLeast(1))sampel*=2
+  else break}
  val opsi=BitmapFactory.Options().apply{
-  inSampleSize=kebutuhan.sampel
-  inPreferredConfig=if(pakaiRgb565Ekspor(batas.outMimeType))
-   Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888}
+  inSampleSize=sampel;inPreferredConfig=config}
  var bitmap=ctx.contentResolver.openInputStream(uri)?.use{
   BitmapFactory.decodeStream(it,null,opsi)}?:return null
  try{
-  val matriks=matriksOrientasiExif(orientasi)
-  if(matriks!=null){
-   val tegak=try{
-    Bitmap.createBitmap(bitmap,0,0,bitmap.width,bitmap.height,
-     matriks,true)
-   }catch(e:Exception){null}
-   if(tegak!=null&&tegak!==bitmap){bitmap.recycle();bitmap=tegak}}
   // Pengaman terakhir decoder OEM yang membulatkan sampel.
-  return kecilkanKeBatasMemori(bitmap,
+  bitmap=kecilkanKeBatasMemori(bitmap,
    anggaran,maksSisi.coerceAtLeast(1))
+  return HasilDecodeEkspor(bitmap,koreksi)
  }catch(e:OutOfMemoryError){
-  // createBitmap/createScaledBitmap OOM: bitmap lokal
-  // dibebaskan dulu, lalu OOM diteruskan ke pemanggil.
   if(!bitmap.isRecycled)bitmap.recycle()
   throw e
  }catch(e:Exception){

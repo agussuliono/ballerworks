@@ -130,13 +130,13 @@ class RenderV019Test{
   * saat itu ditelan dan sheet tidak pernah terbuka, jadi
   * tunggu dock benar-benar aktif dulu sebelum mengetuk. */
  private fun tungguDockAktif(){
-  rule.waitUntil(15000){ada("Tata letak")&&
+  rule.waitUntil(15000){ada("Tata Letak")&&
    !ada("Memuat foto")&&!ada("Ekspor berjalan")&&
-   !node("Tata letak").fetchSemanticsNode().config
+   !node("Tata Letak").fetchSemanticsNode().config
     .contains(SemanticsProperties.Disabled)} }
  private fun bukaSheetTataFoto(){
   tungguDockAktif()
-  klikKoordinat("Tata letak")
+  klikKoordinat("Tata Letak")
   klikTepat("Foto")
   check(ada("Ganti foto")){"sheet Tata subtab Foto gagal"} }
  private fun tekanBack(){
@@ -149,7 +149,7 @@ class RenderV019Test{
    Manifest.permission.READ_MEDIA_IMAGES,
    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
   val warna=listOf(0xFF2563EB,0xFFDC2626,0xFF16A34A,
-   0xFFF59E0B,0xFF8B5CF6,0xFF0891B2,0xFFDB2777,0xFF65A30D,
+   0xFFF59E0B,0xFFBECDE2,0xFF0891B2,0xFFDB2777,0xFF65A30D,
    0xFF0EA5E9,0xFF84CC16)
   val berkas=(0 until jumlah).map{i->
    val b=Bitmap.createBitmap(800,600,Bitmap.Config.ARGB_8888)

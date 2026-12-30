@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.Job
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -29,6 +30,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
@@ -49,6 +51,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.Lifecycle
@@ -285,7 +288,7 @@ class MainActivity:ComponentActivity(){
       color=SkyGlass.teks(gelap),fontSize=13.sp,
       lineHeight=18.2.sp,fontWeight=FontWeight.SemiBold,
       modifier=Modifier.weight(1f))
-     Box(Modifier.heightIn(min=44.dp)
+     Box(Modifier.heightIn(min=48.dp)
       .clip(BentukRadiusKartu)
       .clickable(sumberTutupAutosave,indication=null){
        synchronized(kunciGagalAutosave){
@@ -327,11 +330,17 @@ class MainActivity:ComponentActivity(){
     .calculateBottomPadding()
    val tinggiMaks=(konfigurasi.screenHeightDp.dp-atasPanel-
     bawahAman-16.dp).coerceAtLeast(0.dp)
-   val geserPanel=remember{Animatable(0f)}
+   // Geser panel state langsung: delta seretan ditulis seketika
+   // tanpa coroutine snapTo per event yang bisa tertinggal
+   // dari jari. Animasi kembali membawa kecepatan lepas.
+   var geserPanelPx by remember{mutableFloatStateOf(0f)}
+   var jobGeserPanel by remember{mutableStateOf<Job?>(null)}
    val lingkupPanel=androidx.compose.runtime.rememberCoroutineScope()
    val densitasGeser=LocalDensity.current
    val ambangTutup=with(densitasGeser){72.dp.toPx()}
-   LaunchedEffect(panel){if(panel)geserPanel.snapTo(0f)}
+   val ambangKecepatanTutup=with(densitasGeser){520.dp.toPx()}
+   LaunchedEffect(panel){if(panel){
+    jobGeserPanel?.cancel();geserPanelPx=0f}}
    val fokusPanel=remember{FocusRequester()}
    LaunchedEffect(panel){
     if(panel)try{fokusPanel.requestFocus()}catch(e:Exception){}}
@@ -344,7 +353,7 @@ class MainActivity:ComponentActivity(){
     // panel pendek dan garis pemisah mengambang (screenshot HP
     // Mas v0.20). Grid Foto di atas, Pengaturan menempel di
     // bawah dengan satu garis tipis tepat di atas barisnya.
-    val tinggiPanel=minOf(konfigurasi.screenHeightDp.dp*0.80f,
+    val tinggiPanel=minOf(konfigurasi.screenHeightDp.dp*0.75f,
      tinggiMaks)
     val faktorBayangan=LocalFaktorBayangan.current
     val densitasPanel=LocalDensity.current
@@ -356,35 +365,38 @@ class MainActivity:ComponentActivity(){
       .height(tinggiPanel)
       .graphicsLayer{
        val f=faktorBayangan.value.coerceIn(0f,1f)
-       translationX=min(0f,geserPanel.value)
+       translationX=min(0f,geserPanelPx)
        // Bayangan panel dikurangi selama meluncur dan hanya
        // berubah pada langkah kasar supaya tidak diraster ulang
        // tiap frame.
        val langkah=if(f>=0.999f)1f else (f*4f).toInt()/4f
-       shadowElevation=with(densitasPanel){18.dp.toPx()}*
+       shadowElevation=with(densitasPanel){0.dp.toPx()}*
         langkah*langkah
-       shape=BentukRadiusKartu;clip=false}
-      .clip(BentukRadiusKartu)
+       shape=RoundedCornerShape(18.dp);clip=false}
+      .clip(RoundedCornerShape(18.dp))
       .background(SkyGlass.permukaanPanel(gelap))
-      .border(1.dp,remember(gelap){Brush.verticalGradient(listOf(
-       if(gelap)SkyGlass.SorotAtasGelap else SkyGlass.SorotAtasTerang,
-       SkyGlass.tepiKartu(gelap)))},
-       BentukRadiusKartu)
+      .border(1.dp,remember(gelap){SolidColor(if(gelap)SkyGlass.TepiKacaGelapA else SkyGlass.TepiKacaTerangB)},
+       RoundedCornerShape(18.dp))
       // Geser panel ke kiri untuk menutup. Seretan mengikuti jari
       // dan pegas kritis mengembalikan panel bila belum melewati
       // ambang. Ketukan baris tetap bekerja.
       .draggable(
        state=rememberDraggableState{delta->
-        lingkupPanel.launch{
-         geserPanel.snapTo(min(0f,geserPanel.value+delta))}},
+        jobGeserPanel?.cancel()
+        geserPanelPx=min(0f,geserPanelPx+delta)},
        orientation=Orientation.Horizontal,
        enabled=panel,
        onDragStopped={kecepatan->
-        if(geserPanel.value<-ambangTutup||kecepatan<-800f)
+        if(geserPanelPx<-ambangTutup||
+         kecepatan<-ambangKecepatanTutup)
          panel=false
-        else lingkupPanel.launch{
-         if(kurangi)geserPanel.snapTo(0f)
-         else geserPanel.animateTo(0f,pegasKritis(240))}})
+        else if(kurangi)geserPanelPx=0f
+        else{
+         val awalGeser=geserPanelPx
+         jobGeserPanel=lingkupPanel.launch{
+          androidx.compose.animation.core.animate(
+           awalGeser,0f,kecepatan,pegasKritis(240)){nilai,_->
+           geserPanelPx=nilai}}}})
       .telanSentuh()
       .focusRequester(fokusPanel).focusable()
       .testTag("panel-menu")
@@ -403,20 +415,20 @@ class MainActivity:ComponentActivity(){
       // panel 204.
       Column(Modifier.fillMaxSize()
        .padding(horizontal=10.dp)){
-       Spacer(Modifier.height(12.dp))
+       Spacer(Modifier.height(8.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false}){
         IkonGrid(if(gelap)SkyGlass.PanelIkonGelap
          else SkyGlass.PanelIkonTerang,21.dp)}
        Spacer(Modifier.weight(1f))
        HorizontalDivider(color=garis,thickness=1.dp,
-        modifier=Modifier.padding(horizontal=18.dp))
+        modifier=Modifier.padding(horizontal=0.dp))
        Spacer(Modifier.height(10.dp))
        BarisPanel(gelap,teksPanel,"Pengaturan",pengaturan.getar,
         {pengaturanPernahDibuka=true;layar=2;panel=false}){
         IkonGir(if(gelap)SkyGlass.PanelIkonGelap
          else SkyGlass.PanelIkonTerang,22.dp)}
-       Spacer(Modifier.height(14.dp))}}}
+       Spacer(Modifier.height(10.dp))}}}
    // Splash tunggal di atas semua dan melepas diri sesudah
    // animasi persis sumber lama selesai.
    if(splash)SplashBallerWorks(gelap,gelapSistem,kurangi){splash=false}
@@ -434,7 +446,7 @@ class MainActivity:ComponentActivity(){
 internal fun lebarPanelDp(lebarLayarDp:Float,
  fontScale:Float):Float{
  val dasar=(lebarLayarDp*0.42f).coerceIn(204f,288f)
- val fs=if(fontScale.isFinite())fontScale.coerceIn(1f,2f) else 1f
+ val fs=if(fontScale.isFinite())fontScale.coerceIn(1f,1.3f) else 1f
  val nonLabel=84f
  val labelDasar=(dasar-nonLabel).coerceAtLeast(0f)
  return minOf(nonLabel+labelDasar*fs,
@@ -526,16 +538,11 @@ internal fun pecahanTransisiSplash(progres:Float,
   val pecahanLatar=if(kurangi&&gelap!=gelapSistem)
    latarHematGerak.value
   else pecahanTransisiSplash(p,gelap==gelapSistem)
-  drawRect(Brush.linearGradient(
-   gradasiLatar(gelapSistem).zip(gradasiLatar(gelap)){awal,akhir->
-    androidx.compose.ui.graphics.lerp(awal,akhir,pecahanLatar)}))
+  drawRect(SolidColor(gradasiLatar(gelap).first()))
+  val f=if(gelap)Color(0xFF22D3EE) else Color(0xFF0369A1)
   val reveal=easeOut(p/0.45f)
   val radius=unit*(0.42f+0.05f*reveal)
-  drawCircle(Brush.radialGradient(
-   0f to alfa(violet,if(gelap)62 else 34),
-   0.52f to alfa(cyan,if(gelap)28 else 18),
-   1f to Color.Transparent,
-   center=Offset(cx,cy),radius=radius),
+  drawCircle(SolidColor(Color.Transparent),
    radius=radius,center=Offset(cx,cy))
   val ringReveal=easeOut((p-0.08f)/0.55f)
   if(ringReveal>0f){
@@ -545,9 +552,7 @@ internal fun pecahanTransisiSplash(progres:Float,
     style=Stroke(max(1.2f,unit*0.0035f),cap=StrokeCap.Round))
    val sweep=285f*ringReveal
    val start=-90f+(1f-ringReveal)*35f
-   drawArc(Brush.linearGradient(
-    0f to violet,0.42f to violetLembut,0.78f to cyan,1f to teal,
-    start=Offset(cx-rr,cy-rr),end=Offset(cx+rr,cy+rr)),
+   drawArc(SolidColor(f),
     startAngle=start,sweepAngle=sweep,useCenter=false,
     topLeft=Offset(cx-rr,cy-rr),size=Size(rr*2f,rr*2f),
     style=Stroke(max(2.4f,unit*0.006f),cap=StrokeCap.Round))
@@ -599,9 +604,7 @@ internal fun pecahanTransisiSplash(progres:Float,
     topLeft=Offset(kiri,atas),size=Size(lebar,tinggi),
     cornerRadius=CornerRadius(tinggi/2f,tinggi/2f))
    val isi=lebar*easeInOut((p-0.18f)/0.72f)
-   if(isi>0f)drawRoundRect(Brush.horizontalGradient(
-     0f to violet,0.45f to violetLembut,0.80f to cyan,1f to teal,
-     startX=kiri,endX=kiri+lebar),
+   if(isi>0f)drawRoundRect(SolidColor(f),
     topLeft=Offset(kiri,atas),size=Size(isi,tinggi),
     cornerRadius=CornerRadius(tinggi/2f,tinggi/2f),
     alpha=progReveal)}}}
@@ -695,7 +698,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
-  Text(label,color=teksPanel,fontSize=13.5.sp,lineHeight=21.75.sp,
+  // Label panel skala efektif maks 1,3x sejalan lebar panel
+  // yang dibatasi, tidak membengkak di fontScale 2.
+  val skalaLabel=13.5f*minOf(1f,1.3f/
+   LocalDensity.current.fontScale.coerceAtLeast(0.1f))
+  Text(label,color=teksPanel,fontSize=skalaLabel.sp,
+   lineHeight=(skalaLabel*1.35f).sp,
    fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
   IkonChevron(teksPanel.copy(alpha=if(gelap)0.62f else 0.68f),18.dp)}}
@@ -765,7 +773,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
   Box(Modifier.width(lebarSegmen).fillMaxHeight()
    .graphicsLayer{
     translationX=geserState.value.coerceIn(0f,2f)*lebarSegmen.toPx()
-    shadowElevation=with(densitas){3.dp.toPx()}
+    shadowElevation=with(densitas){0.dp.toPx()}
     shape=BentukRadiusKartu;clip=false
     ambientShadowColor=SkyGlass.bayanganKartu(gelap)
     spotShadowColor=SkyGlass.bayanganKartu(gelap)}
@@ -807,150 +815,160 @@ private class PemilikSiklusLayar:LifecycleOwner{
   mutableStateOf(pengaturan.tolBawah.toString())}
  var tolAtas by remember(pengaturan.tolAtas){
   mutableStateOf(pengaturan.tolAtas.toString())}
+ fun saring(v:String):String{
+  val negatif=v.startsWith("-")
+  val digit=v.filter{it.isDigit()}.take(3)
+  return (if(negatif)"-" else "")+digit}
+ fun terapkan(bawahTeks:String,atasTeks:String,akhir:Boolean,kolomBawah:Boolean=true){
+  val bawah=bawahTeks.toIntOrNull()
+  val atas=atasTeks.toIntOrNull()
+  if(bawah==null||atas==null){
+   if(akhir){tolBawah=pengaturan.tolBawah.toString()
+    tolAtas=pengaturan.tolAtas.toString()}
+   return}
+  val b=bawah.coerceIn(-999,999);val a=atas.coerceIn(-999,999)
+  if(b>a){
+   // Jangan tukar diam-diam: jepit kolom yang baru diedit ke
+   // nilai lawannya supaya maksud pengguna tidak berbalik.
+   if(akhir){val jepitB=if(kolomBawah)a else b
+    val jepitA=if(kolomBawah)a else b
+    tolBawah=jepitB.toString();tolAtas=jepitA.toString()
+    ubah(pengaturan.copy(tolBawah=jepitB,tolAtas=jepitA))}
+   return}
+  if(akhir){tolBawah=b.toString();tolAtas=a.toString()}
+  ubah(pengaturan.copy(tolBawah=b,tolAtas=a))}
  Box(Modifier.fillMaxSize()){
   Column(Modifier.widthIn(max=768.dp).fillMaxSize()
    .align(Alignment.TopCenter)
    .verticalScroll(rememberScrollState()).imePadding()
-   .padding(horizontal=30.dp)
-   .padding(top=maxOf(20.dp,
+   .padding(horizontal=16.dp)
+   .padding(top=maxOf(18.dp,
     WindowInsets.statusBars.asPaddingValues()
      .calculateTopPadding()+12.dp),
     bottom=64.dp+WindowInsets.navigationBars.asPaddingValues()
      .calculateBottomPadding())){
+   // Skala font Pengaturan dibatasi 1,15x (audit CI 152
+   // kartu font besar terlalu tinggi untuk isi sedikit):
+   // Beranda: fontScale 2 membuat judul dan kartu
+   // membengkak untuk isi sedikit (render CI 151).
+   val skalaKartu=LocalDensity.current.fontScale
+    .coerceAtMost(1.3f)/LocalDensity.current.fontScale
    Row(verticalAlignment=Alignment.CenterVertically,
-    horizontalArrangement=Arrangement.spacedBy(22.dp)){
+    horizontalArrangement=Arrangement.spacedBy(12.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
-    Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
      .tekanSkala(sumberKembali)
      .semantics{contentDescription="Kembali dari Pengaturan"}
      .clickable(sumberKembali,indication=null){kembali()}
      .padding(horizontal=4.dp,vertical=6.dp),
      contentAlignment=Alignment.Center){
-     IkonChevron(SkyGlass.aksen(gelap),24.dp,kiri=true,tebal=1.9f)}
-    Text("Pengaturan",color=teks,fontSize=28.sp,lineHeight=34.sp,
+     IkonChevron(teks,18.dp,kiri=true,tebal=2.2f)}
+    Text("Pengaturan",color=teks,fontSize=(20f*skalaKartu).sp,
+     lineHeight=(28f*skalaKartu).sp,
      fontWeight=FontWeight.ExtraBold,
      modifier=Modifier.semantics{heading()})}
-   Spacer(Modifier.height(20.dp))
-   // Satu kartu kaca untuk semua baris, tanpa garis tepi
-   // dan tanpa pemisah garis antar baris: pemisahnya
-   // jarak lega tiap baris.
-   Text("Produksi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
-   Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Column(Modifier.padding(vertical=16.dp)){
-     JudulBarisPengaturan(gelap,"Toleransi Flexlink"){warna->
-      IkonToleransi(warna,20.dp)}
-     Spacer(Modifier.height(14.dp))
-     // Kosong atau tanda minus saja tidak disimpan. Saat fokus
-     // hilang teks kembali ke nilai tersimpan yang sama sehingga
-     // tampilan dan hitungan tidak pernah berbeda. Nilai yang
-     // membuat bawah melebihi atas tidak disimpan dan urutannya
-     // dibetulkan saat fokus hilang.
-     fun saring(v:String):String{
-      val negatif=v.startsWith("-")
-      val digit=v.filter{it.isDigit()}.take(3)
-      return (if(negatif)"-" else "")+digit}
-     fun terapkan(bawahTeks:String,atasTeks:String,akhir:Boolean){
-      val bawah=bawahTeks.toIntOrNull()
-      val atas=atasTeks.toIntOrNull()
-      if(bawah==null||atas==null){
-       if(akhir){
-        tolBawah=pengaturan.tolBawah.toString()
-        tolAtas=pengaturan.tolAtas.toString()}
-       return}
-      val b=bawah.coerceIn(-999,999)
-      val a=atas.coerceIn(-999,999)
-      if(b>a){
-       if(akhir){
-        val jepitB=min(b,a);val jepitA=max(b,a)
-        tolBawah=jepitB.toString();tolAtas=jepitA.toString()
-        ubah(pengaturan.copy(tolBawah=jepitB,tolAtas=jepitA))}
-       return}
-      if(akhir){tolBawah=b.toString();tolAtas=a.toString()}
-      ubah(pengaturan.copy(tolBawah=b,tolAtas=a))}
-     Row(Modifier.padding(horizontal=24.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Top){
-      Column(Modifier.weight(1f)){
-       Text("Bawah",color=SkyGlass.redup(gelap),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center,
-        fontSize=11.5.sp,lineHeight=15.sp,
-        fontWeight=FontWeight.Bold)
-       Spacer(Modifier.height(6.dp))
-       // Angka putih dominan Tema C: besar extrabold di
-       // alas cekung tanpa garis tepi (tinta pekat di
-       // Terang, padanan putih Gelap).
-       BidangTeksBallerWorks(tolBawah,{v->
-         tolBawah=saring(v);terapkan(tolBawah,tolAtas,false)},
-        gelap,Modifier.fillMaxWidth(),tinggi=44.dp,
-        radius=12.dp,ukuranFont=20.sp,
-        tebal=FontWeight.ExtraBold,rataTengah=true,
-        keyboard=KeyboardType.Number,
-        deskripsi="Toleransi Flexlink bawah",
-        onFokusHilang={terapkan(tolBawah,tolAtas,true)},
-        warnaTeks=SkyGlass.toleransiAngka(gelap),
-        warnaAlas=SkyGlass.toleransiAlas(gelap))}
-      Column(Modifier.weight(1f)){
-       Text("Atas",color=SkyGlass.redup(gelap),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center,
-        fontSize=11.5.sp,lineHeight=15.sp,
-        fontWeight=FontWeight.Bold)
-       Spacer(Modifier.height(6.dp))
-       BidangTeksBallerWorks(tolAtas,{v->
-         tolAtas=saring(v);terapkan(tolBawah,tolAtas,false)},
-        gelap,Modifier.fillMaxWidth(),tinggi=44.dp,
-        radius=12.dp,ukuranFont=20.sp,
-        tebal=FontWeight.ExtraBold,rataTengah=true,
-        keyboard=KeyboardType.Number,
-        deskripsi="Toleransi Flexlink atas",
-        onFokusHilang={terapkan(tolBawah,tolAtas,true)},
-        warnaTeks=SkyGlass.toleransiAngka(gelap),
-        warnaAlas=SkyGlass.toleransiAlas(gelap))}}}
-   }
-   Spacer(Modifier.height(18.dp))
-   Text("Tampilan",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
-   Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=14.dp,vertical=6.dp)){Column(Modifier.padding(vertical=16.dp)){
-     JudulBarisPengaturan(gelap,"Tema"){warna->
-      IkonTema(warna,24.dp)}
-     Spacer(Modifier.height(14.dp))
-     KontrolTemaGeser(gelap,pengaturan.tema){k->
-      ubah(pengaturan.copy(tema=k))}}
-    Row(Modifier.padding(vertical=24.dp),
+   // Kartu-kartu v5.12 berurutan: Tema, Tanggal Otomatis,
+   // Getar, Toleransi Flexlink, Pembaruan, Tentang.
+   @Composable fun JudulKartu(judul:String){
+    Text(judul,color=teks,fontSize=(14f*skalaKartu).sp,
+     lineHeight=(20f*skalaKartu).sp,
+     fontWeight=FontWeight.Bold)}
+   @Composable fun Keterangan(teksKet:String){
+    Text(teksKet,color=SkyGlass.redup(gelap),
+     fontSize=(13f*skalaKartu).sp,
+     lineHeight=(21f*skalaKartu).sp)}
+   Spacer(Modifier.height(10.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
+    padding=PaddingValues(12.dp)){
+    JudulKartu("Tema")
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     listOf("gelap" to "Gelap","terang" to "Terang",
+      "sistem" to "Sesuai Sistem").forEach{(k,l)->
+      val aktif=pengaturan.tema==k
+      val sumber=remember(k){MutableInteractionSource()}
+      Box(Modifier.weight(1f).heightIn(min=48.dp)
+       .clip(RoundedCornerShape(8.dp))
+       .background(if(aktif)SkyGlass.pilTemaAktif(gelap)
+        else SkyGlass.permukaanDalam(gelap))
+       .border(1.dp,if(aktif)SkyGlass.aksen(gelap)
+        else SkyGlass.tepi(gelap),RoundedCornerShape(8.dp))
+       .tekanSkala(sumber)
+       .selectable(aktif,sumber,indication=null,
+        role=Role.RadioButton){ubah(pengaturan.copy(tema=k))}
+       .semantics{contentDescription="Tema $l"}
+       .padding(horizontal=4.dp,vertical=4.dp),
+       contentAlignment=Alignment.Center){
+       // Satu baris selalu: Sesuai Sistem mengecil pas
+       // lebar tombol pada font besar, tidak pecah dua
+       // baris lebih tinggi dari Gelap/Terang (CI 152).
+       val lebarTombolTema=(androidx.compose.ui.platform.LocalConfiguration.current
+        .screenWidthDp-72f)/3f
+       val fontTema=minOf(13f*skalaKartu,lebarTombolTema/
+        (l.length*0.58f*LocalDensity.current.fontScale
+         .coerceAtLeast(0.1f))).coerceAtLeast(7f)
+       Text(l,color=if(aktif)SkyGlass.aksen(gelap) else teks,
+        fontSize=fontTema.sp,
+        lineHeight=(fontTema*1.3f).sp,
+        fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,
+        maxLines=1,softWrap=false)}}}
+    Spacer(Modifier.height(8.dp))
+    Keterangan("Sesuai Sistem mengikuti mode gelap/terang HP.")}
+   Spacer(Modifier.height(10.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
+    padding=PaddingValues(12.dp)){
+    JudulKartu("Tanggal Otomatis")
+    Row(Modifier.padding(top=8.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(8.dp)){ChipIkonPengaturan(gelap){warna->
-      IkonKalender(warna,24.dp)}
-     BoxWithConstraints(Modifier.weight(1f)){val skalaFont=LocalDensity.current.fontScale;val ukuranFont=(maxWidth.value/(16f*0.62f*skalaFont)).coerceIn(10f,11f);Text("Tanggal Otomatis",color=teks,fontSize=ukuranFont.sp,lineHeight=(ukuranFont*1.3f).sp,letterSpacing=(-0.1).sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false)}
+     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     Box(Modifier.weight(1f)){
+      Keterangan("Tanggal entry mengikuti hari ini dan berganti sendiri saat hari berganti.")}
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
-      ubah={ubah(pengaturan.copy(tanggalOtomatis=it))},
-      mint=true)}
-    Row(Modifier.padding(vertical=24.dp),
+      ubah={ubah(pengaturan.copy(tanggalOtomatis=it))})}}
+   Spacer(Modifier.height(10.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
+    padding=PaddingValues(12.dp)){
+    JudulKartu("Getar")
+    Row(Modifier.padding(top=8.dp),
      verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(22.dp)){
-     ChipIkonPengaturan(gelap){warna->
-      IkonGetar(warna,20.dp)}
-     Text("Getar",color=teks,fontSize=15.sp,
-      lineHeight=20.sp,fontWeight=FontWeight.Bold,
-      modifier=Modifier.weight(1f))
+     horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     Box(Modifier.weight(1f)){
+      Keterangan("Getar halus saat tekan numpad dan simpan.")}
      SaklarBallerWorks(pengaturan.getar,gelap,"Getar halus",
-      pengaturan.getar,
-      ubah={ubah(pengaturan.copy(getar=it))},mint=true)}
-   }
-   Spacer(Modifier.height(18.dp))
-   Text("Aplikasi",color=SkyGlass.redup(gelap),fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
-   Spacer(Modifier.height(8.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),padding=PaddingValues(horizontal=18.dp,vertical=6.dp)){
-    SeksiUpdate(gelap,pengaturan){ubah(it)}
-    // Tentang paling bawah, redup.
-    Row(Modifier.padding(vertical=24.dp),
-     verticalAlignment=Alignment.CenterVertically,
-     horizontalArrangement=Arrangement.spacedBy(22.dp)){
-     ChipIkonPengaturan(gelap,redup=true){warna->
-      IkonInfo(warna,20.dp)}
-     Text("Tentang",color=SkyGlass.redup(gelap),
-      fontSize=13.sp,lineHeight=18.sp,
-      fontWeight=FontWeight.SemiBold,
-      modifier=Modifier.weight(1f))
-     val ctxTentang=LocalContext.current
-     Text("Versi ${UpdateApp.versiTerpasang(ctxTentang)}",
-      color=SkyGlass.redup(gelap),fontSize=12.5.sp,
-      lineHeight=18.sp)}
-   }
-   Spacer(Modifier.height(18.dp))
-  }}}
+      pengaturan.getar,ubah={ubah(pengaturan.copy(getar=it))})}}
+   Spacer(Modifier.height(10.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
+    padding=PaddingValues(12.dp)){
+    JudulKartu("Toleransi Flexlink")
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     BidangTeksBallerWorks(tolBawah,{v->
+       tolBawah=saring(v);terapkan(tolBawah,tolAtas,false)},
+      gelap,Modifier.weight(1f),tinggi=48.dp,radius=8.dp,
+      ukuranFont=(16f*skalaKartu).sp,tebal=FontWeight.Bold,rataTengah=true,
+      keyboard=KeyboardType.Number,
+      deskripsi="Toleransi Flexlink bawah",
+      onFokusHilang={terapkan(tolBawah,tolAtas,true,true)},
+      warnaTeks=SkyGlass.toleransiAngka(gelap),
+      warnaAlas=SkyGlass.toleransiAlas(gelap))
+     BidangTeksBallerWorks(tolAtas,{v->
+       tolAtas=saring(v);terapkan(tolBawah,tolAtas,false)},
+      gelap,Modifier.weight(1f),tinggi=48.dp,radius=8.dp,
+      ukuranFont=(16f*skalaKartu).sp,tebal=FontWeight.Bold,rataTengah=true,
+      keyboard=KeyboardType.Number,
+      deskripsi="Toleransi Flexlink atas",
+      onFokusHilang={terapkan(tolBawah,tolAtas,true,false)},
+      warnaTeks=SkyGlass.toleransiAngka(gelap),
+      warnaAlas=SkyGlass.toleransiAlas(gelap))}}
+   Spacer(Modifier.height(10.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
+    padding=PaddingValues(12.dp)){
+    SeksiUpdate(gelap,pengaturan,skalaKartu){ubah(it)}}
+   Spacer(Modifier.height(10.dp))
+   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
+    padding=PaddingValues(12.dp)){
+    JudulKartu("Tentang")
+    Spacer(Modifier.height(4.dp))
+    val ctxTentang=LocalContext.current
+    Keterangan("BallerWorks — laporan produksi Baller & Stamp. Versi aplikasi ${UpdateApp.versiTerpasang(ctxTentang)}.")}}}}

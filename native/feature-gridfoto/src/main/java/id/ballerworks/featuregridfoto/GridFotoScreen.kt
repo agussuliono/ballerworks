@@ -34,10 +34,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -100,6 +102,48 @@ fun rotasiMentahBerikut(mentah:Float,delta:Float):Float{
   ((delta%360f)+360f)%360f else 0f
  if(!delta.isFinite())return ((mentah%360f)+360f)%360f
  return ((mentah+delta)%360f+360f)%360f}
+/** Snap kardinal halus selama gestur putar: tarikan ke sudut
+ * kardinal menguat mulus di dekatnya dan hilang mulus di tepi
+ * zona 6 derajat sehingga foto tidak melompat sekitar 4 derajat
+ * saat lepas dari zona snap keras. Nilai akhir gestur tetap
+ * di-snap persis snapRotasi saat jari lepas. */
+fun snapRotasiHalus(derajat:Float):Float{
+ if(!derajat.isFinite())return 0f
+ val normal=((derajat%360f)+360f)%360f
+ val target=listOf(0f,90f,180f,270f,360f).minBy{abs(it-normal)}
+ val d=normal-target
+ if(abs(d)>=6f)return normal
+ val t=abs(d)/6f
+ val mulus=t*t*(3f-2f*t)
+ return ((target+d*mulus)%360f+360f)%360f}
+/** Putar vektor searah jarum jam (koordinat layar y ke bawah). */
+fun putarVektor(v:Offset,derajat:Float):Offset{
+ val rad=Math.toRadians(derajat.toDouble())
+ val c=cos(rad).toFloat();val sn=sin(rad).toFloat()
+ return Offset(v.x*c-v.y*sn,v.x*sn+v.y*c)}
+/** Geser sesudah rotasi berjangkar centroid: titik foto di
+ * bawah centroid tetap di bawah centroid, bukan berporos
+ * pusat foto sehingga meleset dari jari. */
+fun geserJangkarRotasi(centroid:Offset,pusat:Offset,
+ geserLama:Offset,deltaDerajat:Float):Offset=
+ centroid-pusat-putarVektor(centroid-pusat-geserLama,deltaDerajat)
+/** Skala pengguna terpisah dari skala tampil cover-rotasi:
+ * memutar ke 45 derajat menaikkan tampilan ke cover, memutar
+ * kembali tidak meninggalkan zoom permanen (ratchet). */
+fun skalaPenggunaBerikut(pengguna:Float,zoom:Float,
+ skalaAwal:Float):Float{
+ val aman=if(pengguna.isFinite()&&pengguna>0f)pengguna else 1f
+ val z=if(zoom.isFinite()&&zoom>0f)zoom else 1f
+ return (aman*z).coerceIn(minOf(1f,skalaAwal),
+  maxOf(4f,skalaAwal))}
+/** Zoom tampil gestur sistem v5.12: skala tersimpan adalah
+ * zoom 1..4 terhadap skala dasar sadar rotasi (coverScale
+ * atau fitScale gridfoto.js), jadi memutar foto Penuh
+ * menaikkan skala dasarnya sendiri dan zoom pengguna tidak
+ * ikut naik (tidak ratchet) dan tidak menyusut di bawah 1. */
+fun skalaTampilGestur(pengguna:Float,penuh:Boolean,
+ bmpW:Int,bmpH:Int,selW:Float,selH:Float,rotasi:Float):Float=
+ if(penuh)maxOf(pengguna,1f) else pengguna
 fun masukSnapKardinal(sebelum:Float,sesudah:Float):Boolean{
  fun kardinal(v:Float)=v==0f||v==90f||v==180f||v==270f
  return kardinal(sesudah)&&!kardinal(sebelum)}
@@ -149,62 +193,105 @@ fun skalaRelatifPenuhMinimal(bmpW:Int,bmpH:Int,selW:Float,
  if(dasar<=0f||!dasar.isFinite())return 1f
  return skalaCoverRotasi(bmpW,bmpH,selW,selH,rotasi)/dasar}
 /**
- * Jepit geser mode Penuh di bingkai rotasi gambar, bukan kotak
- * pembatas layar: ruang pan sah per sumbu gambar adalah
- * (ukuran tampil - kebutuhan sel terproyeksi)/2. Jepit kotak
- * pembatas lama membiarkan sudut sel kosong saat rotasi.
- * off dan selW/selH dalam satuan yang sama.
+ * Skala dasar v5.12 (coverScale/fitScale gridfoto.js):
+ * Penuh menutup sel pada rotasi berapa pun dengan epsilon
+ * +0,3 persen supaya garis rambut latar tidak tersisa di
+ * tepi sel, Pas memuat seluruh foto terotasi di dalam sel.
+ * Satuan selW/selH bebas asal konsisten dengan off.
  */
-fun jepitGeserPenuh(off:Offset,bmpW:Int,bmpH:Int,selW:Float,
- selH:Float,skalaRelatif:Float,rotasi:Float):Offset{
+fun skalaDasarV512(penuh:Boolean,bmpW:Int,bmpH:Int,
+ selW:Float,selH:Float,rotasi:Float):Float{
+ val w=bmpW.coerceAtLeast(1).toFloat()
+ val h=bmpH.coerceAtLeast(1).toFloat()
  val sw=if(selW.isFinite()&&selW>0f)selW else 1f
  val sh=if(selH.isFinite()&&selH>0f)selH else 1f
- val skala=if(skalaRelatif.isFinite()&&skalaRelatif>0f)
-  skalaRelatif else 1f
- val dasar=skalaDasarPenuh(bmpW,bmpH,sw,sh)
- val tampilW=bmpW.coerceAtLeast(1)*dasar*skala
- val tampilH=bmpH.coerceAtLeast(1)*dasar*skala
  val rad=Math.toRadians(
   (if(rotasi.isFinite())rotasi else 0f).toDouble())
- val c=cos(rad).toFloat();val s=sin(rad).toFloat()
- val maksU=max(0f,(tampilW-(abs(c)*sw+abs(s)*sh))/2f)
- val maksV=max(0f,(tampilH-(abs(s)*sw+abs(c)*sh))/2f)
+ val c=abs(cos(rad)).toFloat();val sn=abs(sin(rad)).toFloat()
+ return if(penuh)
+  max((c*sw+sn*sh)/w,(sn*sw+c*sh)/h)*1.003f
+ else minOf(sw/(w*c+h*sn),sh/(w*sn+h*c))}
+/**
+ * Jepit geser persis clampOffset v5.12: sudut sel
+ * diproyeksikan ke sumbu gambar. Penuh menjaga sudut sel
+ * tetap di dalam foto (disentuh pinggirnya tidak membuka
+ * ruang kosong), Pas menjaga foto tetap di dalam bingkai
+ * sel terotasi. off dan selW/selH dalam satuan yang sama,
+ * zoom adalah skala tersimpan terhadap skala dasar v5.12.
+ */
+fun jepitGeserV512(off:Offset,penuh:Boolean,bmpW:Int,
+ bmpH:Int,selW:Float,selH:Float,zoom:Float,
+ rotasi:Float):Offset{
+ val sw=if(selW.isFinite()&&selW>0f)selW else 1f
+ val sh=if(selH.isFinite()&&selH>0f)selH else 1f
+ val z=if(zoom.isFinite()&&zoom>0f)zoom else 1f
+ val dasar=skalaDasarV512(penuh,bmpW,bmpH,sw,sh,rotasi)
+ val hw=dasar*z*bmpW.coerceAtLeast(1)/2f
+ val hh=dasar*z*bmpH.coerceAtLeast(1)/2f
+ val rad=Math.toRadians(
+  (if(rotasi.isFinite())rotasi else 0f).toDouble())
+ val c=cos(rad).toFloat();val sn=sin(rad).toFloat()
+ var minX=Float.MAX_VALUE;var maxX=-Float.MAX_VALUE
+ var minY=Float.MAX_VALUE;var maxY=-Float.MAX_VALUE
+ for(sx in listOf(-1f,1f))for(sy in listOf(-1f,1f)){
+  val x=sx*sw/2f;val y=sy*sh/2f
+  val px=x*c+y*sn;val py=-x*sn+y*c
+  minX=minOf(minX,px);maxX=maxOf(maxX,px)
+  minY=minOf(minY,py);maxY=maxOf(maxY,py)}
  val ox=if(off.x.isFinite())off.x else 0f
  val oy=if(off.y.isFinite())off.y else 0f
- val pu=(ox*c+oy*s).coerceIn(-maksU,maksU)
- val pv=(-ox*s+oy*c).coerceIn(-maksV,maksV)
- return Offset(pu*c-pv*s,pu*s+pv*c)}
+ var oxp=ox*c+oy*sn;var oyp=-ox*sn+oy*c
+ if(penuh){
+  val loX=maxX-hw;val hiX=minX+hw
+  val loY=maxY-hh;val hiY=minY+hh
+  oxp=if(loX>hiX)(loX+hiX)/2f else oxp.coerceIn(loX,hiX)
+  oyp=if(loY>hiY)(loY+hiY)/2f else oyp.coerceIn(loY,hiY)
+ }else{
+  val loX=minX+hw;val hiX=maxX-hw
+  val loY=minY+hh;val hiY=maxY-hh
+  oxp=if(loX>hiX)(loX+hiX)/2f else oxp.coerceIn(loX,hiX)
+  oyp=if(loY>hiY)(loY+hiY)/2f else oyp.coerceIn(loY,hiY)}
+ return Offset(oxp*c-oyp*sn,oxp*sn+oyp*c)}
+/** Jepit geser Penuh: nama lama pemanggil gestur, kini
+ * satu jalur clampOffset v5.12. */
+fun jepitGeserPenuh(off:Offset,bmpW:Int,bmpH:Int,selW:Float,
+ selH:Float,skalaRelatif:Float,rotasi:Float):Offset=
+ jepitGeserV512(off,true,bmpW,bmpH,selW,selH,
+  maxOf(skalaRelatif,1f),rotasi)
 /**
- * Normalisasi transform mode Penuh: skala dinaikkan ke minimum
- * cover rotasi bila transform lama/transisi beku di bawahnya
- * dan geser dijepit supaya tidak ada ruang kosong. Zoom lama
- * yang sudah menutup tidak diperkecil. Mode Pas tidak diubah.
+ * Normalisasi transform mode Penuh sistem v5.12: zoom
+ * di bawah 1 (transform lama/transisi beku) naik ke 1
+ * karena skala dasar cover sadar rotasi yang menutup sel,
+ * dan geser dijepit clampOffset. Zoom lama yang sudah
+ * menutup tidak diperkecil. Mode Pas tidak diubah.
  * Satu jalur untuk editor, gestur, sheet, dan ekspor.
  */
 fun normalisasiPenuh(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
  selH:Float):Sel{
  val a=sel.aman()
  if(!a.penuh)return a
- val skalaMin=skalaRelatifPenuhMinimal(bmpW,bmpH,selW,selH,
-  a.rotasi)
- // Jalan cepat render: sudah cover dan geser sah tidak
- // dihitung ulang tiap frame gambar.
- if(a.scale>=skalaMin&&jepitGeserPenuh(a.off,bmpW,bmpH,
-   selW,selH,a.scale,a.rotasi)==a.off)return a
- val skala=max(a.scale,skalaMin)
+ val zoom=maxOf(a.scale,1f)
+ var off=jepitGeserV512(a.off,true,bmpW,bmpH,selW,selH,
+  zoom,a.rotasi)
  // Jepit rotasi dapat menghasilkan komponen off di luar
- // batas aman -1..1. Memotongnya sekali sesudah jepit membuka
- // sudut sel. Proyeksi bergantian ke bingkai rotasi dan kotak
- // aman konvergen ke irisan keduanya tanpa mengubah skala.
- var off=a.off
+ // batas aman -1..1. Memotongnya sekali sesudah jepit
+ // membuka sudut sel. Proyeksi bergantian ke bingkai
+ // rotasi dan kotak aman konvergen ke irisan keduanya.
  repeat(32){
-  off=jepitGeserPenuh(off,bmpW,bmpH,selW,selH,skala,
-   a.rotasi)
   off=Offset(off.x.coerceIn(-1f,1f),
-   off.y.coerceIn(-1f,1f))}
- off=jepitGeserPenuh(off,bmpW,bmpH,selW,selH,skala,
-  a.rotasi)
- return a.copy(scale=skala,off=off).aman()}
+   off.y.coerceIn(-1f,1f))
+  off=jepitGeserV512(off,true,bmpW,bmpH,selW,selH,
+   zoom,a.rotasi)}
+ return a.copy(scale=zoom,off=off).aman()}
+/** Normalisasi kedua mode persis drawImageInCell v5.12:
+ * Penuh cover, Pas contain, geser selalu clampOffset
+ * sebelum digambar di editor dan ekspor. */
+fun normalisasiV512(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
+ selH:Float):Sel{
+ val a=sel.aman()
+ if(a.penuh)return normalisasiPenuh(a,bmpW,bmpH,selW,selH)
+ return a.copy(off=jepitGeserV512(a.off,false,bmpW,bmpH,
+  selW,selH,a.scale,a.rotasi)).aman()}
 
 /** Transform yang benar-benar digambar editor. Mode Penuh
  * wajib menutup sel penuh termasuk selama animasi alih
@@ -216,9 +303,7 @@ fun normalisasiPenuh(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
  * menegaskan jaminan yang sama pada kedua keadaan. */
 fun transformTampil(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
  selH:Float,animasiAlih:Boolean):Sel=
- if(sel.penuh)
-  normalisasiPenuh(sel,bmpW,bmpH,selW,selH)
- else sel.aman()
+ normalisasiV512(sel,bmpW,bmpH,selW,selH)
 
 fun Sel.aman():Sel=Sel(
  scale=if(scale.isFinite())scale.coerceIn(0.01f,16f) else 1f,
@@ -343,10 +428,11 @@ fun skalaFontOverlayEditor(fontScale:Float):Float{
  return kotlin.math.sqrt(aman.toDouble()).toFloat().coerceIn(1f,1.25f)}
 
 /**
- * Parameter transformasi bersama editor dan ekspor. Skala dasar
- * editor 1 karena ContentScale menangani Pas Penuh dan skala dasar
- * ekspor adalah skala Pas Penuh piksel. Tanda balik dan rotasi dan
- * geser pecahan papan identik di kedua permukaan.
+ * Parameter transformasi ekspor: skala dasar adalah
+ * coverScale/fitScale v5.12 sadar rotasi dalam piksel sel.
+ * Editor menggambar bitmap utuh dengan dasar yang sama di
+ * GambarSelV512. Tanda balik dan rotasi dan geser pecahan
+ * papan identik di kedua permukaan.
  */
 data class ParameterTransformasi(val skalaX:Float,val skalaY:Float,
  val rotasi:Float,val geserX:Float,val geserY:Float)
@@ -390,6 +476,16 @@ fun transformAksesibilitas(sel:Sel,zoomFaktor:Float,
 fun warnaHex(hex:String,jatuh:Color=Color.Black):Color=try{
  Color(android.graphics.Color.parseColor(hex))}catch(e:Exception){jatuh}
 fun hexWarna(w:Color):String="#%06X".format(w.toArgb() and 0xFFFFFF)
+/** Potong teks per grapheme (bukan Char UTF-16) supaya emoji
+ * di batas tidak menjadi surrogate rusak. */
+fun potongGrapheme(teks:String,maks:Int):String{
+ val it=java.text.BreakIterator.getCharacterInstance()
+ it.setText(teks);var batas=0;var hitung=0
+ while(hitung<maks){
+  val berikut=it.next()
+  if(berikut==java.text.BreakIterator.DONE)return teks
+  batas=berikut;hitung++}
+ return teks.substring(0,batas)}
 
 /**
  * Pusat teks dijaga di dalam papan. Lebar dan tinggi adalah pecahan
@@ -534,11 +630,12 @@ fun bentukBarisKustom(jumlah:Int,baris:Int):Pair<Int,Int>{
 
 /** Target snap sheet sesudah seret badan atau gagang. */
 fun targetSheetSetelahSeret(geserPx:Float,ciutPx:Float,
- tutupPx:Float,kecepatanY:Float,ambangTutupPx:Float):Float=
+ tutupPx:Float,kecepatanY:Float,ambangTutupPx:Float,
+ ambangKecepatanPx:Float=900f):Float=
  when{
-  kecepatanY>900f&&geserPx>ciutPx*0.5f->tutupPx
-  kecepatanY>900f->ciutPx
-  kecepatanY<-900f->0f
+  kecepatanY>ambangKecepatanPx&&geserPx>ciutPx*0.5f->tutupPx
+  kecepatanY>ambangKecepatanPx->ciutPx
+  kecepatanY<-ambangKecepatanPx->0f
   geserPx>ambangTutupPx->tutupPx
   geserPx<ciutPx/2f->0f
   else->ciutPx}
@@ -684,7 +781,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  val labelGuidePapanState=remember{mutableStateOf("")}
  var labelGuidePapan by labelGuidePapanState
  val alphaGuidePapan=remember{Animatable(0f)}
+ // durasiGerak itu @Composable: dibaca di sini, dipakai
+ // coroutine gestur yang bukan konteks Composable.
+ val durasiGuidePapan=durasiGerak(350)
  var jobGuidePapan by remember{mutableStateOf<Job?>(null)}
+ // Animasi snap kardinal papan sesudah jari lepas, sama
+ // seperti jalur sel: tersimpan final seketika, tampilan
+ // menyusul pegas singkat tanpa lompatan derajat.
+ val durasiSnapPapan=durasiGerak(200)
+ var jobSnapPapan by remember{mutableStateOf<Job?>(null)}
  var ketukDuaPapanTerakhir by remember{
   mutableStateOf<KetukDuaJariTerakhir?>(null)}
  // Sheet padat: sheet dan dock 47 persen layar, ciut bergeser 5 persen,
@@ -704,18 +809,18 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // setinggi 47 persen layar supaya papan tidak makin tertutup.
  val navBawahDp=WindowInsets.navigationBars.asPaddingValues()
   .calculateBottomPadding()
- val tinggiDockDp=maxOf(68.dp,
-  (38f+16f*densitasAwal.fontScale).dp)+navBawahDp
+ val tinggiDockDp=maxOf(58.dp,
+  (47f+11f*densitasAwal.fontScale).dp)+navBawahDp
  val dockPx=with(densitasAwal){tinggiDockDp.toPx()}
  // Pecahan sheet tetap 0.45 untuk Tata dan Teks. Pecahan
  // berbeda per tab membuat tinggi sheet dan skala papan ikut
  // beranimasi tiap ganti tab bersamaan fade isi sehingga
  // pergantian terasa ribet dan papan ikut bergerak.
  val kurangiGerakSheet=LocalGerakKurangi.current
- val pecahanSheet=0.60f
+ val pecahanSheet=0.46f
  val tinggiSheetPx=(with(densitasAwal){
   (tinggiLayarDp*pecahanSheet).toPx()}-dockPx).coerceAtLeast(1f)
- val ciutSheetPx=with(densitasAwal){(tinggiLayarDp*0.05f).toPx()}
+ val ciutSheetPx=with(densitasAwal){(tinggiLayarDp*0.08f).toPx()}
  // Tutup penuh cukup sejauh tinggi sheet: wadah sheet ter-clip
  // tepat di atas dock sehingga sheet ciut tidak menutup dock.
  val tutupSheetPx=tinggiSheetPx
@@ -1143,22 +1248,20 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  Column(Modifier.fillMaxSize()){
   // Kepala Aurora Glass melayang: kartu kaca membulat di atas
   // latar bersama, permukaan dock SkyGlass yang sama.
-  Column(Modifier.padding(
+  Column(Modifier.background(barBg).padding(
    top=WindowInsets.statusBars.asPaddingValues()
-    .calculateTopPadding()+8.dp,
-   start=12.dp,end=12.dp)){
+    .calculateTopPadding(),
+   start=8.dp,end=8.dp)){
    // Font besar: SIMPAN pindah baris kedua supaya judul editor
    // tidak terpotong tombol yang ikut membesar.
    val kepalaDuaBaris=kepalaEditorDuaBaris(
     densitasAwal.fontScale,langkah=="editor")
    val tombolSimpan:@Composable (Modifier)->Unit={modifierSimpan->
     val sumberSimpan=remember{MutableInteractionSource()}
-    Box(modifierSimpan.heightIn(min=44.dp)
-     .shadow(6.dp,RoundedCornerShape(999.dp))
-     .clip(RoundedCornerShape(999.dp))
+    Box(modifierSimpan.heightIn(min=48.dp)
+     .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(SkyGlass.brushTombolUtama(gelap))
-     .border(1.dp,SkyGlass.MintGridFoto,RoundedCornerShape(999.dp))
+     .background(if(gelap)SolidColor(SkyGlass.Lime) else SkyGlass.brushTombolUtama(gelap))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
@@ -1166,19 +1269,19 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .semantics{contentDescription="Selesai, ekspor HD 4096"
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
-     Text("Selesai",
-      color=Color(0xFF0B1220),
-      fontSize=14.sp,lineHeight=20.sp,maxLines=1,
+     Text("SIMPAN",
+      color=if(gelap)Color(0xFF10240A) else Color.White,
+      fontSize=13.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
    Column(Modifier.fillMaxWidth().heightIn(min=56.dp)
-    .padding(horizontal=12.dp,vertical=4.dp),
+    .padding(horizontal=0.dp,vertical=4.dp),
     verticalArrangement=Arrangement.spacedBy(12.dp)){
    Row(Modifier.fillMaxWidth(),
     verticalAlignment=Alignment.CenterVertically,
     horizontalArrangement=Arrangement.spacedBy(12.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
-    Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
      .tekanSkala(sumberKembali)
      .clickable(sumberKembali,indication=null,
@@ -1194,21 +1297,19 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      IkonChevron(if(gelap)Color(0xFFF4F8FF) else Color(0xFF334155),24.dp,kiri=true,tebal=2.2f)}
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
-      color=warnaTeks,fontSize=if(lebarLayarDp<360)16.sp else 19.sp,
-      lineHeight=25.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,
+      color=SkyGlass.teks(gelap),
+      fontSize=16.sp,lineHeight=25.sp,
+      fontWeight=FontWeight.Bold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
-      modifier=Modifier.semantics{heading()})
-     if(langkah!="pratinjau")Text("Susun foto jadi kolase.",
-      color=SkyGlass.redup(gelap),fontSize=13.sp,lineHeight=22.sp,
-      maxLines=1,overflow=TextOverflow.Ellipsis)}
+      modifier=Modifier.semantics{heading()})}
     if(langkah=="editor"){
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
     if(langkah=="pratinjau"){
      val sumberKeluar=remember{MutableInteractionSource()}
-     Box(Modifier.heightIn(min=44.dp)
+     Box(Modifier.heightIn(min=48.dp)
       .shadow(6.dp,RoundedCornerShape(999.dp))
       .clip(RoundedCornerShape(999.dp))
-      .background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelapPekat,SkyGlass.KacaGelapPekat)) else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
+      .background(if(gelap)SolidColor(SkyGlass.KacaGelapPekat) else SkyGlass.permukaanSel(gelap)).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp))
       .tekanSkala(sumberKeluar)
       .clickable(sumberKeluar,indication=null,
        enabled=!sibuk){keluarKeLaporan(false)}
@@ -1216,11 +1317,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .semantics{contentDescription="Keluar Grid Foto"
        if(sibuk)disabled()},
       contentAlignment=Alignment.Center){
-      Text("Keluar",color=SkyGlass.RedupGelap,fontSize=13.sp,
+      Text("Keluar",color=SkyGlass.redup(gelap),fontSize=13.sp,
        lineHeight=20.sp,maxLines=1,
        fontWeight=FontWeight.ExtraBold)}}
     }
-   if(kepalaDuaBaris)tombolSimpan(Modifier.fillMaxWidth())}}
+   if(kepalaDuaBaris)tombolSimpan(
+    Modifier.align(Alignment.End).widthIn(min=150.dp))}}
   if(pesanGalat!=null)Row(Modifier.fillMaxWidth()
    .background(SkyGlass.galatBg(gelap))
    .padding(horizontal=14.dp,vertical=4.dp),
@@ -1229,7 +1331,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f)
      .semantics{liveRegion=LiveRegionMode.Polite})
    TextButton(onClick={pesanGalat=null},
-    modifier=Modifier.heightIn(min=44.dp)){
+    modifier=Modifier.heightIn(min=48.dp)){
     Text("Tutup",fontWeight=FontWeight.ExtraBold)}}
   if(memuatFoto)Row(Modifier.fillMaxWidth()
    .padding(horizontal=24.dp,vertical=18.dp),
@@ -1272,11 +1374,44 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    var ukuranPreview by remember{mutableStateOf(
     androidx.compose.ui.unit.IntSize.Zero)}
    val skalaZoomTerkini by rememberUpdatedState(skalaZoom)
+   // Ketuk dua kali pratinjau beranimasi pegas kritis yang sama
+   // dengan alih Pas Penuh, berjangkar titik ketuk, bukan
+   // melompat seketika 1 ke 2,2. Cubit membatalkan animasi dan
+   // lanjut dari nilai tampil persis.
+   var jobZoomPreview by remember{mutableStateOf<Job?>(null)}
+   val durasiZoomPreview=durasiGerak(300)
+   fun alihZoomPreview(titik:Offset?){
+    val targetSkala=if(skalaZoom>1f)1f else 2.2f
+    val maksX=(targetSkala-1f)*ukuranPreview.width/2f
+    val maksY=(targetSkala-1f)*ukuranPreview.height/2f
+    val targetGeser=if(targetSkala<=1f)Offset.Zero
+     else if(titik!=null)Offset(
+      ((ukuranPreview.width/2f-titik.x)*(targetSkala-1f))
+       .coerceIn(-maksX,maksX),
+      ((ukuranPreview.height/2f-titik.y)*(targetSkala-1f))
+       .coerceIn(-maksY,maksY))
+     else Offset(geserZoom.x.coerceIn(-maksX,maksX),
+      geserZoom.y.coerceIn(-maksY,maksY))
+    jobZoomPreview?.cancel()
+    if(durasiZoomPreview<=0){
+     skalaZoom=targetSkala;geserZoom=targetGeser;return}
+    val awalSkala=skalaZoom;val awalGeser=geserZoom
+    jobZoomPreview=scope.launch{
+     androidx.compose.animation.core.animate(0f,1f,0f,
+      pegasKritis(300)){fraksi,_->
+      // Skala berinterpolasi logaritmik: rasa zoom merata.
+      skalaZoom=exp(ln(awalSkala.coerceAtLeast(0.01f))+
+       (ln(targetSkala)-ln(awalSkala.coerceAtLeast(0.01f)))*
+        fraksi)
+      geserZoom=Offset(
+       awalGeser.x+(targetGeser.x-awalGeser.x)*fraksi,
+       awalGeser.y+(targetGeser.y-awalGeser.y)*fraksi)}
+     skalaZoom=targetSkala;geserZoom=targetGeser}}
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
     .navigationBarsPadding().padding(horizontal=12.dp,vertical=4.dp),
     contentAlignment=Alignment.Center){
    val papanPreview=minOf(maxWidth,
-    (maxHeight-36.dp).coerceAtLeast(0.dp))
+    (maxHeight-172.dp).coerceAtLeast(0.dp))
    Column(horizontalAlignment=Alignment.CenterHorizontally,
     verticalArrangement=Arrangement.Center){
     Box(Modifier.size(papanPreview)
@@ -1287,12 +1422,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       RoundedCornerShape(12.dp))
      .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
      .pointerInput(Unit){
-      detectTapGestures(onDoubleTap={
-       if(skalaZoom>1f){skalaZoom=1f;geserZoom=Offset.Zero}
-       else skalaZoom=2.2f})}
+      detectTapGestures(onDoubleTap={titik->
+       alihZoomPreview(titik)})}
      .pointerInput(Unit){
       detectTransformGestures{_,pan,zoom,_->
        if(skalaZoomTerkini>1f||zoom>1f){
+        jobZoomPreview?.cancel()
         if(zoom.isFinite()&&zoom>0f)
          skalaZoom=(skalaZoom*zoom).coerceIn(1f,4f)
         if(pan.x.isFinite()&&pan.y.isFinite()){
@@ -1306,8 +1441,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       "Preview grid foto final. Ketuk dua kali untuk zoom"
       customActions=listOf(CustomAccessibilityAction(
        if(skalaZoom>1f)"Perkecil preview" else "Perbesar preview"){
-       if(skalaZoom>1f){skalaZoom=1f;geserZoom=Offset.Zero}
-       else skalaZoom=2.2f;true})},
+       alihZoomPreview(null);true})},
      contentAlignment=Alignment.Center){
      if(pratinjauTampil!=null)Image(
       pratinjauTampil.asImageBitmap(),
@@ -1327,35 +1461,39 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp);Spacer(Modifier.height(28.dp))
-    Row(Modifier.fillMaxWidth(),
-     horizontalArrangement=Arrangement.spacedBy(22.dp)){
+    Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=SkyGlass.redup(gelap),fontSize=13.sp);Spacer(Modifier.height(16.dp))
+    // Susunan Hasil Akhir v5.12: Kirim WA hijau selebar
+    // penuh 48dp radius 14 teks putih, Kembali Mengedit
+    // selebar penuh di bawahnya (audit CI 152 P0 teks
+    // gelap di atas navy kontras 1,3).
+    Column(Modifier.fillMaxWidth(),
+     verticalArrangement=Arrangement.spacedBy(10.dp)){
      val sumberWa=remember{MutableInteractionSource()}
-     Box(Modifier.weight(1.45f).heightIn(min=56.dp)
-      .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
-      .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-      .background(SkyGlass.brushTombolUtama(gelap))
+     Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
+      .shadow(8.dp,RoundedCornerShape(14.dp))
+      .clip(RoundedCornerShape(14.dp))
+      .background(SkyGlass.HijauWA)
       .tekanSkala(sumberWa,0.985f)
       .clickable(sumberWa,indication=null){kirimWa()}
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
-      Text("Kirim WA",color=Color(0xFF0B1220),
-       fontSize=15.sp,lineHeight=20.sp,maxLines=1,
+      Text("Kirim WA",color=Color.White,
+       fontSize=13.sp,lineHeight=18.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
        modifier=Modifier.padding(horizontal=8.dp))}
      val sumberEdit=remember{MutableInteractionSource()}
-     Box(Modifier.weight(1f).heightIn(min=56.dp)
-      .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+     Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
+      .clip(RoundedCornerShape(14.dp))
       .background(SkyGlass.permukaanSel(gelap))
       .border(1.dp,SkyGlass.tepiKartu(gelap),
-       RoundedCornerShape(SkyGlass.RadiusKartu))
+       RoundedCornerShape(14.dp))
       .tekanSkala(sumberEdit,0.985f)
       .clickable(sumberEdit,indication=null){
        bebasPratinjau();langkah="editor"}
       .semantics{contentDescription="Edit lagi"},
       contentAlignment=Alignment.Center){
-      Text("Edit Lagi",color=warnaTeks,fontSize=14.sp,
+      Text("Kembali Mengedit",color=warnaTeks,fontSize=14.sp,
        lineHeight=20.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
@@ -1369,7 +1507,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // graphicsLayer saja sehingga gerak sheet tidak merekomposisi
    // papan dan tidak menganimasikan ukuran layout.
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .padding(horizontal=12.dp,vertical=4.dp),
+    .padding(horizontal=8.dp,vertical=8.dp),
+    // Papan persegi dibatasi lebar: sisa vertikal layar
+    // tinggi dibagi sama atas-bawah (tengah panggung,
+    // render CI 151 kosong bawah jauh lebih besar) dan
+    // fitPapanDiAtasSheet memang mengasumsikan papan
+    // mulai dari tengah saat sheet terbuka.
     contentAlignment=Alignment.Center){
     val aksiDp=0.dp
     val papan=minOf(maxWidth,
@@ -1439,8 +1582,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .clip(RoundedCornerShape(12.dp))
       .border(1.dp,SkyGlass.tepiKartu(gelap),
        RoundedCornerShape(12.dp))
-      .background(SkyGlass.PapanGridNetral)
-      .pointerInput(papan){
+      .background(warnaHex(setup.gfBg))
+      .pointerInput(papan,durasiGuidePapan){
        val papanPxGestur=papan.toPx()
        awaitEachGesture{
         // Geometri terbaru dibaca saat gestur mulai: pola, gap,
@@ -1461,6 +1604,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         var zoomTotal=1f;var putarTotal=0f;var gerak=0f
         var sudahBalik=false;var rotasiMentah=0f
         var waktuMulai=0L
+        var idJariDua=emptySet<
+         androidx.compose.ui.input.pointer.PointerId>()
+        // Satu jari lepas lalu nempel lagi: baseline centroid/
+        // jarak/sudut wajib diulang, kalau tidak zoom dan
+        // rotasi melompat dari baseline lama.
+        var perluBaselineUlang=false
+        var skalaPengguna=1f
+        var satuLama:Offset?=null
         fun tampilGuidePapan(label:String){
          // Jalur panas: jangan tulis state dan jangan batal/
          // luncurkan coroutine tiap event bila label sama dan
@@ -1479,6 +1630,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           if(aktif&&target>=0&&kini!=null&&awal!=null){
            val lepas=peristiwa.changes.firstOrNull()
            val kiniMs=lepas?.uptimeMillis?:waktuMulai
+           // Delta event lepas terakhir tidak hilang.
+           val deltaLepas=peristiwa.changes.fold(Offset.Zero){
+            acc,ubah->acc+ubah.positionChange()}/
+            peristiwa.changes.size.coerceAtLeast(1).toFloat()
+           gerak+=deltaLepas.getDistance()
            if(ketukDuaJariLayakReset(kiniMs-waktuMulai,gerak,
              zoomTotal,putarTotal,10.dp.toPx())){
             val (reset,ketukBaru)=hasilKetukDuaJariReset(
@@ -1487,21 +1643,121 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
             if(reset){
              sels[target]=Sel(penuh=false);simpanSels()
              invalidasiEkspor();tampilGuidePapan("Reset")}
+            gesturPapanState.value=null
            }else{
             val selSimpan=daftar.getOrNull(target)
             val bmpSimpan=bitmapsTerkini.getOrNull(target)
-            sels[target]=if(selSimpan!=null&&bmpSimpan!=null)
-             normalisasiPenuh(kini!!,bmpSimpan.width,
+            var kiniJalan=kini!!
+            if(deltaLepas.getDistance()>0f&&!sudahBalik&&
+             selSimpan!=null&&bmpSimpan!=null){
+             val geserLepas=Offset(
+              kiniJalan.off.x*papanPxGestur+deltaLepas.x,
+              kiniJalan.off.y*papanPxGestur+deltaLepas.y)
+             val skalaLepas=skalaTampilGestur(skalaPengguna,
+              kiniJalan.penuh,bmpSimpan.width,bmpSimpan.height,
+              selSimpan.w,selSimpan.h,kiniJalan.rotasi)
+             val jepitLepas=jepitGeserV512(geserLepas,
+              kiniJalan.penuh,bmpSimpan.width,bmpSimpan.height,
+              selSimpan.w*papanPxGestur,
+              selSimpan.h*papanPxGestur,skalaLepas,
+              kiniJalan.rotasi)
+             kiniJalan=kiniJalan.copy(scale=skalaPengguna,
+              off=Offset(jepitLepas.x/papanPxGestur,
+               jepitLepas.y/papanPxGestur))}
+            // Akhir gestur: rotasi di-snap persis kardinal bila
+            // mentahnya dekat, sesudah snap halus selama gerak.
+            // Tampilan beranimasi ke snap, bukan melompat.
+            val kiniAkhir=kiniJalan.copy(
+             rotasi=snapRotasi(rotasiMentah))
+            val akhirSnap=if(selSimpan!=null&&bmpSimpan!=null)
+             normalisasiPenuh(kiniAkhir,bmpSimpan.width,
               bmpSimpan.height,selSimpan.w,selSimpan.h)
-             else kini!!.aman()
-            simpanSels();invalidasiEkspor()}
-           gesturPapanState.value=null
+             else kiniAkhir.aman()
+            sels[target]=akhirSnap
+            simpanSels();invalidasiEkspor()
+            val deltaSnap=((akhirSnap.rotasi-kiniJalan.rotasi)
+             %360f+540f)%360f-180f
+            if(durasiSnapPapan>0&&abs(deltaSnap)>0.05f&&
+             selSimpan!=null&&bmpSimpan!=null){
+             val tampilAwal=kiniJalan.copy()
+             val targetSnap=target
+             jobSnapPapan?.cancel()
+             jobSnapPapan=scope.launch{
+              androidx.compose.animation.core.animate(0f,1f,0f,
+               pegasKritis(200)){fraksi,_->
+               gesturPapanState.value=targetSnap to
+                normalisasiPenuh(akhirSnap.copy(
+                 scale=tampilAwal.scale+
+                  (akhirSnap.scale-tampilAwal.scale)*fraksi,
+                 off=Offset(
+                  tampilAwal.off.x+
+                   (akhirSnap.off.x-tampilAwal.off.x)*fraksi,
+                  tampilAwal.off.y+
+                   (akhirSnap.off.y-tampilAwal.off.y)*fraksi),
+                 rotasi=((tampilAwal.rotasi+deltaSnap*fraksi)
+                  %360f+360f)%360f),
+                 bmpSimpan.width,bmpSimpan.height,
+                 selSimpan.w,selSimpan.h)}
+              gesturPapanState.value=null;jobSnapPapan=null}}
+            else gesturPapanState.value=null}
            jobGuidePapan?.cancel();jobGuidePapan=scope.launch{
-            delay(450);alphaGuidePapan.animateTo(0f,tween(350))}}
+            delay(450);alphaGuidePapan.animateTo(0f,tween(durasiGuidePapan))}}
           break}
          tertekan.forEach{posisi[it.id]=it.position}
          posisi.keys.retainAll(tertekan.map{it.id}.toSet())
-         if(tertekan.size<2)continue
+         if(tertekan.size<2){
+          if(aktif){
+           perluBaselineUlang=true
+           // Lepas satu jari sesudah cubit: jari sisa lanjut
+           // menggeser foto, bukan mati sampai semua lepas.
+           val satu=tertekan.firstOrNull()
+           val kiniSatu=kini;val selSatu=daftar.getOrNull(target)
+           val bmpSatu=bitmapsTerkini.getOrNull(target)
+           if(satu!=null&&kiniSatu!=null&&selSatu!=null&&
+            bmpSatu!=null&&!sudahBalik){
+            val lamaSatu=satuLama
+            if(lamaSatu!=null){
+             val panSatu=satu.position-lamaSatu
+             gerak+=panSatu.getDistance()
+             akumulasi+=panSatu
+             val geserSatu=Offset(
+              kiniSatu.off.x*papanPxGestur+panSatu.x,
+              kiniSatu.off.y*papanPxGestur+panSatu.y)
+             val skalaSatu=skalaTampilGestur(skalaPengguna,
+              kiniSatu.penuh,bmpSatu.width,bmpSatu.height,
+              selSatu.w,selSatu.h,kiniSatu.rotasi)
+             val jepitSatu=if(kiniSatu.penuh)
+              jepitGeserPenuh(geserSatu,bmpSatu.width,
+               bmpSatu.height,selSatu.w*papanPxGestur,
+               selSatu.h*papanPxGestur,skalaSatu,kiniSatu.rotasi)
+              else jepitGeserV512(geserSatu,false,
+               bmpSatu.width,bmpSatu.height,
+               selSatu.w*papanPxGestur,
+               selSatu.h*papanPxGestur,skalaSatu,
+               kiniSatu.rotasi)
+             kini=kiniSatu.copy(scale=skalaPengguna,off=Offset(
+              jepitSatu.x/papanPxGestur,
+              jepitSatu.y/papanPxGestur))
+             gesturPapanState.value=target to
+              normalisasiPenuh(kini!!,bmpSatu.width,
+               bmpSatu.height,selSatu.w,selSatu.h)}
+            // Baseline sebelum delta event transisi supaya
+            // gerak jari sisa pada event ini tidak hilang.
+            satuLama=if(lamaSatu==null)
+             satu.position-satu.positionChange()
+             else satu.position
+            peristiwa.changes.forEach{it.consume()}}}
+          continue}
+         if(tertekan.size>2){
+          // Jari ketiga tidak menggeser centroid/jarak/sudut:
+          // gestur dibekukan dan baseline diulang saat kembali
+          // dua jari supaya tidak ada lompatan.
+          if(aktif)perluBaselineUlang=true
+          peristiwa.changes.forEach{it.consume()}
+          continue}
+         if(aktif&&tertekan.map{it.id}.toSet()!=idJariDua)
+          perluBaselineUlang=true
+         satuLama=null
          val centroid=Offset(
           tertekan.map{it.position.x}.average().toFloat(),
           tertekan.map{it.position.y}.average().toFloat())
@@ -1509,13 +1765,18 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          val jarak=(a-b).getDistance().coerceAtLeast(1f)
          val sudut=Math.toDegrees(kotlin.math.atan2(
           (b.y-a.y).toDouble(),(b.x-a.x).toDouble())).toFloat()
-         if(sibukTerkini||diabaikan)continue
+         if(sibukTerkini)continue
+         if(diabaikan){
+          // Konsumsi supaya dua jari di celah tidak menggeser
+          // dua sel foto sekaligus di bawah papan.
+          peristiwa.changes.forEach{it.consume()}
+          continue}
          if(!aktif){
           val setupKini=setupTerkini
           daftar=selPola(polaTerkini,setupKini.gfKolomKustom,
            setupKini.gfBarisKustom,setupKini.gfGap,
            setupKini.gfPad)
-          waktuMulai=tertekan.minOf{it.uptimeMillis}
+          waktuMulai=tertekan.maxOf{it.uptimeMillis}
           // Tanpa fallback foto terpilih: centroid di celah
           // gap/pad mengabaikan seluruh gestur ini.
           val targetBaru=targetGesturPapan(daftar,Offset(
@@ -1523,22 +1784,34 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
            centroid.y/papanPxGestur.coerceAtLeast(1f)),
            bitmapsTerkini.size)
           if(targetBaru==null){diabaikan=true;continue}
+          jobSnapPapan?.cancel();jobSnapPapan=null
           aktif=true;target=targetBaru
+          idJariDua=tertekan.map{it.id}.toSet()
           terpilih=target
           // Pan satu jari yang berjalan menjadi awal gestur
           // papan, bukan transform tersimpan lama.
           awal=panBerjalanState.value
            ?.takeIf{it.first==target}?.second?.copy()
            ?:sels[target].copy();kini=awal!!.copy()
-          rotasiMentah=kini!!.rotasi
+          rotasiMentah=kini!!.rotasi;skalaPengguna=awal!!.scale
+          satuLama=null
           centroidLama=centroid;jarakLama=jarak;sudutLama=sudut
           gesturPapanState.value=target to kini!!
           peristiwa.changes.forEach{it.consume()}
           continue}
+         if(perluBaselineUlang){
+          perluBaselineUlang=false
+          idJariDua=tertekan.map{it.id}.toSet()
+          centroidLama=centroid;jarakLama=jarak;sudutLama=sudut
+          peristiwa.changes.forEach{it.consume()}
+          continue}
          val pan=centroid-centroidLama
-         val zoom=(jarak/jarakLama).takeIf{
+         // Jari sangat berdekatan: vektor mungil membuat sudut
+         // dan zoom liar dari jitter, abaikan putar/zoom-nya.
+         val jariDekat=jarak<24.dp.toPx()
+         val zoom=if(jariDekat)1f else (jarak/jarakLama).takeIf{
           it.isFinite()&&it>0f}?:1f
-         var putar=sudut-sudutLama
+         var putar=if(jariDekat)0f else sudut-sudutLama
          if(putar>180f)putar-=360f
          if(putar<-180f)putar+=360f
          centroidLama=centroid;jarakLama=jarak;sudutLama=sudut
@@ -1553,12 +1826,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           val skalaLama=kerja.scale.coerceAtLeast(0.01f)
           // Penuh tidak menyusut di bawah cover rotasi;
           // transform lama di bawah minimum naik ke minimum.
-          val skalaMin=if(kerja.penuh)
-           skalaRelatifPenuhMinimal(bmp.width,bmp.height,
-            selTarget.w,selTarget.h,kerja.rotasi)
-           else minOf(1f,awal!!.scale)
-          val skalaBaru=(skalaLama*zoom).coerceIn(
-           skalaMin,max(max(4f,awal!!.scale),skalaMin))
+          skalaPengguna=skalaPenggunaBerikut(
+           skalaPengguna,zoom,awal!!.scale)
+          val skalaBaru=skalaTampilGestur(skalaPengguna,
+           kerja.penuh,bmp.width,bmp.height,selTarget.w,
+           selTarget.h,kerja.rotasi)
           val rasio=skalaBaru/skalaLama
           val pusatSel=Offset(
            (selTarget.x+selTarget.w/2f)*papanPxGestur,
@@ -1570,23 +1842,27 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           geserBaru=if(kerja.penuh)
            jepitGeserPenuh(geserBaru,bmp.width,bmp.height,
             lebarSelPx,tinggiSelPx,skalaBaru,kerja.rotasi)
-           else{
-            val dasar=minOf(lebarSelPx/bmp.width,
-             tinggiSelPx/bmp.height)
-            val batas=batasPanRotasi(
-             bmp.width*dasar*skalaBaru,
-             bmp.height*dasar*skalaBaru,
-             lebarSelPx,tinggiSelPx,kerja.rotasi)
-            Offset(geserBaru.x.coerceIn(-batas.x,batas.x),
-             geserBaru.y.coerceIn(-batas.y,batas.y))}
-          kerja=kerja.copy(scale=skalaBaru,off=Offset(
+           else jepitGeserV512(geserBaru,false,bmp.width,
+            bmp.height,lebarSelPx,tinggiSelPx,skalaBaru,
+            kerja.rotasi)
+          kerja=kerja.copy(scale=skalaPengguna,off=Offset(
            geserBaru.x/papanPxGestur,
            geserBaru.y/papanPxGestur))}
-         if(abs(putar)>0.01f){
+         if(!sudahBalik&&abs(putar)>0.01f){
           val sebelum=kerja.rotasi
+          val mentahSebelum=rotasiMentah
           rotasiMentah=rotasiMentahBerikut(rotasiMentah,putar)
-          kerja=kerja.copy(rotasi=snapRotasi(rotasiMentah))
-          if(masukSnapKardinal(sebelum,kerja.rotasi))
+          val rotasiBaru=snapRotasiHalus(rotasiMentah)
+          val pusatRot=Offset(
+           (selTarget.x+selTarget.w/2f)*papanPxGestur,
+           (selTarget.y+selTarget.h/2f)*papanPxGestur)
+          val geserRot=geserJangkarRotasi(centroid,pusatRot,
+           Offset(kerja.off.x*papanPxGestur,
+            kerja.off.y*papanPxGestur),rotasiBaru-sebelum)
+          kerja=kerja.copy(rotasi=rotasiBaru,off=Offset(
+           geserRot.x/papanPxGestur,geserRot.y/papanPxGestur))
+          if(masukSnapKardinal(snapRotasi(mentahSebelum),
+            snapRotasi(rotasiMentah)))
            getarHalus(ctx,setupTerkini.getar)
           tampilGuidePapan("${kerja.rotasi.roundToInt()}°")
          }else if(abs(zoomTotal-1f)>0.03f)
@@ -1594,10 +1870,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          when(klasifikasiBalikDuaJari(akumulasi,zoomTotal,
            putarTotal,sudahBalik,34.dp.toPx())){
           BalikDuaJari.HORIZONTAL->{sudahBalik=true
-           kerja=kerja.copy(balikH=!kerja.balikH,off=awal!!.off)
+           kerja=awal!!.copy(balikH=!awal!!.balikH)
+           rotasiMentah=kerja.rotasi
            tampilGuidePapan("Balik H")}
           BalikDuaJari.VERTIKAL->{sudahBalik=true
-           kerja=kerja.copy(balikV=!kerja.balikV,off=awal!!.off)
+           kerja=awal!!.copy(balikV=!awal!!.balikV)
+           rotasiMentah=kerja.rotasi
            tampilGuidePapan("Balik V")}
           null->Unit}
          // Rotasi/balik baru tidak membuka ruang kosong Penuh.
@@ -1623,7 +1901,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           bitmap=bitmaps[i],indeks=i,jumlah=bitmaps.size,
           sel=sel,kunciPola=pola.kunci,
           papan=papan,papanPx=papanPx,radiusDp=radiusDp,
-          gelap=gelap,warnaLatar=SkyGlass.PapanGridNetral,
+          gelap=gelap,warnaLatar=warnaHex(setup.gfBg),
           tersimpan=sels[i],
           terpilih=terpilih==i,
           getarAktif=setup.getar,
@@ -1712,18 +1990,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          alpha=0.94f;shadowElevation=3.dp.toPx()
          shape=bentukSel;clip=true}
         .clip(bentukSel).clipToBounds()
-        .background(SkyGlass.PapanGridNetral)
+        .background(warnaHex(setup.gfBg))
         .border(3.dp,SkyGlass.aksen(gelap),
          bentukSel)){
-        Image(bitmaps[sumberTukar].asImageBitmap(),null,
-         Modifier.fillMaxSize().graphicsLayer{
-          val par=parameterTransformasi(transformSumber,1f)
-          scaleX=par.skalaX;scaleY=par.skalaY
-          rotationZ=par.rotasi
-          translationX=par.geserX*papanPx
-          translationY=par.geserY*papanPx},
-         contentScale=if(transformSumber.penuh)
-          ContentScale.Crop else ContentScale.Fit)}}
+        GambarSelV512(bitmaps[sumberTukar],selSumber,
+         papanPx,radiusDp){transformSumber}}}
       // Label target juga overlay papan supaya satu baris utuh dan
       // tidak terpotong clip sel kecil atau tertutup ghost.
       var ukuranLabelTukar by remember{
@@ -1774,64 +2045,39 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          "Ekspor berjalan" else "Memuat foto"
         liveRegion=LiveRegionMode.Polite})}
     }}
-   // Layout J orb alat melayang Pola Foto Teks Selesai tanpa
-   // bar dock. Ikon aktif navy di atas mint supaya terlihat.
-   Column(Modifier.padding(horizontal=22.dp)
-    .padding(bottom=navBawahDp+4.dp,top=2.dp)){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(if(gelap)Brush.verticalGradient(listOf(SkyGlass.KacaGelap,SkyGlass.KacaGelap)) else barBg).border(1.dp,SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)).padding(horizontal=6.dp)
-     .height((tinggiDockDp-navBawahDp-6.dp).coerceAtLeast(54.dp)),
-     horizontalArrangement=Arrangement.SpaceEvenly,
+   // Bottombar v5.12: dua tab Tata Letak dan Teks.
+   Column(Modifier.background(barBg).padding(bottom=navBawahDp)) {
+    HorizontalDivider(color=SkyGlass.tepiKartu(gelap))
+    Row(Modifier.fillMaxWidth()
+     .height((tinggiDockDp-navBawahDp).coerceAtLeast(55.dp))
+     .padding(horizontal=14.dp,vertical=5.dp),
+     horizontalArrangement=Arrangement.spacedBy(6.dp),
      verticalAlignment=Alignment.CenterVertically){
-     listOf(Triple("tata","Pola","Tata letak"),
-      Triple("foto","Tata Letak","Tata Letak"),
-      Triple("teks","Teks","Teks"),
-      Triple("selesai","Tutup","Tutup sheet"))
+     listOf(Triple("tata","Tata Letak","Tata Letak"),Triple("teks","Teks","Teks"))
       .forEach{(k,l,deskripsi)->
-       val aktifTab=sheetTerbuka&&when(k){
-        "tata"->tab=="tata"&&subTata!="foto"
-        "foto"->tab=="tata"&&subTata=="foto"
-        "teks"->tab=="teks"
-        else->false}
+       val aktifTab=sheetTerbuka&&tab==k
        val sumberTab=remember(k){MutableInteractionSource()}
-       val warnaIkon=if(aktifTab)Color.White
-        else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap)
-       val warnaLabel=if(aktifTab&&gelap)SkyGlass.MintGridFoto else if(aktifTab)SkyGlass.teks(gelap)
-        else SkyGlass.teks(gelap).copy(alpha=0.96f)
+       val warnaTab=if(aktifTab)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap)
        Column(Modifier.weight(1f).fillMaxHeight()
+        .clip(RoundedCornerShape(14.dp))
         .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
         .tekanSkala(sumberTab,0.96f)
-        .selectable(aktifTab,sumberTab,indication=null,
-         role=Role.Tab,enabled=!sibuk){
+        .selectable(aktifTab,sumberTab,indication=null,role=Role.Tab,enabled=!sibuk){
          manajerFokus.clearFocus()
-         when(k){
-          "selesai"->{sheetTerbuka=false;sheetExpanded=false}
-          "foto"->{if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
-           else{tab="tata";subTata="foto";sheetTerbuka=true;sheetExpanded=false}}
-          "tata"->{if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
-           else{tab="tata";subTata="pola";sheetTerbuka=true;sheetExpanded=false}}
-          else->{if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
-           else{tab="teks";subTeks="warna";sheetTerbuka=true;sheetExpanded=false}}}}
-        .semantics{contentDescription=deskripsi
-         if(sibuk)disabled()},
+         if(aktifTab){sheetTerbuka=false;sheetExpanded=false}
+         else if(k=="tata"){tab="tata";sheetTerbuka=true;sheetExpanded=false}
+         else{tab="teks";sheetTerbuka=true;sheetExpanded=false}}
+        .semantics{contentDescription=deskripsi;if(sibuk)disabled()},
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.Center){
-        Box(Modifier.size(42.dp)
-         .shadow(8.dp,RoundedCornerShape(999.dp))
-         .clip(RoundedCornerShape(999.dp))
-         .background(if(aktifTab)SkyGlass.OrbAktifGridFotoBrush
-          else if(gelap)SkyGlass.OrbKacaGridFotoBrush else barBg)
-         .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=if(aktifTab)1f else 0.65f),
-          RoundedCornerShape(999.dp)),
-         contentAlignment=Alignment.Center){
-         when(k){
-          "tata"->IkonGF(JenisIkonGF.POLA_TAJAM,warnaIkon,21.dp)
-          "foto"->IkonGF(JenisIkonGF.FOTO,warnaIkon,21.dp)
-          "teks"->IkonGF(JenisIkonGF.DOCK_TEKS,warnaIkon,21.dp)
-          else->IkonGF(JenisIkonGF.HAPUS,warnaIkon,21.dp)}}
-        Text(l,color=warnaLabel,fontSize=10.5.sp,lineHeight=13.sp,
-         maxLines=1,overflow=TextOverflow.Ellipsis,
-         fontWeight=if(aktifTab)FontWeight.ExtraBold
-          else FontWeight.Medium)}}}}
+        if(k=="tata")IkonGF(JenisIkonGF.POLA_TAJAM,warnaTab,24.dp)
+        else IkonGF(JenisIkonGF.DOCK_TEKS,warnaTab,24.dp)
+        Text(l,color=warnaTab,fontSize=12.sp,lineHeight=16.sp,maxLines=1,
+         overflow=TextOverflow.Ellipsis,
+         fontWeight=if(aktifTab)FontWeight.SemiBold else FontWeight.Medium)
+        Spacer(Modifier.height(3.dp))
+        Box(Modifier.width(24.dp).height(2.dp).clip(RoundedCornerShape(99.dp))
+         .background(if(aktifTab)SkyGlass.aksen(gelap) else Color.Transparent))}}}}
   }
  }
  }
@@ -1902,7 +2148,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      sheetMenyeretState.value=false
      val target=targetSheetSetelahSeret(geser,ciutSheetPx,
       tinggiSheetPx,available.y,
-      ciutSheetPx+with(densitasAwal){70.dp.toPx()})
+      ciutSheetPx+with(densitasAwal){70.dp.toPx()},
+      with(densitasAwal){520.dp.toPx()})
      when(target){
       0f->{sheetExpandedState.value=true
        animasiSheetTerkini(0f,available.y){}}
@@ -1927,15 +2174,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // Sheet Aurora Glass melayang membulat penuh dengan margin
   // kecil; tinggi dan progres geser tidak berubah.
   Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-   .padding(horizontal=8.dp)
-   .padding(bottom=8.dp)
    .height(tinggiLayarDp*pecahanSheet-tinggiDockDp)
    .graphicsLayer{translationY=geserSheetPx
     shadowElevation=with(densitasAwal){
      if(sheetBergerak||sheetMenyeret)5.dp.toPx()
      else 18.dp.toPx()}
-    shape=RoundedCornerShape(SkyGlass.RadiusKartu)}
-   .permukaanRata(SkyGlass.RadiusKartu,if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap),
+    shape=RoundedCornerShape(topStart=24.dp,topEnd=24.dp)}
+   .permukaanRata(RoundedCornerShape(topStart=24.dp,topEnd=24.dp),if(gelap)SkyGlass.NavyGridFotoBrush else Brush.verticalGradient(listOf(Color(0xFFF4F8FE),Color(0xFFEDE7FB))),
     SkyGlass.tepiKartu(gelap))
    .telanGestur()
    .then(if(sheetTerbuka)Modifier else Modifier
@@ -1947,7 +2192,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       while(true){
        val peristiwa=awaitPointerEvent(PointerEventPass.Initial)
        peristiwa.changes.forEach{it.consume()}}}})
-   .padding(start=8.dp,end=16.dp)){
+   .padding(start=14.dp,end=14.dp)){
    // Kepala sheet padat minimal 52dp. Area seret meliputi gagang
    // dan kepala dan sheet mengikuti jari.
    Column(Modifier.fillMaxWidth().heightIn(min=52.dp)
@@ -1963,7 +2208,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        sheetMenyeret=false
        val target=targetSheetSetelahSeret(geserSheetPx,
         ciutSheetPx,tutupSheetPx,kecepatan,
-        ciutSheetPx+with(densitasAwal){70.dp.toPx()})
+        ciutSheetPx+with(densitasAwal){70.dp.toPx()},
+        with(densitasAwal){520.dp.toPx()})
        when(target){
         0f->{sheetExpanded=true
          animasiSheetKe(0f,kecepatan)}
@@ -1988,33 +2234,35 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      "Gagang sheet, seret untuk perluas atau tutup"}){
     Box(Modifier.align(Alignment.CenterHorizontally)
      .padding(top=8.dp)
-     .width(44.dp).height(4.dp)
+     .width(48.dp).height(5.dp)
      .clip(RoundedCornerShape(999.dp))
-     .background(SkyGlass.redup(gelap).copy(alpha=0.45f)))
-    Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
+     .background(SkyGlass.aksen(gelap).copy(alpha=0.55f)))
+    Row(Modifier.fillMaxWidth().heightIn(min=48.dp),
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     Text(if(tab=="tata")if(subTata=="foto")"Tata Letak" else "Pola" else "Teks",
-      color=warnaTeks,fontSize=17.sp,lineHeight=23.sp,
+     Text(if(tab=="tata")"Tata Letak" else "Teks",
+      color=warnaTeks,fontSize=14.sp,lineHeight=23.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.weight(1f).semantics{heading()})
      if(bitmaps.isNotEmpty())Text("${bitmaps.size} foto",
-      color=SkyGlass.redup(gelap),fontSize=12.5.sp,
+      color=SkyGlass.aksen(gelap),fontSize=12.sp,
       lineHeight=18.sp,fontWeight=FontWeight.ExtraBold,
       style=TextStyle(fontFeatureSettings="tnum",
        fontFamily=FontPlusJakartaSans))
      val sumberSelesai=remember{MutableInteractionSource()}
-     Box(Modifier.size(48.dp).clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}.padding(6.dp)
-      .shadow(6.dp,RoundedCornerShape(999.dp))
-      .clip(RoundedCornerShape(999.dp))
-      .background(if(gelap)SkyGlass.OrbAktifGridFotoBrush else SkyGlass.brushTombolUtama(gelap))
+     // Selesai satu rupa di Tata dan Teks: pil aksen penuh
+     // yang sama, bukan pil di satu tab dan teks polos di tab lain.
+     Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(999.dp))
+      .background(SkyGlass.aksen(gelap))
       .tekanSkala(sumberSelesai)
-      
-      .semantics{contentDescription="Tutup sheet"},
+      .clickable(sumberSelesai,indication=null){manajerFokus.clearFocus();sheetTerbuka=false;sheetExpanded=false}
+      .padding(horizontal=14.dp)
+      .semantics{contentDescription="Selesai, tutup sheet"},
       contentAlignment=Alignment.Center){
-      IkonGF(JenisIkonGF.HAPUS,
-       if(gelap)SkyGlass.NavyGridFoto else Color.White,18.dp)}}}
+      Text("Selesai",color=SkyGlass.diAksen(gelap),
+       fontSize=12.5.sp,lineHeight=20.sp,maxLines=1,
+       fontWeight=FontWeight.ExtraBold)}}}
    // Isi tab berganti dengan satu spec pegas kritis 260ms untuk
    // masuk dan keluar sekaligus tanpa animasi ukuran layout.
    // Spec dibuat di konteks Composable karena membaca
@@ -2041,8 +2289,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       sibuk=sibuk,scrollStates=scrollSubTata,
       koneksiSeret=koneksiSeretSheet,
       onPola={p->
-       // Acuan 8 Foto hanya memilih pola; tidak mereset
-       // gap/pad/sudut/latar diam-diam.
+       // Ketuk pola yang sama bukan edit: jangan tandai kotor.
+       if(p.kunci!=pola.kunci){
        ubahPola(p);invalidasiEkspor()
        var baru=setup
        if(p.kunci=="custom"){
@@ -2052,7 +2300,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        ubahSetup(baru
         .denganPolaFavorit(bitmaps.size,p.kunci)
         .denganPolaKustomFavorit(bitmaps.size,
-         p.kunci=="custom"))},
+         p.kunci=="custom"))}},
       onSetup={ubahSetup(it)},onFlush={flushSetup()},
       onGanti={bukaGaleri(ModeGaleri.GANTI_SATU)},
       onTambah={bukaGaleri(ModeGaleri.TAMBAH)},
@@ -2082,7 +2330,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        jobGuidePapan?.cancel()
        jobGuidePapan=scope.launch{
         alphaGuidePapan.snapTo(1f);delay(1400)
-        alphaGuidePapan.animateTo(0f,tween(350))}})
+        alphaGuidePapan.animateTo(0f,tween(durasiGuidePapan))}})
     }
    }
   }
@@ -2099,7 +2347,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    containerColor=if(gelap)SkyGlass.PermukaanGelap
     else SkyGlass.PermukaanTerang,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
-   shape=RoundedCornerShape(SkyGlass.RadiusKartu),
+   shape=RoundedCornerShape(SkyGlass.radius(gelap)),
    title={Text("Petunjuk Gestur",fontWeight=FontWeight.ExtraBold)},
    text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
     listOf("Ketuk 2×" to "Pas / Penuh",
@@ -2114,14 +2362,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       Text(a,modifier=Modifier.weight(1f),
        fontWeight=FontWeight.ExtraBold,fontSize=13.sp)
       Text(b,fontSize=13.sp)}}
-    Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
      .clickable{petunjukJanganTampil=!petunjukJanganTampil}
      .semantics{contentDescription="Jangan tampilkan lagi"
       selected=petunjukJanganTampil},
      verticalAlignment=Alignment.CenterVertically){
      Checkbox(petunjukJanganTampil,{petunjukJanganTampil=it})
      Text("Jangan tampilkan lagi",fontSize=13.sp)}}},
-   confirmButton={TextButton(onClick={
+   confirmButton={TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={
     if(petunjukJanganTampil){
      ubahSetup(setup.copy(gfPetunjukSembunyi=true))
      flushSetup()}
@@ -2131,13 +2379,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    containerColor=if(gelap)SkyGlass.PermukaanGelap
     else SkyGlass.PermukaanTerang,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
-   shape=RoundedCornerShape(SkyGlass.RadiusKartu),
+   shape=RoundedCornerShape(SkyGlass.radius(gelap)),
    title={Text("Hapus semua foto?",
     fontWeight=FontWeight.ExtraBold)},
    text={Text("Semua foto di papan akan dihapus.")},
-   dismissButton={TextButton(
+   dismissButton={TextButton(modifier=Modifier.heightIn(min=48.dp),
     onClick={konfirmasiHapusSemua=false}){Text("Batal")}},
-   confirmButton={TextButton(onClick={
+   confirmButton={TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={
     konfirmasiHapusSemua=false;hapusSemuaFoto()}){
     Text("Hapus",color=SkyGlass.bahaya(gelap))}})}
  if(konfirmasiKeluar){
@@ -2145,15 +2393,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    containerColor=if(gelap)SkyGlass.PermukaanGelap
     else SkyGlass.PermukaanTerang,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
-   shape=RoundedCornerShape(SkyGlass.RadiusKartu),
+   shape=RoundedCornerShape(SkyGlass.radius(gelap)),
    title={Text("Buang edit?",
     fontWeight=FontWeight.ExtraBold)},
    text={Text("Edit Grid Foto belum disimpan. "+
     "Buang edit ini dan kembali ke Pilih Foto?")},
-   dismissButton={TextButton(
+   dismissButton={TextButton(modifier=Modifier.heightIn(min=48.dp),
     onClick={konfirmasiKeluar=false}){
     Text("Tetap Edit",fontWeight=FontWeight.ExtraBold)}},
-   confirmButton={TextButton(onClick={
+   confirmButton={TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={
     konfirmasiKeluar=false;buangEdit()
     bukaGaleriMode(ModeGaleri.AWAL)}){
     Text("Buang",color=SkyGlass.bahaya(gelap),
@@ -2287,8 +2535,44 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    fontWeight=FontWeight.ExtraBold,maxLines=1)}}
 
 /**
+ * Gambar satu sel persis drawImageInCell v5.12: bitmap
+ * UTUH digambar dengan skala dasar cover/fit sadar rotasi
+ * kali zoom, dirotasi, lalu di-clip bentuk sel. Cara lama
+ * Image ContentScale.Crop/Fit plus graphicsLayer menggambar
+ * foto yang sudah ter-crop seukuran sel, sehingga geser ke
+ * pinggir membuka ruang kosong dan rotasi membuka sudut
+ * sel walau chip menyebut Penuh (bukti video HP Mas
+ * 2026-12-30). Transform dibaca di fase gambar saja.
+ */
+@Composable private fun GambarSelV512(
+ bitmap:Bitmap,sel:SelPola,papanPx:Float,radiusDp:Float,
+ transform:()->Sel){
+ val cat=remember{Paint(Paint.FILTER_BITMAP_FLAG or
+  Paint.ANTI_ALIAS_FLAG)}
+ Canvas(Modifier.fillMaxSize()){
+  val t=normalisasiV512(transform(),bitmap.width,
+   bitmap.height,sel.w,sel.h)
+  val dasar=skalaDasarV512(t.penuh,bitmap.width,
+   bitmap.height,size.width,size.height,t.rotasi)
+  with(drawContext.canvas.nativeCanvas){
+   save()
+   val jalur=Path().apply{addRoundRect(
+    RectF(0f,0f,size.width,size.height),
+    radiusDp.dp.toPx(),radiusDp.dp.toPx(),
+    Path.Direction.CW)}
+   clipPath(jalur)
+   translate(size.width/2f+t.off.x*papanPx,
+    size.height/2f+t.off.y*papanPx)
+   rotate(t.rotasi)
+   scale(dasar*t.scale*if(t.balikH)-1f else 1f,
+    dasar*t.scale*if(t.balikV)-1f else 1f)
+   drawBitmap(bitmap,-bitmap.width/2f,
+    -bitmap.height/2f,cat)
+   restore()}}}
+
+/**
  * Satu sel foto editor. Transform aktif hanya dibaca di
- * graphicsLayer gambar sehingga pan dan pinch dan animasi Pas
+ * fase gambar Canvas sehingga pan dan pinch dan animasi Pas
  * Penuh tidak merekomposisi sel tiap event dan hanya disimpan ke
  * state bersama saat gestur selesai.
  * Ketuk memilih satu foto ini untuk bar aksi. Ketuk dua kali
@@ -2355,27 +2639,77 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    delay(450);alphaGuide.animateTo(0f,tween(if(kurangiGuide)0 else 350))}}
  val titikKetukTerakhir=remember{mutableStateOf(Offset.Zero)}
  var jobAlih by remember(bitmap){mutableStateOf<Job?>(null)}
+ var jobPutar by remember(bitmap){mutableStateOf<Job?>(null)}
+ // Animasi snap kardinal sesudah jari lepas: nilai tersimpan
+ // final seketika, tampilan menyusul pegas singkat supaya
+ // foto tidak melompat sampai sekitar 3 derajat.
+ var jobSnap by remember(bitmap){mutableStateOf<Job?>(null)}
+ val snapTersimpan=remember{mutableStateOf<Sel?>(null)}
  // True hanya selama animasi alih Pas-Penuh berjalan;
  // sesudah selesai/terbatal render Penuh wajib cover.
  val animasiAlih=remember{mutableStateOf(false)}
+ val alihTersimpan=remember{mutableStateOf<Sel?>(null)}
+ var tujuanPutar by remember{mutableStateOf<Sel?>(null)}
  val durasiAlih=durasiGerak(300)
  // Transform luar masuk hanya saat tidak ada gestur atau animasi
  // supaya sinkronisasi tidak melawan jari.
  LaunchedEffect(tersimpan){
   // Transform luar berubah selama animasi Pas Penuh berarti aksi
   // sheet menang: batalkan animasi supaya tidak menimpa aksi itu.
-  if(jobAlih?.isActive==true){jobAlih?.cancel();jobAlih=null
+  if(jobAlih?.isActive==true&&tersimpan!=alihTersimpan.value){
+   jobAlih?.cancel();jobAlih=null
    animasiAlih.value=false}
-  if(!sedangGestur.value){
-   transformLayer.value=normalisasiPenuh(tersimpan,
+  if(!sedangGestur.value&&
+   !(jobAlih?.isActive==true&&tersimpan==alihTersimpan.value)){
+   val tampilLama=transformLayer.value
+   val tujuan=normalisasiPenuh(tersimpan,
     bitmap.width,bitmap.height,sel.w,sel.h)
-   modePenuh=tersimpan.penuh}}
+   // Tombol Putar Kiri/Kanan sheet: rotasi berubah tepat
+   // 90 derajat. Animasikan putarannya dengan pegas kritis
+   // yang sama seperti alih Pas Penuh, bukan melompat seketika.
+   // Skala dan geser ikut berinterpolasi ke nilai tujuan yang
+   // sudah dinormalisasi cover sehingga sudut sel tidak kosong.
+   val deltaPutar=((tujuan.rotasi-tampilLama.rotasi)%360f+540f)%360f-180f
+   if(durasiAlih>0&&(abs(deltaPutar) in 80f..100f||
+    (jobPutar?.isActive==true&&abs(deltaPutar)>10f))&&
+    tujuan.penuh==tampilLama.penuh&&
+    tujuan.balikH==tampilLama.balikH&&
+    tujuan.balikV==tampilLama.balikV){
+    jobPutar?.cancel();tujuanPutar=tujuan
+    modePenuh=tujuan.penuh
+    tampilGuide("${tujuan.rotasi.roundToInt()}°")
+    jobPutar=scopeSel.launch{
+     androidx.compose.animation.core.animate(0f,1f,0f,
+      pegasKritis(300)){fraksi,_->
+      val antara=tujuan.copy(
+       scale=tampilLama.scale+(tujuan.scale-tampilLama.scale)*fraksi,
+       off=Offset(
+        tampilLama.off.x+(tujuan.off.x-tampilLama.off.x)*fraksi,
+        tampilLama.off.y+(tujuan.off.y-tampilLama.off.y)*fraksi),
+       rotasi=((tampilLama.rotasi+deltaPutar*fraksi)%360f+360f)%360f)
+      transformLayer.value=normalisasiPenuh(antara,
+       bitmap.width,bitmap.height,sel.w,sel.h)}
+     transformLayer.value=tujuan;jobPutar=null
+     tujuanPutar=null;pudarGuide()}}
+   else if(jobSnap?.isActive==true&&
+    tersimpan==snapTersimpan.value){
+    // Animasi snap lepas sedang berjalan menuju nilai ini:
+    // sinkronisasi luar tidak boleh melompatkan tampilan.
+    modePenuh=tujuan.penuh}
+   else{
+    jobPutar?.cancel();jobPutar=null
+    transformLayer.value=tujuan
+    modePenuh=tujuan.penuh}}}
  // Pola/sel berubah: transform yang sama dinormalisasi ke
  // bentuk sel baru supaya Penuh tetap menutup.
  LaunchedEffect(sel,bitmap){
-  if(!sedangGestur.value&&jobAlih?.isActive!=true){
+  if(!sedangGestur.value&&jobAlih?.isActive!=true&&
+   jobPutar?.isActive!=true&&jobSnap?.isActive!=true){
+   // Turunkan dari transform tersimpan, bukan tampilan yang
+   // sudah ter-clamp pola sebelumnya: ganti pola bolak-balik
+   // tidak menggeser editor dari ekspor.
    transformLayer.value=normalisasiPenuh(
-    transformLayer.value,bitmap.width,bitmap.height,
+    tersimpanTerkini,bitmap.width,bitmap.height,
     sel.w,sel.h)
    modePenuh=transformLayer.value.penuh}}
  fun alihMode(titikKetuk:Offset,target: Boolean?=null){
@@ -2389,14 +2723,18 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // sedangkan transform lama Pas belum dinormalisasi dan
   // bidang latar sel tersisa di sisi foto.
   if(lebarSelPx<=0f||tinggiSelPx<=0f||papanPx<=0f)return
-  val dasarPenuh=max(lebarSelPx/bitmap.width,
-   tinggiSelPx/bitmap.height)
-  val dasarPas=minOf(lebarSelPx/bitmap.width,
-   tinggiSelPx/bitmap.height)
+  // Dasar alih sadar rotasi persis coverScale/fitScale
+  // v5.12, bukan Crop/Fit tanpa rotasi.
+  val dasarPenuh=skalaDasarV512(true,bitmap.width,
+   bitmap.height,lebarSelPx,tinggiSelPx,awal.rotasi)
+  val dasarPas=skalaDasarV512(false,bitmap.width,
+   bitmap.height,lebarSelPx,tinggiSelPx,awal.rotasi)
   val dasarLama=if(awal.penuh)dasarPenuh else dasarPas
   val dasarBaru=if(targetPenuh)dasarPenuh else dasarPas
   if(dasarLama<=0f||dasarBaru<=0f)return
   jobAlih?.cancel();jobAlih=null
+  jobPutar?.cancel();jobPutar=null
+  jobSnap?.cancel();jobSnap=null;snapTersimpan.value=null
   // Sel ini menjadi terpilih supaya chip mode tunggalnya
   // tampil juga dari aksi TalkBack dan bukan hanya ketuk.
   pilihTerkini()
@@ -2416,12 +2754,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    geser=if(targetPenuh)
     jepitGeserPenuh(geser,bitmap.width,bitmap.height,
      lebarSelPx,tinggiSelPx,skala,awal.rotasi)
-    else{
-     val batas=batasPanRotasi(bitmap.width*dasarBaru*skala,
-      bitmap.height*dasarBaru*skala,lebarSelPx,tinggiSelPx,
-      awal.rotasi)
-     Offset(geser.x.coerceIn(-batas.x,batas.x),
-      geser.y.coerceIn(-batas.y,batas.y))}
+    else jepitGeserV512(geser,false,bitmap.width,
+     bitmap.height,lebarSelPx,tinggiSelPx,skala,
+     awal.rotasi)
    // Frame akhir Penuh wajib cover rotasi penuh tanpa ruang
    // kosong; frame antara menjaga kontinuitas visual dari Pas.
    val hasil=awal.copy(scale=skala,
@@ -2432,6 +2767,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      selTerkini.w,selTerkini.h)
     else hasil}
   transformLayer.value=selPada(0f)
+  // Simpan final saat animasi mulai: sheet/SIMPAN dalam
+  // jendela 300ms memakai mode target, bukan mode lama.
+  val akhirAlih=selPada(1f)
+  alihTersimpan.value=akhirAlih;simpanTerkini(akhirAlih)
   if(durasiAlih<=0){
    val akhir=selPada(1f)
    transformLayer.value=akhir;simpanTerkini(akhir)
@@ -2442,39 +2781,30 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    androidx.compose.animation.core.animate(0f,1f,0f,
     pegasKritis(300)){nilai,_->
     transformLayer.value=selPada(nilai)}
-   val akhir=selPada(1f)
-   transformLayer.value=akhir;simpanTerkini(akhir)
-   jobAlih=null;animasiAlih.value=false;pudarGuide()}}
+   transformLayer.value=akhirAlih
+   jobAlih=null;animasiAlih.value=false
+   alihTersimpan.value=null;pudarGuide()}}
  // Aksi TalkBack zoom dan geser empat arah dengan batas pan
  // yang sama dengan gestur jari. Tukar posisi tetap lewat
  // tekan lama seret (tidak dibuatkan aksi kustom).
  fun ubahAkses(zoomFaktor:Float,geser:Offset){
   if(sibukTerkini)return
   jobAlih?.cancel();jobAlih=null;animasiAlih.value=false
+  jobPutar?.cancel();jobPutar=null
+  jobSnap?.cancel();jobSnap=null;snapTersimpan.value=null
   pilihTerkini()
   var baru=transformAksesibilitas(
    transformLayer.value,zoomFaktor,geser)
   val lebarSelPx=selTerkini.w*papanPx
   val tinggiSelPx=selTerkini.h*papanPx
   if(lebarSelPx>0f&&tinggiSelPx>0f&&papanPx>0f){
-   if(!baru.penuh){
+   run{
     val awal=transformLayer.value
     val minSkala=minOf(1f,awal.scale)
     val maksSkala=maxOf(4f,awal.scale)
     baru=baru.copy(scale=baru.scale.coerceIn(minSkala,maksSkala))}
-   baru=if(baru.penuh)
-    normalisasiPenuh(baru,bitmap.width,bitmap.height,
-     selTerkini.w,selTerkini.h)
-    else{
-     val dasar=minOf(lebarSelPx/bitmap.width,
-      tinggiSelPx/bitmap.height)
-     val batas=batasPanRotasi(bitmap.width*dasar*baru.scale,
-      bitmap.height*dasar*baru.scale,lebarSelPx,tinggiSelPx,
-      baru.rotasi)
-     baru.copy(off=Offset(
-      baru.off.x.coerceIn(-batas.x/papanPx,batas.x/papanPx),
-      baru.off.y.coerceIn(-batas.y/papanPx,batas.y/papanPx)))
-      .aman()}}
+   baru=normalisasiV512(baru,bitmap.width,bitmap.height,
+    selTerkini.w,selTerkini.h)}
   transformLayer.value=baru;modePenuh=baru.penuh
   simpanTerkini(baru)}
  Box(Modifier.offset(papan*sel.x,papan*sel.y)
@@ -2538,14 +2868,22 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     var mode="menunggu"
     // Sentuhan baru membekukan animasi Pas Penuh pada posisi tampil
     // persis lalu gestur lanjut dari transform itu tanpa lompatan.
-    val animasiDibekukan=jobAlih?.isActive==true
+    val animasiDibekukan=jobAlih?.isActive==true||
+     jobPutar?.isActive==true||jobSnap?.isActive==true
     if(animasiDibekukan){jobAlih?.cancel();jobAlih=null
+     jobSnap?.cancel();jobSnap=null;snapTersimpan.value=null
+     // Ketuk membekukan Putar tombol di tujuan 90 derajat,
+     // bukan menyimpan sudut antara.
+     if(jobPutar?.isActive==true&&tujuanPutar!=null)
+      transformLayer.value=tujuanPutar!!
+     jobPutar?.cancel();jobPutar=null;tujuanPutar=null
      animasiAlih.value=false}
     var lokalKini=transformLayer.value.copy()
     // Batas cubit dijangkar pada skala awal gestur. Minimum satu
     // berarti Pas atau Penuh penuh dan tidak menyusut di bawahnya.
     // Skala setara transisi yang dibekukan tetap boleh dipertahankan.
     val skalaAwalGestur=lokalKini.scale
+    var skalaPenggunaSel=skalaAwalGestur
     var titikTerakhir=mulai
     var waktuTerakhir=waktuMulai
     var akumulasiTukar=Offset.Zero
@@ -2565,12 +2903,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      val skalaLama=lokalKini.scale.coerceAtLeast(0.01f)
      // Penuh tidak menyusut di bawah cover rotasi, termasuk
      // transform lama/transisi beku di bawah minimum.
-     val skalaMin=if(lokalKini.penuh)
-      skalaRelatifPenuhMinimal(bitmap.width,bitmap.height,
-       selGestur.w,selGestur.h,lokalKini.rotasi)
-      else minOf(1f,skalaAwalGestur)
-     val skalaBaru=(skalaLama*zoom).coerceIn(
-      skalaMin,max(max(4f,skalaAwalGestur),skalaMin))
+     skalaPenggunaSel=skalaPenggunaBerikut(
+      skalaPenggunaSel,zoom,skalaAwalGestur)
+     val skalaBaru=skalaTampilGestur(skalaPenggunaSel,
+      lokalKini.penuh,bitmap.width,bitmap.height,
+      selGestur.w,selGestur.h,lokalKini.rotasi)
      val rasio=skalaBaru/skalaLama
      val pusat=Offset(lebarSelPx/2f,tinggiSelPx/2f)
      val geserLama=Offset(lokalKini.off.x*papanPx,
@@ -2579,26 +2916,18 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      // bawah centroid sesudah zoom dan pan.
      var geserBaru=centroid+pan-pusat-
       (centroid-pusat-geserLama)*rasio
-     // Penuh dijepit di bingkai rotasi supaya sudut sel tidak
-     // kosong; Pas memakai batas kotak pembatas lama.
-     geserBaru=if(lokalKini.penuh)
-      jepitGeserPenuh(geserBaru,bitmap.width,bitmap.height,
-       lebarSelPx,tinggiSelPx,skalaBaru,lokalKini.rotasi)
-      else{
-       val skalaDasar=minOf(lebarSelPx/bitmap.width,
-        tinggiSelPx/bitmap.height)
-       val batas=batasPanRotasi(
-        bitmap.width*skalaDasar*skalaBaru,
-        bitmap.height*skalaDasar*skalaBaru,
-        lebarSelPx,tinggiSelPx,lokalKini.rotasi)
-       Offset(geserBaru.x.coerceIn(-batas.x,batas.x),
-        geserBaru.y.coerceIn(-batas.y,batas.y))}
+     // Kedua mode dijepit clampOffset v5.12: Penuh sudut
+     // sel tidak kosong, Pas foto tetap di bingkai sel.
+     geserBaru=jepitGeserV512(geserBaru,lokalKini.penuh,
+      bitmap.width,bitmap.height,lebarSelPx,tinggiSelPx,
+      skalaBaru,lokalKini.rotasi)
      // Pan/cubit disimpan di dalam batas ekspor dan pan
      // berjalan dicatat untuk gestur papan dua jari.
-     lokalKini=lokalKini.copy(scale=skalaBaru,off=Offset(
+     lokalKini=lokalKini.copy(scale=skalaPenggunaSel,off=Offset(
       geserBaru.x/papanPx.coerceAtLeast(1f),
       geserBaru.y/papanPx.coerceAtLeast(1f))).aman()
-     transformLayer.value=lokalKini
+     transformLayer.value=normalisasiPenuh(lokalKini,
+      bitmap.width,bitmap.height,selGestur.w,selGestur.h)
      panBerjalanState.value=indeksTerkini to lokalKini}
     try{
      sedangGestur.value=true
@@ -2617,10 +2946,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        continue}
       waktuTerakhir=peristiwa.changes.firstOrNull()
        ?.uptimeMillis?:waktuTerakhir
-      if((mode=="pan"||mode=="cubit")&&peristiwa.changes.any{
+      if((mode=="pan"||mode=="cubit"||mode=="tukar")&&peristiwa.changes.any{
         it.consumed.positionChange}){
        // Jari kedua masuk dan papan mengambil alih: pan
-       // berjalan disimpan dulu supaya tidak hilang.
+       // berjalan disimpan dulu supaya tidak hilang. Mode
+       // tukar dibatalkan supaya satu pemilik gestur saja.
+       if(mode=="tukar")tukarBatalTerkini()
        simpanTerkini(lokalKini.aman());break}
       if(mode=="menunggu"&&
        peristiwa.changes.any{
@@ -2648,7 +2979,43 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         "tukar"->{
          if(lepas!=null)akumulasiTukar+=lepas.positionChange()
          tukarLepasTerkini(titikTukarPapan())}
-        "pan","cubit"->simpanTerkini(lokalKini.aman())
+        "pan","cubit"->{
+         // Delta event lepas terakhir tidak hilang: foto
+         // berhenti persis di titik jari meninggalkan layar.
+         val deltaLepas=peristiwa.changes.fold(Offset.Zero){
+          acc,ubah->acc+ubah.positionChange()}/
+          peristiwa.changes.size.coerceAtLeast(1).toFloat()
+         if(deltaLepas.getDistance()>0f&&!sudahBalik)
+          terapkan(posisiLepas,deltaLepas,1f)
+         val tampilSebelumSnap=transformLayer.value.copy()
+         if(pernahDua)lokalKini=lokalKini.copy(
+          rotasi=snapRotasi(rotasiMentah))
+         val akhirSnap=normalisasiPenuh(lokalKini.aman(),
+          bitmap.width,bitmap.height,selGestur.w,selGestur.h)
+         lokalKini=akhirSnap
+         val deltaSnap=((akhirSnap.rotasi-
+          tampilSebelumSnap.rotasi)%360f+540f)%360f-180f
+         if(pernahDua&&durasiAlih>0&&abs(deltaSnap)>0.05f){
+          snapTersimpan.value=akhirSnap.aman()
+          jobSnap=scopeSel.launch{
+           androidx.compose.animation.core.animate(0f,1f,0f,
+            pegasKritis(200)){fraksi,_->
+            transformLayer.value=normalisasiPenuh(
+             akhirSnap.copy(
+              scale=tampilSebelumSnap.scale+
+               (akhirSnap.scale-tampilSebelumSnap.scale)*fraksi,
+              off=Offset(
+               tampilSebelumSnap.off.x+
+                (akhirSnap.off.x-tampilSebelumSnap.off.x)*fraksi,
+               tampilSebelumSnap.off.y+
+                (akhirSnap.off.y-tampilSebelumSnap.off.y)*fraksi),
+              rotasi=((tampilSebelumSnap.rotasi+
+               deltaSnap*fraksi)%360f+360f)%360f),
+             bitmap.width,bitmap.height,selGestur.w,selGestur.h)}
+           transformLayer.value=akhirSnap
+           jobSnap=null;snapTersimpan.value=null}}
+         else transformLayer.value=lokalKini
+         simpanTerkini(lokalKini.aman())}
         else->{
          val waktuLepas=lepas?.uptimeMillis?:waktuMulai
          val jarakKetuk=(posisiLepas-
@@ -2665,7 +3032,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           waktuKetukTerakhir.longValue=waktuLepas
           titikKetukTerakhir.value=posisiLepas}}}
        break}
-      if(tertekan.size>=2){
+      if(tertekan.size>2){
+       // Jari ketiga membekukan cubit/putar sesaat; calculate*
+       // memakai posisi event terakhir sehingga kembali dua
+       // jari tidak melompat.
+       peristiwa.changes.forEach{it.consume()}
+       titikTerakhir=tertekan[0].position
+      }else if(tertekan.size>=2){
        if(mode=="tukar")tukarBatalTerkini()
        waktuKetukTerakhir.longValue=0L
        if(mode!="cubit"){mode="cubit";pilihTerkini()
@@ -2673,9 +3046,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        pernahDua=true
        val centroid=peristiwa.calculateCentroid(true)
        if(centroid!=Offset.Unspecified){
-        val zoom=peristiwa.calculateZoom()
+        // Jari sangat berdekatan seperti jalur papan: vektor
+        // mungil membuat zoom dan sudut liar dari jitter.
+        val jariDekatSel=tertekan.size>=2&&
+         (tertekan[0].position-tertekan[1].position)
+          .getDistance()<24.dp.toPx()
+        val zoom=if(jariDekatSel)1f
+         else peristiwa.calculateZoom()
         val panDua=peristiwa.calculatePan()
-        val putar=peristiwa.calculateRotation()
+        val putar=if(jariDekatSel)0f
+         else peristiwa.calculateRotation()
         akumulasiDua+=panDua;gerakDua+=panDua.getDistance()
         if(zoom.isFinite()&&zoom>0f)zoomDua*=zoom
         if(putar.isFinite())putarDua+=putar
@@ -2684,31 +3064,42 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          panDua.y.isFinite())
          terapkan(centroid,panDua,
           if(zoom.isFinite()&&zoom>0f)zoom else 1f)
-        if(putar.isFinite()&&abs(putar)>0.01f){
+        if(!sudahBalik&&putar.isFinite()&&abs(putar)>0.01f){
          val sebelum=lokalKini.rotasi
+         val mentahSebelum=rotasiMentah
          rotasiMentah=rotasiMentahBerikut(rotasiMentah,putar)
-         // Rotasi baru menaikkan skala ke cover rotasi dan
-         // menjepit geser: Penuh tidak membuka ruang kosong.
-         lokalKini=normalisasiPenuh(lokalKini.copy(
-          rotasi=snapRotasi(rotasiMentah)),
+         val rotasiBaru=snapRotasiHalus(rotasiMentah)
+         val geserRot=geserJangkarRotasi(centroid,
+          Offset(lebarSelPx/2f,tinggiSelPx/2f),
+          Offset(lokalKini.off.x*papanPx,
+           lokalKini.off.y*papanPx),rotasiBaru-sebelum)
+         lokalKini=lokalKini.copy(rotasi=rotasiBaru,
+          scale=skalaPenggunaSel,off=Offset(
+           geserRot.x/papanPx.coerceAtLeast(1f),
+           geserRot.y/papanPx.coerceAtLeast(1f))).aman()
+         transformLayer.value=normalisasiPenuh(lokalKini,
           bitmap.width,bitmap.height,selGestur.w,selGestur.h)
-         if(masukSnapKardinal(sebelum,lokalKini.rotasi))
+         if(masukSnapKardinal(snapRotasi(mentahSebelum),
+           snapRotasi(rotasiMentah)))
           getarHalus(ctxSel,getarTerkini)
-         transformLayer.value=lokalKini
          tampilGuide("${lokalKini.rotasi.roundToInt()}°")
         }else if(abs(zoomDua-1f)>0.03f){
          tampilGuide("${(lokalKini.scale*100).roundToInt()}%")}
         when(klasifikasiBalikDuaJari(akumulasiDua,zoomDua,
          putarDua,sudahBalik,34.dp.toPx())){
          BalikDuaJari.HORIZONTAL->{sudahBalik=true
-          lokalKini=normalisasiPenuh(lokalKini.copy(
-           balikH=!lokalKini.balikH,off=awalGestur.off),
+          skalaPenggunaSel=awalGestur.scale
+          lokalKini=normalisasiPenuh(
+           awalGestur.copy(balikH=!awalGestur.balikH),
            bitmap.width,bitmap.height,selGestur.w,selGestur.h)
+          rotasiMentah=lokalKini.rotasi
           transformLayer.value=lokalKini;tampilGuide("Balik H")}
          BalikDuaJari.VERTIKAL->{sudahBalik=true
-          lokalKini=normalisasiPenuh(lokalKini.copy(
-           balikV=!lokalKini.balikV,off=awalGestur.off),
+          skalaPenggunaSel=awalGestur.scale
+          lokalKini=normalisasiPenuh(
+           awalGestur.copy(balikV=!awalGestur.balikV),
            bitmap.width,bitmap.height,selGestur.w,selGestur.h)
+          rotasiMentah=lokalKini.rotasi
           transformLayer.value=lokalKini;tampilGuide("Balik V")}
          null->Unit}}
        peristiwa.changes.forEach{
@@ -2718,19 +3109,26 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        val posisi=tertekan[0].position
        when(mode){
         "menunggu"->{
-         if((posisi-mulai).getDistance()>
-          viewConfiguration.touchSlop){
+         val vektorSlop=posisi-mulai
+         val jarakSlop=vektorSlop.getDistance()
+         if(jarakSlop>viewConfiguration.touchSlop){
           mode="pan";waktuKetukTerakhir.longValue=0L
           pilihTerkini();transformLayer.value=lokalKini
-          // Slop tidak diterapkan sekaligus supaya pan mulai halus
-          // lalu mengikuti jari satu banding satu sesudahnya.
-          terapkan(posisi,Offset.Zero,1f)}}
+          // Kelebihan gerak di atas slop diterapkan seketika:
+          // pan mulai halus tanpa foto tertinggal sejauh slop
+          // dari jari selama sisa seretan.
+          terapkan(posisi,vektorSlop*
+           ((jarakSlop-viewConfiguration.touchSlop)/
+            jarakSlop),1f)}}
         "pan"->terapkan(posisi,
          tertekan[0].positionChange(),1f)
         "cubit"->{
-         // Satu jari tersisa sesudah pinch: lanjut pan dari titik
-         // ini tanpa lompatan.
-         mode="pan"}
+         // Satu jari tersisa sesudah pinch: delta event ini
+         // diterapkan lalu lanjut pan tanpa lompatan dan
+         // tanpa gerak jari yang hilang.
+         mode="pan"
+         if(!sudahBalik)terapkan(posisi,
+          tertekan[0].positionChange(),1f)}
         "tukar"->{
          // Delta event diakumulasi dalam koordinat papan. Ghost di
          // overlay menerima delta persis ini satu banding satu dan
@@ -2751,30 +3149,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   }){
   // Sel sumber hanya placeholder warna setup karena fotonya tampil
   // sebagai ghost overlay. Sel lain memakai mode per selnya sendiri.
-  if(!adalahSumber)Image(bitmap.asImageBitmap(),"Foto ${indeks+1}",
-   Modifier.fillMaxSize().graphicsLayer{
-    // Transform gestur papan dan lokal hanya dibaca di fase
-    // gambar: event jari tidak merekomposisi sel.
-    val papanKini=transformPapanState.value
-     ?.takeIf{it.first==indeksTerkini}?.second
-    // modePenuh adalah sumber kebenaran tunggal render dan
-    // chip dan ContentScale di bawah. Transform yang penuhnya
-    // tertinggal dari mode (animasi alih dibekukan atau
-    // gestur papan mulai dari transform tersimpan lama)
-    // tetap dinormalisasi cover selama mode menyebut Penuh
-    // termasuk frame antara animasi alih sehingga bidang
-    // latar sel tidak tersisa di sisi foto.
-    val par=parameterTransformasi(
-     transformTampil(
-      (papanKini?:transformLayer.value).copy(penuh=modePenuh),
-      bitmap.width,bitmap.height,sel.w,sel.h,
-      animasiAlih.value),1f)
-    scaleX=par.skalaX;scaleY=par.skalaY
-    rotationZ=par.rotasi
-    translationX=par.geserX*papanPx
-    translationY=par.geserY*papanPx},
-   contentScale=if(modePenuh)
-    ContentScale.Crop else ContentScale.Fit)
+  if(!adalahSumber)GambarSelV512(bitmap,sel,papanPx,
+   radiusDp){
+   // modePenuh sumber kebenaran chip dan gambar: transform
+   // yang penuhnya tertinggal dari mode tetap dinormalisasi
+   // cover selama mode menyebut Penuh.
+   val papanKini=transformPapanState.value
+    ?.takeIf{it.first==indeksTerkini}?.second
+   (papanKini?:transformLayer.value).copy(penuh=modePenuh)}
   GuideSel(labelGuideState,alphaGuide,transformLayer,gelap)
   // Indikator Pas/Penuh kecil dan jelas pada foto terpilih;
   // semantik sel sudah menyebut mode yang sama.
@@ -2789,18 +3171,17 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     .clearAndSetSemantics{}
     .padding(horizontal=6.dp,vertical=2.dp)){
    Text(if(modePenuh)"Penuh" else "Pas",color=Color.White,
-    fontSize=(9f/skalaFontChip
-     .coerceAtLeast(1f)).sp,lineHeight=13.sp,
+    fontSize=10.sp,lineHeight=14.sp,
     fontWeight=FontWeight.ExtraBold,maxLines=1)}
   if(adalahTarget)Box(Modifier.fillMaxSize()
    .background(Color.Black.copy(alpha=0.28f)))
   // Gagang sudut foto terpilih gaya preview.
   if(terpilih&&!adalahSumber)Canvas(Modifier.fillMaxSize()){
    val aksen=SkyGlass.aksen(gelap)
-   val tebal=2.5.dp.toPx()
-   val panjang=minOf(28.dp.toPx(),size.width/3f,size.height/3f)
+   val tebal=1.5.dp.toPx()
+   val panjang=minOf(22.dp.toPx(),size.width/3f,size.height/3f)
    val i=tebal/2f+5.dp.toPx()
-   val kanan=size.width-i;val bawah=size.height-i;val halo=7.dp.toPx();val putih=Color.White.copy(alpha=0.96f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
+   val kanan=size.width-i;val bawah=size.height-i;val halo=3.5.dp.toPx();val putih=Color.White.copy(alpha=0.96f);drawLine(putih,Offset(i,i),Offset(i+panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(i,i),Offset(i,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan-panjang,i),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,i),Offset(kanan,i+panjang),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i+panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(i,bawah),Offset(i,bawah-panjang),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan-panjang,bawah),halo,StrokeCap.Round);drawLine(putih,Offset(kanan,bawah),Offset(kanan,bawah-panjang),halo,StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i+panjang,i),tebal,
     StrokeCap.Round)
    drawLine(aksen,Offset(i,i),Offset(i,i+panjang),tebal,
@@ -2906,7 +3287,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   (ukuranKotak.height-ukuranTeks.height)/2f+
    padKontrolPx+padGlyphY)
  val offsetGlyphTerkini by rememberUpdatedState(offsetGlyph)
- // Kotak luar minimal 44dp: target sentuh dan TalkBack tidak
+ // Kotak luar minimal 48dp: target sentuh dan TalkBack tidak
  // lebih kecil dari glyph teks pendek. Frame awal ukuran
  // kotak dan teks masih nol sehingga offset belum bisa
  // memusatkan teks: alpha nol sampai keduanya terukur supaya
@@ -2914,7 +3295,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // membaca ukuranKotak di fase layout dan alpha di fase
  // gambar sehingga ukuran baru tidak merekomposisi editor.
  Box(Modifier.align(Alignment.TopStart).zIndex(6f)
-  .sizeIn(minWidth=44.dp,minHeight=44.dp)
+  .sizeIn(minWidth=48.dp,minHeight=48.dp)
   .onSizeChanged{ukuranKotak=it}
   .offset{IntOffset(
    (papanPx*posisiTampil.x-ukuranKotak.width/2f).roundToInt(),
@@ -2927,7 +3308,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     val turun=awaitFirstDown()
     val glyph=batasGlyphTerkini?.translate(
      offsetGlyphTerkini)
-    val minSentuh=with(densitas){44.dp.toPx()}
+    val minSentuh=with(densitas){48.dp.toPx()}
     val batas=glyph?.let{
      val cx=(it.left+it.right)/2f
      val cy=(it.top+it.bottom)/2f
@@ -2967,10 +3348,17 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       perubahan.consume()
       if(!menyeret&&akumulasi.getDistance()>
        viewConfiguration.touchSlop)menyeret=true
-      if(menyeret)lokal=jagaPusatTeks(Offset(
-       awal.x+akumulasi.x/papanPx.coerceAtLeast(1f),
-       awal.y+akumulasi.y/papanPx.coerceAtLeast(1f)),
-       ukuranTerkini.first,ukuranTerkini.second)}}
+      if(menyeret){
+       // Kelebihan di atas slop saja: teks tidak melompat
+       // sejauh slop dan tidak tertinggal dari jari.
+       val jarakAkum=akumulasi.getDistance()
+       val efektif=if(jarakAkum>0f)akumulasi*
+        ((jarakAkum-viewConfiguration.touchSlop)/
+         jarakAkum).coerceAtLeast(0f) else Offset.Zero
+       lokal=jagaPusatTeks(Offset(
+        awal.x+efektif.x/papanPx.coerceAtLeast(1f),
+        awal.y+efektif.y/papanPx.coerceAtLeast(1f)),
+        ukuranTerkini.first,ukuranTerkini.second)}}}
     catch(e:CancellationException){lokal=null;throw e}}}
   .clearAndSetSemantics{contentDescription=
    "Teks ${setup.gfTeks}, ketuk untuk pengaturan teks, seret untuk geser"
@@ -3044,6 +3432,23 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    androidx.compose.ui.geometry.CornerRadius(
     size.width/2f,size.width/2f))}}
 
+/** Pudar tepi bawah sheet saat isi masih bisa digulir:
+ * elemen yang terpotong setengah memudar masuk latar sheet,
+ * bukan terpotong keras di atas bottombar (audit CI 152).
+ * Nilai scroll dibaca fase gambar. */
+@Composable private fun BoxScope.PudarBawahSheet(
+ gelap:Boolean,state:ScrollState){
+ val dasar=if(gelap)Color(0xFF0A1626) else Color(0xFFEDE7FB)
+ Canvas(Modifier.align(Alignment.BottomCenter)
+  .fillMaxWidth().height(44.dp)){
+  val maks=state.maxValue
+  if(maks<=0||maks==Int.MAX_VALUE)return@Canvas
+  val sisa=(maks-state.value).toFloat()
+  val alpha=(sisa/48.dp.toPx()).coerceIn(0f,1f)
+  if(alpha<=0f)return@Canvas
+  drawRect(Brush.verticalGradient(listOf(
+   dasar.copy(alpha=0f),dasar.copy(alpha=alpha))))}}
+
 @Composable private fun SegGridFoto(gelap:Boolean,
  opsi:List<Pair<String,String>>,aktif:String,
  enabled:Boolean=true,
@@ -3063,22 +3468,25 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   (34f+15f*LocalDensity.current.fontScale).dp)
  BoxWithConstraints(Modifier.fillMaxWidth().height(tinggiSeg)
   .alpha(if(enabled)1f else 0.45f)
-  .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+  .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
   // Permukaan sel kaca bersama SkyGlass, opak penuh.
   .background(SkyGlass.permukaanSel(gelap))
   .border(1.dp,SkyGlass.tepiKartu(gelap),
-   RoundedCornerShape(SkyGlass.RadiusKartu)).padding(4.dp)){
+   RoundedCornerShape(SkyGlass.radius(gelap))).padding(4.dp)){
   val lebarItem=maxWidth/opsi.size.coerceAtLeast(1) // Layout 102: maxWidth sudah di dalam padding 4dp
   Box(Modifier.width(lebarItem).fillMaxHeight()
    .graphicsLayer{
     translationX=posisi.value*lebarItem.toPx()
     scaleX=melar.value;transformOrigin=
      androidx.compose.ui.graphics.TransformOrigin(0.5f,0.5f)}
-   .shadow(5.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
-   .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+   .shadow(5.dp,RoundedCornerShape(
+    (SkyGlass.radius(gelap)-4.dp).coerceAtLeast(8.dp)))
+   .clip(RoundedCornerShape(
+    (SkyGlass.radius(gelap)-4.dp).coerceAtLeast(8.dp)))
    .background(SkyGlass.brushTombolUtama(gelap))
    .border(1.dp,Color(0xFF94A3B8).copy(alpha=0.45f),
-    RoundedCornerShape(SkyGlass.RadiusKartu)))
+    RoundedCornerShape(
+     (SkyGlass.radius(gelap)-4.dp).coerceAtLeast(8.dp))))
   Row(Modifier.fillMaxSize()){
    opsi.forEach{(k,l)->
     val sumber=remember(k){MutableInteractionSource()}
@@ -3115,6 +3523,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  val langkah=langkahKhusus?:((rentang.endInclusive-
   rentang.start)).toInt().coerceAtLeast(1)
  val ubahTerkini by rememberUpdatedState(onUbah)
+ val nilaiTerkini by rememberUpdatedState(nilai)
  val rentangTerkini by rememberUpdatedState(rentang)
  val langkahTerkini by rememberUpdatedState(langkah)
  val aktifTerkini by rememberUpdatedState(aktif)
@@ -3132,7 +3541,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  val nilaiTampil=transien?:nilai
  @Composable fun Trek(modifier:Modifier){
   val densitas=LocalDensity.current
-  Box(modifier.heightIn(min=44.dp)
+  Box(modifier.heightIn(min=48.dp)
    .onSizeChanged{ukuran=it}
    .semantics{
     contentDescription=deskripsi?:label
@@ -3172,26 +3581,33 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       val baru=r.start+fq*(r.endInclusive-r.start)
       if(terkirimTerakhir!=baru){
        terkirimTerakhir=baru;ubahTerkini(baru)}}
-     // Slider tidak menelan scroll vertikal sheet: arah gerak
-     // diputuskan sesudah touch slop. Mendatar berarti slider,
-     // tegak berarti scroll induk mengambil alih tanpa konsumsi
-     // dari slider. Ketuk diam menerapkan nilai saat jari lepas.
+     // Nilai tampil seketika saat jari turun supaya ketuk dan
+     // seret terasa langsung mengikuti jari, bukan menunggu
+     // lepas. Arah tetap diputuskan sesudah touch slop: gerak
+     // tegak berarti scroll sheet dan nilai awal dipulihkan
+     // persis sebelum scroll mengambil alih.
      var mode="menunggu"
      var berubah=false
+     val nilaiAwalSentuh=nilaiTerkini
+     if(aktifTerkini){terapkan(turun.position.x);berubah=true}
      while(true){
       val peristiwa=awaitPointerEvent()
       val tertekan=peristiwa.changes.filter{it.pressed}
-      if(tertekan.isEmpty()){
-       if(mode=="menunggu"&&aktifTerkini){
-        terapkan(turun.position.x);berubah=true}
-       break}
-      val posisi=tertekan[0].position
+      if(tertekan.isEmpty())break
+      val jari=tertekan.firstOrNull{it.id==turun.id}
+       ?:break
+      val posisi=jari.position
       if(mode=="menunggu"){
        val dx=posisi.x-turun.position.x
        val dy=posisi.y-turun.position.y
        if(maxOf(abs(dx),abs(dy))>
         viewConfiguration.touchSlop){
-        if(abs(dy)>abs(dx)){mode="scroll";break}
+        if(abs(dy)>abs(dx)){
+         mode="scroll"
+         if(berubah){transien=nilaiAwalSentuh
+          terkirimTerakhir=nilaiAwalSentuh
+          ubahTerkini(nilaiAwalSentuh);berubah=false}
+         break}
         mode="slider";terapkan(posisi.x);berubah=true
         tertekan.forEach{it.consume()}}
       }else if(mode=="slider"){
@@ -3204,11 +3620,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    val warnaAktif=SkyGlass.aksen(gelap)
     .copy(alpha=if(aktif)1f else 0.35f)
    Box(Modifier.fillMaxWidth().padding(horizontal=11.dp)
-    .height(2.dp)
+    .height(4.dp)
     .clip(RoundedCornerShape(999.dp))
     .background(SkyGlass.permukaanDalam(gelap)))
    Box(Modifier.fillMaxWidth().padding(horizontal=11.dp)
-    .height(2.dp)
+    .height(4.dp)
     .graphicsLayer{
      val kini=transienState.value?:nilai
      scaleX=(if(rentang.endInclusive>rentang.start)
@@ -3218,7 +3634,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      transformOrigin=
       androidx.compose.ui.graphics.TransformOrigin(0f,0.5f)}
     .clip(RoundedCornerShape(999.dp))
-    .background(if(gelap)SkyGlass.MintGridFoto else warnaAktif))
+    .background(warnaAktif))
    Box(Modifier.graphicsLayer{
      val kini=transienState.value?:nilai
      val pecahan=(if(rentang.endInclusive>rentang.start)
@@ -3228,17 +3644,17 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      translationX=with(densitas){11.dp.toPx()}+
       pecahan*(ukuran.width-with(densitas){22.dp.toPx()})-
       with(densitas){11.dp.toPx()}}
-    .size(16.dp).shadow(3.dp,RoundedCornerShape(999.dp))
+    .size(18.dp).shadow(3.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
-    .background(SkyGlass.PermukaanGelap)
-    .border(3.dp,if(aktif)SkyGlass.MintGridFoto else SkyGlass.redup(gelap),
-     RoundedCornerShape(999.dp)),contentAlignment=Alignment.Center){Box(Modifier.size(6.dp).clip(RoundedCornerShape(999.dp)).background(Color.White))}}}
+    .background(if(gelap)SkyGlass.PermukaanGelap else Color.White)
+    .border(3.dp,if(aktif)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap),
+     RoundedCornerShape(999.dp)),contentAlignment=Alignment.Center){Box(Modifier.size(6.dp).clip(RoundedCornerShape(999.dp)).background(SkyGlass.aksen(gelap)))}}}
  if(rapat){
-  Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
+  Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
    .alpha(if(aktif)1f else 0.72f),
    verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   Text(label,color=SkyGlass.redup(gelap),fontSize=13.sp,
+   Text(label,color=SkyGlass.redup(gelap),fontSize=12.5.sp,
     lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,
     overflow=TextOverflow.Ellipsis,
     modifier=Modifier.widthIn(min=64.dp))
@@ -3254,7 +3670,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  }else{
   Column(Modifier.alpha(if(aktif)1f else 0.72f)){
    Row(verticalAlignment=Alignment.CenterVertically){
-    Text(label,color=SkyGlass.redup(gelap),fontSize=12.sp,
+    Text(label,color=SkyGlass.redup(gelap),fontSize=12.5.sp,
      lineHeight=18.sp,fontWeight=FontWeight.Bold,maxLines=1,
      overflow=TextOverflow.Ellipsis,
      modifier=Modifier.weight(1f))
@@ -3277,7 +3693,7 @@ fun warnaTepiOtomatis(hexTeks:String):Color{
 fun namaWarna(hex:String):String=when(hex.lowercase()){
  "#ffffff"->"putih";"#e5e7eb"->"abu terang"
  "#9ca3af"->"abu";"#374151"->"abu gelap"
- "#0b1220"->"biru sangat gelap";"#f472b6"->"pink"
+ "#050E1E"->"biru sangat gelap";"#f472b6"->"pink"
  "#f87171"->"merah muda";"#22d3ee"->"cyan"
  "#111111"->"hitam lembut";"#fecaca"->"pink terang"
  "#a3e635"->"hijau lime";"#facc15"->"kuning"
@@ -3322,37 +3738,54 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Column(Modifier.alpha(if(aktif)1f else 0.72f),
   verticalArrangement=Arrangement.spacedBy(14.dp)){
   Row(verticalAlignment=Alignment.CenterVertically){
-   Text(label,color=SkyGlass.redup(gelap),fontSize=11.sp,
-    lineHeight=14.sp,fontWeight=FontWeight.ExtraBold,
+   Text(label,color=SkyGlass.redup(gelap),fontSize=12.5.sp,
+    lineHeight=18.sp,fontWeight=FontWeight.Bold,
     modifier=Modifier.weight(1f))
    cepat.forEach{w->
     val sumber=remember(w){MutableInteractionSource()}
-    Box(Modifier.size(32.dp).tekanSkala(sumber,0.92f)
+    Box(Modifier.size(48.dp).tekanSkala(sumber,0.92f)
      .selectable(hex.equals(w,true),sumber,indication=null,
       role=Role.RadioButton,enabled=aktif){onPilih(w)}
      .semantics{contentDescription=label+" "+namaWarna(w)
       selected=hex.equals(w,true);if(!aktif)disabled()},
      contentAlignment=Alignment.Center){
-     Box(Modifier.size(16.dp).clip(RoundedCornerShape(999.dp))
+     Box(Modifier.size(22.dp).clip(RoundedCornerShape(999.dp))
       .background(warnaHex(w))
       .border(if(hex.equals(w,true))2.dp else if(w.equals("#ffffff",true))1.5.dp else 1.dp,
-       if(w.equals("#ffffff",true))Color(0xFF64748B) else if(hex.equals(w,true))Color.White
+       if(w.equals("#ffffff",true))Color(0xFF526987) else if(hex.equals(w,true))Color.White
        else SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)))}}}
-  Box(Modifier.fillMaxWidth().heightIn(min=32.dp).padding(horizontal=11.dp)
+  Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=11.dp)
    .onSizeChanged{lebarBar=it.width}
    .semantics{contentDescription=label
     stateDescription=namaWarna(hex);if(!aktif)disabled()}
    .pointerInput(aktif){
     awaitEachGesture{
+     // Warna tampil seketika saat jari turun seperti slider.
+     // Seret tegak menggulir sheet dan warna awal dipulihkan
+     // persis; seret mendatar memilih warna mengikuti jari.
      val turun=awaitFirstDown(requireUnconsumed=false)
-     pilihDi(turun.position.x);turun.consume()
+     var modeWarna="menunggu"
+     val hexAwalSentuh=hexTerkini
+     val pecahanAwalSentuh=pecahanBar
+     pilihDi(turun.position.x)
      while(true){
       val e=awaitPointerEvent()
       val tkn=e.changes.filter{it.pressed}
       if(tkn.isEmpty())break
-      pilihDi(tkn[0].position.x);tkn.forEach{it.consume()}}}},
+      val jariW=tkn.firstOrNull{it.id==turun.id}?:break
+      val posisi=jariW.position
+      if(modeWarna=="menunggu"){
+       val dx=posisi.x-turun.position.x
+       val dy=posisi.y-turun.position.y
+       if(maxOf(abs(dx),abs(dy))>viewConfiguration.touchSlop){
+        if(abs(dy)>abs(dx)){
+         pecahanBar=pecahanAwalSentuh;hexDariBar=null
+         onPilih(hexAwalSentuh);break}
+        modeWarna="warna";pilihDi(posisi.x)
+        tkn.forEach{it.consume()}}
+      }else{pilihDi(posisi.x);tkn.forEach{it.consume()}}}}},
    contentAlignment=Alignment.CenterStart){
-   Box(Modifier.fillMaxWidth().height(6.dp)
+   Box(Modifier.fillMaxWidth().height(8.dp)
     .clip(RoundedCornerShape(999.dp))
     .background(Brush.horizontalGradient(SkyGlass.SpektrumGridFoto)))
    Box(Modifier.graphicsLayer{
@@ -3361,7 +3794,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     .size(22.dp).shadow(3.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
     .background(warnaHex(hex,Color.White))
-    .border(2.5.dp,if(hex.equals("#ffffff",true))Color(0xFF64748B) else Color.White,RoundedCornerShape(999.dp)))}}
+    .border(2.5.dp,if(hex.equals("#ffffff",true))Color(0xFF526987) else Color.White,RoundedCornerShape(999.dp)))}}
 }
 
 
@@ -3372,7 +3805,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  onHapusSemua:()->Unit,onTransform:(Sel)->Unit){
  val aktif=terpilih in 0 until jumlah&&sel!=null&&!sibuk
  val warnaBahaya=SkyGlass.bahaya(gelap)
- Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
+ Row(Modifier.fillMaxWidth().heightIn(min=48.dp),
   verticalAlignment=Alignment.CenterVertically){
   Box(Modifier.size(8.dp).clip(RoundedCornerShape(999.dp))
    .background(SkyGlass.aksen(gelap)))
@@ -3388,7 +3821,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    val sumber=remember(label){MutableInteractionSource()}
    val warnaIkon=if(bahaya)warnaBahaya
     else SkyGlass.aksen(gelap)
-   // Seluruh kolom ikon+label adalah target, minimal 44dp.
+   // Seluruh kolom ikon+label adalah target, minimal 48dp.
    Column(horizontalAlignment=Alignment.CenterHorizontally,
     modifier=Modifier.widthIn(min=64.dp)
      .alpha(if(enabled)1f else if(bahaya)0.8f else 0.72f)
@@ -3399,8 +3832,8 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       if(!enabled)disabled()}) {
     // C Minimal Dot: tanpa lingkaran, ikon garis ramping
     // berdiri sendiri di atas permukaan sheet.
-    IkonGF(jenis,warnaIkon,30.dp)
-    Spacer(Modifier.height(6.dp))
+    IkonGF(jenis,warnaIkon,26.dp)
+    Spacer(Modifier.height(4.dp))
     Text(label.substringBefore(" foto"),
      color=if(bahaya)warnaBahaya else SkyGlass.teks(gelap),
      fontSize=12.sp,fontWeight=FontWeight.ExtraBold)}}
@@ -3411,10 +3844,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    enabled=aktif){onHapus()}}
  HorizontalDivider(color=SkyGlass.tepiKartu(gelap))
  Row(Modifier.fillMaxWidth().heightIn(min=56.dp)
-  .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+  .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
   .background(SkyGlass.permukaanSel(gelap))
   .border(1.dp,SkyGlass.tepiKartu(gelap),
-   RoundedCornerShape(SkyGlass.RadiusKartu)).padding(4.dp),
+   RoundedCornerShape(SkyGlass.radius(gelap))).padding(4.dp),
   horizontalArrangement=Arrangement.spacedBy(12.dp)){
   @Composable fun RowScope.Transform(label:String,
    jenis:JenisIkonGF,aktifTombol:Boolean=false,
@@ -3422,7 +3855,8 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    val sumber=remember(label){MutableInteractionSource()}
    Column(Modifier.weight(1f).fillMaxHeight()
     .alpha(if(aktif)1f else 0.4f)
-    .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+    .clip(RoundedCornerShape(
+     (SkyGlass.radius(gelap)-4.dp).coerceAtLeast(8.dp)))
     .background(if(aktifTombol)warnaOpakBlend(
      SkyGlass.aksen(gelap).copy(alpha=0.18f),
      SkyGlass.bidangGrid(gelap))
@@ -3452,10 +3886,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  // jari dua kali: Pas tanpa skala/geser/rotasi/balik.
  Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
   .alpha(if(aktif)1f else 0.4f)
-  .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+  .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
   .background(SkyGlass.permukaanSel(gelap))
   .border(1.dp,SkyGlass.tepiKartu(gelap),
-   RoundedCornerShape(SkyGlass.RadiusKartu))
+   RoundedCornerShape(SkyGlass.radius(gelap)))
   .clickable(enabled=aktif){onTransform(Sel(penuh=false))}
   .padding(horizontal=12.dp)
   .semantics{contentDescription=
@@ -3466,10 +3900,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   IkonGF(JenisIkonGF.RESET,SkyGlass.aksen(gelap),20.dp)
   Text("Reset Transformasi",color=SkyGlass.teks(gelap),
    fontSize=13.sp,fontWeight=FontWeight.ExtraBold)}
- Row(Modifier.fillMaxWidth().heightIn(min=44.dp),
+ Row(Modifier.fillMaxWidth().heightIn(min=48.dp),
   verticalAlignment=Alignment.CenterVertically){
   val bisaBalik=jumlah>=2&&!sibuk
-  Box(Modifier.weight(1f).heightIn(min=44.dp)
+  Box(Modifier.weight(1f).heightIn(min=48.dp)
    .alpha(if(bisaBalik)1f else 0.4f)
    .clickable(enabled=bisaBalik){onBalikUrutan()}
    .semantics{contentDescription="Balik urutan foto"
@@ -3478,7 +3912,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    Text("Balik Urutan",color=SkyGlass.teks(gelap),
     fontSize=12.5.sp,fontWeight=FontWeight.ExtraBold)}
   val bisaHapusSemua=jumlah>0&&!sibuk
-  Box(Modifier.heightIn(min=44.dp)
+  Box(Modifier.heightIn(min=48.dp)
    .alpha(if(bisaHapusSemua)1f else 0.4f)
    .clickable(enabled=bisaHapusSemua){onHapusSemua()}
    .padding(horizontal=8.dp)
@@ -3499,21 +3933,40 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  onGanti:()->Unit,onTambah:()->Unit,onHapus:()->Unit,
  onBalikUrutan:()->Unit,onHapusSemua:()->Unit,
  onTransform:(Sel)->Unit){
- // Seg subtab di luar area scroll: tetap terlihat saat isi
- // sheet digulir atau badan sheet diseret.
- // Layout J: tanpa subtab, pola dan jarak dan sudut satu panel.
+ // Seg Pola/Jarak/Sudut v5.12 di luar area scroll.
+ Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+  .background(if(gelap)Color(0xFF081426) else Color.White).padding(3.dp),
+  horizontalArrangement=Arrangement.spacedBy(2.dp)){
+  listOf("foto" to "Foto","pola" to "Pola","jarak" to "Jarak","sudut" to "Sudut").forEach{(k,l)->
+   val aktifSeg=sub==k
+   val sumberSeg=remember(k){MutableInteractionSource()}
+   val latarSeg by animateColorAsState(
+    if(aktifSeg)SkyGlass.aksen(gelap) else Color.Transparent,
+    tween(durasiGerak(200)),label="segTata")
+   val warnaSeg by animateColorAsState(
+    if(aktifSeg)SkyGlass.diAksen(gelap) else SkyGlass.redup(gelap),
+    tween(durasiGerak(200)),label="segTataTeks")
+   Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(999.dp))
+    .background(latarSeg)
+    .tekanSkala(sumberSeg,0.97f)
+    .selectable(aktifSeg,sumberSeg,indication=null,
+     role=Role.Tab,enabled=!sibuk){ubahSub(k)}
+    .semantics{contentDescription=l;selected=aktifSeg
+     if(sibuk)disabled()},
+    contentAlignment=Alignment.Center){
+    Text(l,color=warnaSeg,
+     fontSize=12.5.sp,fontWeight=FontWeight.Bold,maxLines=1)}}}
+ Spacer(Modifier.height(4.dp))
  val urutanSub=listOf("foto","pola","jarak","sudut")
  val geserSubPx=with(LocalDensity.current){8.dp.roundToPx()}
  // Berganti berurutan seperti tab sheet: isi lama memudar
  // keluar 70ms lebih dulu dan isi baru masuk sesudahnya
  // selama 170ms supaya dua isi subtab tidak tampil dobel
  // bertumpukan dan pergantian tidak terasa ribet.
- val specSubKeluar=tween<Float>(durasiGerak(70))
- val specSubMasuk=tween<Float>(durasiGerak(170),
-  delayMillis=durasiGerak(70))
- val specSubGeserKeluar=tween<IntOffset>(durasiGerak(70))
- val specSubGeserMasuk=tween<IntOffset>(durasiGerak(170),
-  delayMillis=durasiGerak(70))
+ val specSubKeluar=tween<Float>(durasiGerak(120))
+ val specSubMasuk=tween<Float>(durasiGerak(200))
+ val specSubGeserKeluar=tween<IntOffset>(durasiGerak(120))
+ val specSubGeserMasuk=tween<IntOffset>(durasiGerak(200))
  AnimatedContent(sub,Modifier.weight(1f),transitionSpec={
   val arah=if(urutanSub.indexOf(targetState)>=
    urutanSub.indexOf(initialState))1 else -1
@@ -3541,7 +3994,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   // Thumbnail mencerminkan gap, pad, sudut, dan warna latar
   // yang sedang aktif. Semua pola tampil tanpa scroll dalam
   // (maksimal dua baris) dan indikator scroll sheet di kanan.
-  polaUntuk(jumlah).chunked(6).forEach{barisPola->
+  polaUntuk(jumlah).chunked(4).forEach{barisPola->
    Row(Modifier.fillMaxWidth(),
     horizontalArrangement=Arrangement.spacedBy(12.dp)){
     barisPola.forEach{p->
@@ -3551,7 +4004,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      // menggantikan RadiusKartu 12dp hanya di kartu pola ini.
      Column(Modifier.weight(1f)
       .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
-      .clip(RoundedCornerShape(4.dp))
+      .clip(RoundedCornerShape(16.dp))
       .then(if(pola==p)Modifier.background(warnaOpakBlend(
        SkyGlass.aksen(gelap).copy(alpha=0.12f),
        SkyGlass.bidangGridDalam(gelap)))
@@ -3560,14 +4013,14 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       .border(if(pola==p)1.5.dp else 1.dp,
        if(pola==p)SkyGlass.aksen(gelap)
        else SkyGlass.tepiKartu(gelap),
-       RoundedCornerShape(4.dp))
+       RoundedCornerShape(16.dp))
       .clickable(enabled=!sibuk){onPola(p)}
       .padding(6.dp)
       .semantics{contentDescription=p.nama+
        if(adalahFavorit)" (favorit)" else ""
        selected=pola==p;if(sibuk)disabled()},
       horizontalAlignment=Alignment.CenterHorizontally){
-      Box(Modifier.fillMaxWidth().height(60.dp)){
+      Box(Modifier.fillMaxWidth().height(56.dp)){
        // Thumbnail pola: sel outline tegas bersudut kecil
        // tanpa lingkaran lencana. Radius lama 5dp membuat sel
        // kecil terlihat bulat bulat dan bentuk polanya hilang,
@@ -3588,14 +4041,9 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
           sel.y*size.height+inset)
          val ukuranSel=androidx.compose.ui.geometry.Size(w,h)
          drawRoundRect(
-          if(pola==p)SkyGlass.MintGridFoto.copy(alpha=0.22f) else if(gelap)SkyGlass.OrbNavyGridFoto.copy(alpha=0.55f) else SkyGlass.aksen(gelap).copy(alpha=0.16f),
-          posisi,ukuranSel,sudut)
-         drawRoundRect(
           if(pola==p)SkyGlass.aksen(gelap)
-          else SkyGlass.redup(gelap).copy(alpha=0.95f),
-          posisi,ukuranSel,sudut,
-          style=Stroke(garisThumb,cap=StrokeCap.Butt,
-           join=StrokeJoin.Miter))}}
+          else if(gelap)Color(0xFF1D3A56) else Color(0xFF8FB4DE),
+          posisi,ukuranSel,sudut)}}
        // Lencana beralas lingkaran opak supaya centang dan
        // bintang tidak menimpa garis sel ikon pola dan tetap
        // terbaca tegas di kedua tema.
@@ -3617,8 +4065,13 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
         contentAlignment=Alignment.Center){
         IkonGF(JenisIkonGF.CENTANG,
          SkyGlass.aksen(gelap),12.dp)}}
+      Text(p.nama,color=if(pola==p)SkyGlass.aksen(gelap)
+       else SkyGlass.redup(gelap),fontSize=10.sp,lineHeight=14.sp,
+       fontWeight=FontWeight.SemiBold,maxLines=1,
+       overflow=TextOverflow.Ellipsis,
+       modifier=Modifier.padding(top=4.dp))
 }}
-    repeat(6-barisPola.size){
+    repeat(4-barisPola.size){
      Spacer(Modifier.weight(1f))}}}
   SliderGridFoto(gelap,"Jarak",setup.gfGap.toFloat(),
    0f..16f,"px",aktif=!sibuk,rapat=true,onLepas=onFlush){
@@ -3626,9 +4079,6 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   SliderGridFoto(gelap,"Sudut",radiusEfektif(setup).toFloat(),
    0f..60f,"px",aktif=!sibuk,rapat=true,onLepas=onFlush){
    onSetup(setup.copy(gfRadius=it.toInt(),gfTepiBulat=false))}
-  SheetFoto(gelap,jumlah,terpilih,selTerpilih,sibuk,
-   onGanti,onTambah,onHapus,onBalikUrutan,
-   onHapusSemua,onTransform)
   if(pola.kunci=="custom"){
    val rentangK=rentangKolomKustom(jumlah)
    val rentangB=rentangBarisKustom(jumlah)
@@ -3680,6 +4130,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    onSetup(setup.copy(gfTepiBulat=it=="bulat"))}
   PilihanWarna(gelap,"Warna latar papan",setup.gfBg,
    aktif=!sibuk){onSetup(setup.copy(gfBg=it))}}}}
+ PudarBawahSheet(gelap,scrollState)
  IndikatorScrollSheet(gelap,scrollState)}}}
 
 @Composable private fun ColumnScope.SheetTeks(
@@ -3696,9 +4147,9 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
   horizontalArrangement=Arrangement.spacedBy(14.dp)){
   Box(Modifier.weight(1f)){
    BidangTeksBallerWorks(setup.gfTeks,
-    {onSetup(setup.copy(gfTeks=it.take(40)))},gelap,
+    {onSetup(setup.copy(gfTeks=potongGrapheme(it,40)))},gelap,
     Modifier.fillMaxWidth(),
-    placeholder="Tulis teks…",tinggi=44.dp,radius=999.dp,
+    placeholder="Tulis teks…",tinggi=48.dp,radius=999.dp,
     ukuranFont=13.sp,deskripsi="Isi teks")
    if(sibuk)Box(Modifier.matchParentSize().telanGestur()
     .clearAndSetSemantics{contentDescription="Isi teks"
@@ -3708,13 +4159,13 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    val sumber=remember(label){MutableInteractionSource()}
    val bisa=!sibuk&&((delta<0&&setup.gfTeksUkuran>UKURAN_TEKS_MIN)||
     (delta>0&&setup.gfTeksUkuran<UKURAN_TEKS_MAX))
-   Box(Modifier.size(40.dp)
+   Box(Modifier.size(48.dp)
     .alpha(if(bisa)1f else 0.45f)
     .shadow(4.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
     .background(if(gelap)SkyGlass.OrbKacaGridFotoBrush
      else SkyGlass.permukaanSel(gelap))
-    .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
+    .border(1.dp,(if(gelap)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap)).copy(alpha=0.7f),
      RoundedCornerShape(999.dp))
     .tekanSkala(sumber,0.94f)
     .clickable(sumber,indication=null,enabled=bisa){
@@ -3723,10 +4174,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      onFlush()}
     .semantics{contentDescription=label;if(!bisa)disabled()},
     contentAlignment=Alignment.Center){
-    IkonGF(jenis,if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),18.dp)}}
+    IkonGF(jenis,if(gelap)SkyGlass.aksen(gelap) else SkyGlass.teks(gelap),18.dp)}}
   Stepper("Kurangi ukuran teks",JenisIkonGF.KURANG,-1f)
   Text(formatUkuranTeks(setup.gfTeksUkuran),
-   color=if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),fontSize=15.sp,lineHeight=19.sp,
+   color=if(gelap)SkyGlass.aksen(gelap) else SkyGlass.teks(gelap),fontSize=15.sp,lineHeight=19.sp,
    fontWeight=FontWeight.ExtraBold,
    modifier=Modifier.widthIn(min=30.dp)
     .semantics{contentDescription=
@@ -3744,23 +4195,48 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  // keluar 70ms lebih dulu dan isi baru masuk sesudahnya
  // selama 170ms supaya dua isi subtab tidak tampil dobel
  // bertumpukan dan pergantian tidak terasa ribet.
- val specSubKeluar=tween<Float>(durasiGerak(70))
- val specSubMasuk=tween<Float>(durasiGerak(170),
-  delayMillis=durasiGerak(70))
- val specSubGeserKeluar=tween<IntOffset>(durasiGerak(70))
- val specSubGeserMasuk=tween<IntOffset>(durasiGerak(170),
-  delayMillis=durasiGerak(70))
+ val specSubKeluar=tween<Float>(durasiGerak(120))
+ val specSubMasuk=tween<Float>(durasiGerak(200))
+ val specSubGeserKeluar=tween<IntOffset>(durasiGerak(120))
+ val specSubGeserMasuk=tween<IntOffset>(durasiGerak(200))
  @Composable fun BarisSaklar(label:String,nyala:Boolean,
   ubah:(Boolean)->Unit){
   Row(verticalAlignment=Alignment.CenterVertically,
    modifier=Modifier.graphicsLayer{alpha=if(sibuk)0.72f else 1f}){
-   Text(label,color=SkyGlass.teks(gelap),fontSize=14.sp,
+   Text(label,color=SkyGlass.teks(gelap),fontSize=13.sp,
+    lineHeight=18.sp,fontWeight=FontWeight.SemiBold,
     modifier=Modifier.weight(1f))
    Box{
     SaklarBallerWorks(nyala,gelap,label,setup.getar,ubah)
     if(sibuk)Box(Modifier.matchParentSize().telanGestur()
      .clearAndSetSemantics{contentDescription=label
       disabled()})}}}
+ // Seg tetap Warna/Tepi/Bayang/Posisi di luar scroll: jalan
+ // balik selalu terlihat, indikator subtab terpisah dari
+ // saklar efek di pil konten Warna.
+ Row(Modifier.fillMaxWidth().padding(end=16.dp)
+  .clip(RoundedCornerShape(999.dp))
+  .background(if(gelap)Color(0xFF081426) else Color.White)
+  .padding(3.dp),
+  horizontalArrangement=Arrangement.spacedBy(2.dp)){
+  listOf("warna" to "Warna","tepi" to "Tepi",
+   "bayangan" to "Bayang","posisi" to "Posisi").forEach{(k,l)->
+   val aktifSeg=sub==k
+   val sumberSeg=remember(k){MutableInteractionSource()}
+   Box(Modifier.weight(1f).heightIn(min=48.dp)
+    .clip(RoundedCornerShape(999.dp))
+    .background(if(aktifSeg)SkyGlass.aksen(gelap)
+     else Color.Transparent)
+    .tekanSkala(sumberSeg,0.97f)
+    .selectable(aktifSeg,sumberSeg,indication=null,
+     role=Role.Tab,enabled=!sibuk){ubahSub(k)}
+    .semantics{contentDescription="Setup teks "+l
+     selected=aktifSeg;if(sibuk)disabled()},
+    contentAlignment=Alignment.Center){
+    Text(l,color=if(aktifSeg)SkyGlass.diAksen(gelap)
+     else SkyGlass.redup(gelap),fontSize=12.5.sp,
+     fontWeight=FontWeight.Bold,maxLines=1)}}}
+ Spacer(Modifier.height(4.dp))
  AnimatedContent(sub,Modifier.weight(1f),transitionSpec={
   val arah=if(urutanSub.indexOf(targetState)>=
    urutanSub.indexOf(initialState))1 else -1
@@ -3790,13 +4266,13 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    @Composable fun RowScope.PilSetup(label:String,
     jenis:JenisIkonGF,nyala:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
-    Row(Modifier.weight(1f).heightIn(min=44.dp)
+    Row(Modifier.weight(1f).heightIn(min=48.dp)
      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
      .clip(RoundedCornerShape(999.dp))
-     .background(if(nyala)SkyGlass.OrbAktifGridFotoBrush
+     .background(if(nyala)SolidColor(SkyGlass.aksen(gelap))
       else if(gelap)SkyGlass.OrbKacaGridFotoBrush
       else SkyGlass.permukaanSel(gelap))
-     .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
+     .border(1.dp,(if(gelap)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap)).copy(alpha=0.7f),
       RoundedCornerShape(999.dp))
      .tekanSkala(sumber,0.97f)
      .clickable(sumber,indication=null,enabled=!sibuk){aksi()}
@@ -3804,17 +4280,17 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       selected=nyala;if(sibuk)disabled()},
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.Center){
-     IkonGF(jenis,if(nyala)Color.White
-      else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),17.dp)
+     IkonGF(jenis,if(nyala)SkyGlass.diAksen(gelap)
+      else if(gelap)SkyGlass.aksen(gelap) else SkyGlass.teks(gelap),17.dp)
      Spacer(Modifier.width(5.dp))
-     Text(label,color=if(nyala)SkyGlass.NavyGridFoto
+     Text(label,color=if(nyala)SkyGlass.diAksen(gelap)
       else SkyGlass.teks(gelap),fontSize=12.5.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1)}}
    PilSetup("Tepi",JenisIkonGF.TEPI,setup.gfTepiOn){
-    onSetup(setup.denganSaklarTeks(tepi=true));ubahSub("tepi")}
+    onSetup(setup.denganSaklarTeks(tepi=!setup.gfTepiOn))}
    PilSetup("Bayang",JenisIkonGF.BAYANG,setup.gfBayanganOn){
-    onSetup(setup.denganSaklarTeks(bayangan=true));ubahSub("bayangan")}
-   PilSetup("Posisi",JenisIkonGF.POSISI,false){
+    onSetup(setup.denganSaklarTeks(bayangan=!setup.gfBayanganOn))}
+   PilSetup("Posisi",JenisIkonGF.POSISI,sub=="posisi"){
     ubahSub("posisi")}}
   BarisSaklar("Latar teks",setup.gfLatarOn){
    onSetup(setup.denganSaklarTeks(latar=it))}
@@ -3868,13 +4344,13 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        kotlin.math.abs(teksX-x)<0.06f&&
        kotlin.math.abs(teksY-y)<0.06f
       val sumber=remember(x,y){MutableInteractionSource()}
-      Box(Modifier.size(36.dp)
+      Box(Modifier.size(48.dp)
        .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
        .clip(RoundedCornerShape(999.dp))
        .background(if(aktifTitik)SkyGlass.OrbAktifGridFotoBrush
         else if(gelap)SkyGlass.OrbKacaGridFotoBrush
         else SkyGlass.permukaanSel(gelap))
-       .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.aksen(gelap)).copy(alpha=if(gelap)0.6f else 0.45f),
+       .border(1.dp,(if(gelap)SkyGlass.aksen(gelap) else SkyGlass.aksen(gelap)).copy(alpha=if(gelap)0.6f else 0.45f),
         RoundedCornerShape(999.dp))
        .tekanSkala(sumber,0.94f)
        .clickable(sumber,indication=null,enabled=!sibuk){
@@ -3887,14 +4363,14 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        Box(Modifier.size(if(aktifTitik)12.dp else 8.dp)
         .clip(RoundedCornerShape(999.dp))
         .background(if(aktifTitik)SkyGlass.NavyGridFoto
-         else if(gelap)SkyGlass.MintGridFoto else SkyGlass.aksen(gelap)))}}}}}
-  Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
+         else if(gelap)SkyGlass.aksen(gelap) else SkyGlass.aksen(gelap)))}}}}}
+  Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
    .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
    .clip(RoundedCornerShape(999.dp))
    .background(if(modeBebas)SkyGlass.OrbAktifGridFotoBrush
     else if(gelap)SkyGlass.OrbKacaGridFotoBrush
     else SkyGlass.permukaanSel(gelap))
-   .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
+   .border(1.dp,(if(gelap)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap)).copy(alpha=0.7f),
     RoundedCornerShape(999.dp))
    .clickable(enabled=!sibuk){modeBebas=true;onBebas()}
    .semantics{contentDescription="Posisi bebas"
@@ -3912,11 +4388,11 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    lineHeight=17.sp,fontWeight=FontWeight.SemiBold,
    modifier=Modifier.semantics{
     liveRegion=LiveRegionMode.Polite})
-  Box(Modifier.fillMaxWidth().heightIn(min=44.dp)
+  Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
    .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
-   .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+   .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
    .border(1.dp,SkyGlass.tepiKartu(gelap),
-    RoundedCornerShape(SkyGlass.RadiusKartu))
+    RoundedCornerShape(SkyGlass.radius(gelap)))
    .clickable(enabled=!sibuk){
     modeBebas=false;onPosisi(0.5f,0.80f)}
    .semantics{contentDescription="Reset posisi teks"
@@ -3924,10 +4400,12 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    contentAlignment=Alignment.Center){
    Text("Reset Posisi",color=SkyGlass.teks(gelap),
     fontSize=13.sp,fontWeight=FontWeight.ExtraBold)}}}}
+ PudarBawahSheet(gelap,scrollState)
  IndikatorScrollSheet(gelap,scrollState)}}}
 
 private fun gambarSelEkspor(c:Canvas,b:Bitmap,sel:SelPola,
- transform:Sel,ukuran:Int,radius:Float){
+ transform:Sel,ukuran:Int,radius:Float,
+ koreksi:KoreksiOrientasi?=null){
  val x=sel.x*ukuran;val y=sel.y*ukuran
  val w=sel.w*ukuran;val h=sel.h*ukuran
  c.save()
@@ -3937,13 +4415,30 @@ private fun gambarSelEkspor(c:Canvas,b:Bitmap,sel:SelPola,
  // Ekspor menghormati mode per sel yang sama dengan editor
  // dan normalisasi Penuh yang sama: transform lama di bawah
  // cover rotasi tidak meninggalkan ruang kosong di berkas.
- val aman=normalisasiPenuh(transform,b.width,b.height,
-  sel.w,sel.h)
- val dasar=if(aman.penuh)max(w/b.width,h/b.height)
-  else minOf(w/b.width,h/b.height)
+ // Dasar ekspor coverScale/fitScale sadar rotasi dan
+ // clampOffset kedua mode persis drawImageInCell v5.12,
+ // identik dengan gambar editor.
+ // Dimensi efektif sesudah koreksi EXIF: bitmap mentah
+ // portrait EXIF 90 tampil landscape di editor dan ekspor.
+ val lebarEfektif=if(koreksi?.rotasi==90f||
+  koreksi?.rotasi==270f)b.height else b.width
+ val tinggiEfektif=if(koreksi?.rotasi==90f||
+  koreksi?.rotasi==270f)b.width else b.height
+ val aman=normalisasiV512(transform,lebarEfektif,
+  tinggiEfektif,sel.w,sel.h)
+ val dasar=skalaDasarV512(aman.penuh,lebarEfektif,
+  tinggiEfektif,w,h,aman.rotasi)
  val par=parameterTransformasi(aman,dasar)
  val m=Matrix()
  m.postTranslate(-b.width/2f,-b.height/2f)
+ // Koreksi EXIF dilipat di sini persis matriksOrientasiExif
+ // (putar lalu flip) tanpa salinan bitmap terotasi, jadi
+ // anggaran decode penuh untuk satu bitmap tajam.
+ if(koreksi!=null){
+  if(koreksi.rotasi!=0f)m.postRotate(koreksi.rotasi)
+  if(koreksi.flipHorizontal||koreksi.flipVertikal)
+   m.postScale(if(koreksi.flipHorizontal)-1f else 1f,
+    if(koreksi.flipVertikal)-1f else 1f)}
  m.postScale(par.skalaX,par.skalaY)
  m.postRotate(par.rotasi)
  m.postTranslate(x+w/2+par.geserX*ukuran,
@@ -4067,7 +4562,7 @@ data class HasilEkspor(val berkas:File,val pratinjau:Bitmap?)
 private fun kanvasEkspor(setup:Pengaturan):Pair<Bitmap,Canvas>{
  val out=Bitmap.createBitmap(4096,4096,Bitmap.Config.ARGB_8888)
  val c=Canvas(out)
- c.drawColor(SkyGlass.PapanGridNetral.toArgb())
+ c.drawColor(warnaHex(setup.gfBg).toArgb())
  return out to c}
 
 private fun radiusEkspor(setup:Pengaturan):Float=
@@ -4109,14 +4604,15 @@ fun exportDariUri(dir:File,uris:List<Uri>,sels:List<Sel>,pola:Pola,
    setup.gfGap,setup.gfPad).forEachIndexed{i,sel->
    if(i>=uris.size)return@forEachIndexed
    val amanSel=sels[i].aman()
-   val b=decodeEkspor(ctx,uris[i],
+   val hasil=decodeEkspor(ctx,uris[i],
     (sel.w*4096f).roundToInt().coerceAtLeast(1),
     (sel.h*4096f).roundToInt().coerceAtLeast(1),
     amanSel.penuh,amanSel.rotasi,amanSel.scale)
     ?:throw IOException("Foto ekspor gagal dimuat")
-   try{gambarSelEkspor(c,b,sel,sels[i],4096,
-    radiusEkspor(setup))}
-   finally{if(!b.isRecycled)b.recycle()}}
+   try{gambarSelEkspor(c,hasil.bitmap,sel,sels[i],4096,
+    radiusEkspor(setup),hasil.koreksi)}
+   finally{if(!hasil.bitmap.isRecycled)
+    hasil.bitmap.recycle()}}
   gambarTeksEkspor(c,setup,teksX,teksY,4096,ctx)
  }catch(e:OutOfMemoryError){
   if(!out.isRecycled)out.recycle();throw e}

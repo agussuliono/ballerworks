@@ -312,7 +312,8 @@ object UpdateApp{
 // tombol terpisah, persen unduh kecil, galat singkat
 // inline hanya saat gagal.
 @Composable fun SeksiUpdate(gelap:Boolean,
- pengaturan:Pengaturan,ubah:(Pengaturan)->Unit){
+ pengaturan:Pengaturan,skalaKartu:Float=1f,
+ ubah:(Pengaturan)->Unit){
  val ctx=LocalContext.current
  var info by remember{mutableStateOf<InfoUpdate?>(null)}
  var apkSiap by remember{mutableStateOf<File?>(null)}
@@ -322,6 +323,9 @@ object UpdateApp{
  var statusTerbaru by remember{mutableStateOf<String?>(null)}
  fun instal(){
   val apk=apkSiap?:return
+  if(!apk.exists()||apk.length()==0L){
+   // Berkas cache hilang bukan soal izin: minta unduh lagi.
+   apkSiap=null;galat="Berkas update hilang. Unduh lagi.";return}
   if(!UpdateApp.instal(ctx,apk)){
    galat="Izinkan instal aplikasi"
    UpdateApp.bukaIzinInstal(ctx)}}
@@ -346,27 +350,27 @@ object UpdateApp{
     else->Unit}}}
  LaunchedEffect(pengaturan.autoUpdate){
   if(pengaturan.autoUpdate)cek(false)}
- Column(Modifier.padding(vertical=16.dp)){
+ Column(Modifier.padding(vertical=0.dp)){
   Row(verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   Box(Modifier.size(38.dp).clip(BentukRadiusKartu)
+   Box(Modifier.size(34.dp).clip(BentukRadiusKartu)
     .background(SkyGlass.pengaturanIkonBg(gelap)),
     contentAlignment=Alignment.Center){
     IkonPembaruan(SkyGlass.pengaturanIkon(gelap),20.dp)}
    Column(Modifier.weight(1f)){
-    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=15.sp,
-     lineHeight=20.sp,fontWeight=FontWeight.Bold)
+    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=(14f*skalaKartu).sp,
+     lineHeight=(20f*skalaKartu).sp,fontWeight=FontWeight.Bold)
     Text("Versi ${UpdateApp.versiTerpasang(ctx)} · Cek otomatis",
-     color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp)
+     color=SkyGlass.redup(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp)
     if(statusTerbaru!=null)
      Text(statusTerbaru?:"",
-      color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp,
+      color=SkyGlass.redup(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,
       modifier=Modifier.semantics{
        liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})
     if(info!=null&&apkSiap==null)
      Text("Versi baru ${info?.tag}",
-      color=SkyGlass.aksen(gelap),fontSize=12.5.sp,lineHeight=17.sp,
+      color=SkyGlass.aksen(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,
       modifier=Modifier.semantics{
        liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})}
@@ -382,32 +386,36 @@ object UpdateApp{
    @Composable fun TombolUpdate(label:String,utama:Boolean,
     aktif:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
-    Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+    Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
      .alpha(if(aktif)1f else 0.45f)
      // Pil tanpa garis tepi Tema C: alas cekung untuk
      // Cek Update, aksen untuk Unduh/Instal.
+     // Cek Update aktif wajib terlihat aktif: alas trek
+     // plus tepi aksen, bukan abu pucat seperti mati
+     // di tema Terang (audit CI 152).
      .permukaanRata(999.dp,if(utama)SkyGlass.aksen(gelap)
-      else SkyGlass.temaTrek(gelap))
+      else SkyGlass.temaTrek(gelap),
+      if(utama)null else SkyGlass.aksen(gelap))
      .tekanSkala(sumber)
      .clickable(sumber,indication=null,enabled=aktif){aksi()}
      .padding(horizontal=18.dp,vertical=10.dp)
      .semantics{contentDescription=label},
      contentAlignment=Alignment.Center){
-     Text(label,fontSize=13.sp,lineHeight=19.5.sp,
+     Text(label,fontSize=(13f*skalaKartu).sp,lineHeight=(19.5f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
       overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       textAlign=androidx.compose.ui.text.style.TextAlign.Center,
       color=if(utama)SkyGlass.diAksen(gelap)
-       else SkyGlass.teks(gelap))}}
+       else SkyGlass.aksen(gelap))}}
    TombolUpdate("Cek Update",false,!sibukCek&&persen==null){cek(true)}
    if(apkSiap!=null)TombolUpdate("Instal",true,true){instal()}
    else if(info!=null)
     TombolUpdate("Unduh",true,persen==null){unduh()}
    if(persen!=null)Text("$persen%",
-    color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=16.sp)
+    color=SkyGlass.redup(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(16f*skalaKartu).sp)
    }
   if(galat!=null)Text(galat?:"",
-   color=SkyGlass.warn(gelap),fontSize=12.sp,lineHeight=16.sp,
+   color=SkyGlass.warn(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(16f*skalaKartu).sp,
    fontWeight=FontWeight.SemiBold,
    modifier=Modifier.padding(top=8.dp).semantics{
     liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})}}

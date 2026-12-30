@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Assertions.*
 
 /**
  * Regresi Aurora soft v0.20 pilihan Mas: pastel cyan mint
- * lavender hanya aksen terbatas, sel entry cekung lebih pekat
- * dari kartu, semua token opak, kontras angka Hasil dan teks
+ * lavender hanya aksen terbatas, sel entry Terang putih
+ * timbul v5.12, semua token opak, kontras angka Hasil dan teks
  * sel dan tombol utama minimal 4,5:1 di kedua tema.
  */
 class AuroraSoftV020Test{
@@ -61,10 +61,11 @@ class AuroraSoftV020Test{
    // v0.32 input indigo preview di atas kartu.
    assertTrue(kontras(SkyGlass.teks(true),sel)>=4.5)
    assertTrue(kontras(SkyGlass.redupPlaceholder(true),sel)>=4.5)}
-  // Terang v0.22: sel Putih Bersih timbul di atas kartu.
+  // Terang v5.12 asli: sel Putih Bersih timbul di
+  // atas stop bawah kartu EDE7FB.
   listOf(SkyGlass.SelCekungTerangAtas,
    SkyGlass.SelCekungTerangBawah).forEach{sel->
-   assertTrue(luminansi(sel.red,sel.green,sel.blue)<
+   assertTrue(luminansi(sel.red,sel.green,sel.blue)>
     luminansi(SkyGlass.KartuAuroraTerangBawah.red,
      SkyGlass.KartuAuroraTerangBawah.green,
      SkyGlass.KartuAuroraTerangBawah.blue))

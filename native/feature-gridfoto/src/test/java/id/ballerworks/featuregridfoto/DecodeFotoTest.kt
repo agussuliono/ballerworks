@@ -83,19 +83,41 @@ class DecodeFotoTest{
   assertEquals(2048,zoom.lebarDibutuhkan)
   assertEquals(1536,zoom.tinggiDibutuhkan)
  }
- @Test fun anggaranRotasiPanoramaMembagiSalinanSementara(){
+ @Test fun anggaranExifPenuhTanpaSalinanBitmap(){
+  // Koreksi EXIF dilipat ke matriks gambar ekspor, bukan
+  // salinan bitmap: anggaran tidak dibagi dua lagi.
   assertEquals(MAKS_PIKSEL_BITMAP_EKSPOR,
    anggaranPikselDecodeEkspor(MAKS_PIKSEL_BITMAP_EKSPOR,false))
-  val anggaran=anggaranPikselDecodeEkspor(
-   MAKS_PIKSEL_BITMAP_EKSPOR,true)
-  assertEquals(MAKS_PIKSEL_BITMAP_EKSPOR/2,anggaran)
-  // Panorama terotasi EXIF: asal dan salinan masing-masing di
-  // bawah anggaran separuh, jadi puncak pasangan <= 12 MP.
-  val k=kebutuhanDecodeEkspor(12000,1000,2048,2048,penuh=true,
-   maksPiksel=anggaran)
-  assertTrue(k.pikselHasil<=anggaran,"piksel=${k.pikselHasil}")
-  assertTrue(k.pikselHasil*2<=MAKS_PIKSEL_BITMAP_EKSPOR)
-  assertEquals(1L,anggaranPikselDecodeEkspor(0L,true))}
+  assertEquals(MAKS_PIKSEL_BITMAP_EKSPOR,
+   anggaranPikselDecodeEkspor(MAKS_PIKSEL_BITMAP_EKSPOR,true))
+  assertEquals(1L,anggaranPikselDecodeEkspor(0L,true))
+  // Portrait EXIF 3000x4000 di sel tunggal 4096: sumber utuh
+  // 12 MP ter-decode, bukan 1500x2000 yang di-upscale 2,7x.
+  val potret=kebutuhanDecodeEkspor(3000,4000,4096,4096,
+   penuh=true)
+  assertEquals(1,potret.sampel)
+  assertEquals(3000,potret.lebarHasil)
+  assertEquals(4000,potret.tinggiHasil)
+  assertFalse(potret.presisi)}
+ @Test fun kebutuhanEksporPresisiMenutupGranularitasSampel(){
+  // Sumber 6000x4000 sel 4096: sampel 1 hasil 24 MP melewati
+  // anggaran dan sampel 2 hasil 3000x2000 di-upscale 2x.
+  // Jalur presisi men-decode strip ke kebutuhan persis dalam
+  // anggaran, jadi hasil akhir menutup kebutuhan tampil.
+  val k=kebutuhanDecodeEkspor(6000,4000,4096,4096,penuh=true)
+  assertTrue(k.presisi)
+  assertEquals(1,k.sampel)
+  assertEquals(4242,k.lebarDibutuhkan)
+  assertEquals(2828,k.tinggiDibutuhkan)
+  assertEquals(k.lebarDibutuhkan,k.lebarHasil)
+  assertEquals(k.tinggiDibutuhkan,k.tinggiHasil)
+  assertTrue(k.pikselHasil<=MAKS_PIKSEL_BITMAP_EKSPOR)
+  // Target strip dalam sumbu berkas mentah menukar sumbu
+  // untuk rotasi EXIF 90/270.
+  assertEquals(2828 to 4242,
+   targetDecodePresisi(4242,2828,true))
+  assertEquals(4242 to 2828,
+   targetDecodePresisi(4242,2828,false))}
 
  @Test fun kebutuhanEksporBatasMemoriMenang(){
   // Sumber dan zoom raksasa: hasil tidak melewati batas piksel/sisi
@@ -106,7 +128,10 @@ class DecodeFotoTest{
    "piksel=${k.pikselHasil}")
   assertTrue(max(k.lebarHasil,k.tinggiHasil)<=
    MAKS_SISI_BITMAP_EKSPOR)
-  assertEquals(8,k.sampel)
+  // Sampel cover 4 hasil 5000x5000 melewati anggaran: jalur
+  // presisi strip ke kebutuhan persis, bukan sampel 8 buram.
+  assertEquals(4,k.sampel);assertTrue(k.presisi)
+  assertEquals(k.lebarDibutuhkan,k.lebarHasil)
   // Batas piksel kustom kecil juga dihormati.
   val kecil=kebutuhanDecodeEkspor(12000,1000,2048,2048,penuh=true,
    maksPiksel=1_000_000L)

@@ -75,15 +75,15 @@ class RincianV021Test{
  @Test fun tokenRincianPersisPilihan(){
   // Putih Gelap persis putih; Terang padanan tinta pekat
   // karena putih di lembar terang gagal 4,5:1.
-  assertEquals(Color.White,SkyGlass.rincianPutih(true))
-  assertEquals(Color(0xFF243139),SkyGlass.rincianPutih(false))
+  assertEquals(Color(0xFFF2F7FF),SkyGlass.rincianPutih(true))
+  assertEquals(Color(0xFF0F1E34),SkyGlass.rincianPutih(false))
   // v0.24 Counter Case sama Netto Pres dan Output
   // Palet dan Konversi ke Pack sama Counter Case:
   // Gelap violet cyan mint, Terang violet cyan mint.
-  assertEquals(listOf(Color(0xFFC084FC),Color(0xFF78BDB4),
-   Color(0xFF5EEAD4)),SkyGlass.RincianNettoPresGelap)
-  assertEquals(listOf(Color(0xFF8B5CF6),Color(0xFF06B6D4),
-   Color(0xFF22C7E8)),SkyGlass.RincianNettoPresTerang)
+  assertEquals(listOf(Color(0xFF22D3EE),Color(0xFF22D3EE),
+   Color(0xFFD9F99D)),SkyGlass.RincianNettoPresGelap)
+  assertEquals(listOf(Color(0xFF7C3AED),Color(0xFF0284C7),
+   Color(0xFF0369A1)),SkyGlass.RincianNettoPresTerang)
   // Pack satu brush untuk kolom Pack dan Netto Hasil
   // Produksi: stopnya sama di kedua pemanggil karena
   // keduanya membaca brushRincianPack yang sama.
@@ -95,19 +95,17 @@ class RincianV021Test{
    SkyGlass.brushRincianPack(true))
   assertSame(SkyGlass.brushAngkaHasil(false),
    SkyGlass.brushRincianPack(false))
-  assertSame(SkyGlass.brushAngkaHasil(true),
+  assertTrue(SkyGlass.brushAngkaHasil(true)!=
    SkyGlass.brushRincianNettoPres(true))
-  assertSame(SkyGlass.brushAngkaHasil(false),
-   SkyGlass.brushRincianNettoPres(false))
   // Flexlink dalam mint tenang, luar oranye, Sisa mint
   // tenang yang sama dengan dalam toleransi.
-  assertEquals(Color(0xFF7FE8BE),
+  assertEquals(Color(0xFF3ECF8E),
    SkyGlass.rincianFlexlink(true,true))
-  assertEquals(Color(0xFFFF9A3D),
+  assertEquals(Color(0xFFFF8C1A),
    SkyGlass.rincianFlexlink(true,false))
-  assertEquals(Color(0xFF0B6355),
+  assertEquals(Color(0xFF15803D),
    SkyGlass.rincianFlexlink(false,true))
-  assertEquals(Color(0xFFB33A08),
+  assertEquals(Color(0xFFC2410C),
    SkyGlass.rincianFlexlink(false,false))
   assertEquals(SkyGlass.rincianFlexlink(true,true),
    SkyGlass.rincianSisa(true))
@@ -118,9 +116,9 @@ class RincianV021Test{
   // Halo Netto Pres dan glow Flexlink dalam sangat tipis;
   // glow luar toleransi tipis dan hanya sedikit lebih
   // kuat supaya angka oranye mencolok tanpa berpendar.
-  assertTrue(SkyGlass.HaloRincianNettoPresGelap.alpha in 0.20f..0.40f)
-  assertTrue(SkyGlass.HaloRincianNettoPresTerang.alpha in 0.12f..0.30f)
-  assertTrue(SkyGlass.BlurHaloRincian in 6f..8f)
+  assertTrue(SkyGlass.HaloRincianNettoPresGelap.alpha ==0f)
+  assertTrue(SkyGlass.HaloRincianNettoPresTerang.alpha ==0f)
+  assertTrue(SkyGlass.BlurHaloRincian ==0f)
   assertTrue(SkyGlass.GlowRincianFlexlinkDalamGelap.alpha<=0.16f)
   assertTrue(SkyGlass.GlowRincianFlexlinkDalamTerang.alpha<=0.12f)
   assertTrue(SkyGlass.GlowRincianFlexlinkLuarGelap.alpha<=0.24f)
