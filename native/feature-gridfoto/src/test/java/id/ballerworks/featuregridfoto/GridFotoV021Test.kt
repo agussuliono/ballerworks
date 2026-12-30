@@ -113,7 +113,7 @@ class GridFotoV021Test{
   assertTrue(tampil.scale>=1f,"skala tampil ${tampil.scale}")
   // Tepi atas/bawah foto tampil menutup tepi sel persis:
   // pusat foto +- setengah tinggi tampil melewati sel.
-  val dasar=skalaDasarPenuh(1600,1180,sel.w,sel.h)
+  val dasar=skalaDasarV512(true,1600,1180,sel.w,sel.h,0f)
   val tinggiTampil=1180f*dasar*tampil.scale
   val pusatY=sel.h/2f+tampil.off.y
   assertTrue(pusatY-tinggiTampil/2f<=0.0001f,

@@ -148,12 +148,15 @@ class TransformasiGesturTest{
   // Putar 0->45: tampilan naik ke cover, pengguna tetap 1.
   var pengguna=skalaPenggunaBerikut(1f,1f,1f)
   dekat(1f,pengguna)
-  // Cover rotasi 45 persis: kebutuhan sumbu gambar
-  // cos45*(0,33+0,5)=0,5869; dasar Crop 0,5/900 dan
-  // sumbu pendek foto 900 memberi 0,5869/900/(0,5/900)
-  // =1,1738, bukan akar dua (sel dan foto tidak persegi).
-  dekat(1.1738f,skalaTampilGestur(pengguna,true,1600,900,
+  // Sistem v5.12: zoom pengguna tetap 1, yang naik adalah
+  // skala dasar cover sadar rotasi. Kebutuhan sumbu gambar
+  // cos45*(0,33+0,5)=0,5869; dasar Crop 0,5/900 dan sumbu
+  // pendek foto 900 memberi rasio 1,1738 kali epsilon
+  // 1,003, bukan akar dua (sel dan foto tidak persegi).
+  dekat(1f,skalaTampilGestur(pengguna,true,1600,900,
    0.33f,0.5f,45f))
+  dekat(1.1773f,skalaDasarV512(true,1600,900,0.33f,0.5f,
+   45f)/skalaDasarPenuh(1600,900,0.33f,0.5f))
   // Putar kembali 0: tampilan kembali 1, bukan zoom permanen.
   dekat(1f,skalaTampilGestur(pengguna,true,1600,900,
    0.33f,0.5f,0f))
@@ -184,6 +187,44 @@ class TransformasiGesturTest{
    centroid-pusat-geserLama,30f)+geserBaru
   dekat(centroid.x,titikBaru.x);dekat(centroid.y,titikBaru.y)}
 
+ @Test fun jepitPinggirV512PenuhTanpaRuangKosong(){
+  // Bukti video HP Mas 2026-12-30: disentuh pinggirnya
+  // dan dizoom penuh muncul ruang kosong di kolase.
+  // clampOffset v5.12: geser ekstrem zoom 1 dan zoom 4
+  // dan rotasi bebas tidak pernah membuka sudut sel.
+  for(zoom in listOf(1f,2f,4f))
+   for(rot in listOf(0f,10f,45f,80f,170f)){
+    val off=jepitGeserV512(Offset(0.9f,-0.9f),true,
+     1600,900,0.33f,0.5f,zoom,rot)
+    val dasar=skalaDasarV512(true,1600,900,0.33f,0.5f,rot)
+    val hw=1600f*dasar*zoom/2f;val hh=900f*dasar*zoom/2f
+    val rad=Math.toRadians(rot.toDouble())
+    val c=cos(rad).toFloat();val sn=sin(rad).toFloat()
+    for(sx in listOf(-1f,1f))for(sy in listOf(-1f,1f)){
+     val dx=sx*0.33f/2f-off.x;val dy=sy*0.5f/2f-off.y
+     assertTrue(abs(dx*c+dy*sn)<=hw+0.0001f,
+      "sudut x kosong zoom $zoom rot $rot")
+     assertTrue(abs(-dx*sn+dy*c)<=hh+0.0001f,
+      "sudut y kosong zoom $zoom rot $rot")}}}
+ @Test fun pasV512FotoTerotasiUtuhDiDalamSel(){
+  // fitScale v5.12 sadar rotasi: seluruh foto terotasi
+  // muat di sel dan clampOffset Pas menjaga geser ekstrem
+  // tetap di dalam bingkai sel.
+  for(rot in listOf(0f,15f,45f,90f)){
+   val dasar=skalaDasarV512(false,1600,900,0.33f,0.5f,rot)
+   val rad=Math.toRadians(rot.toDouble())
+   val c=abs(cos(rad)).toFloat();val sn=abs(sin(rad)).toFloat()
+   assertTrue((1600f*c+900f*sn)*dasar<=0.33f+0.0001f)
+   assertTrue((1600f*sn+900f*c)*dasar<=0.5f+0.0001f)
+   val off=jepitGeserV512(Offset(0.9f,0.9f),false,
+    1600,900,0.33f,0.5f,1f,rot)
+   // clampOffset Pas v5.12 menjaga foto di dalam bingkai
+   // sel terotasi: pusat foto hasil jepit tetap di dalam
+   // sel walau geser awal ekstrem, bukan lari keluar.
+   assertTrue(abs(off.x)<=0.33f/2f+0.0001f,
+    "pusat foto keluar x rot $rot")
+   assertTrue(abs(off.y)<=0.5f/2f+0.0001f,
+    "pusat foto keluar y rot $rot")}}
  @Test fun potongGraphemeTidakMemecahEmoji(){
   val teks="A\uD83D\uDE00B"
   assertEquals("A\uD83D\uDE00",potongGrapheme(teks,2))

@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -135,10 +136,14 @@ fun skalaPenggunaBerikut(pengguna:Float,zoom:Float,
  val z=if(zoom.isFinite()&&zoom>0f)zoom else 1f
  return (aman*z).coerceIn(minOf(1f,skalaAwal),
   maxOf(4f,skalaAwal))}
+/** Zoom tampil gestur sistem v5.12: skala tersimpan adalah
+ * zoom 1..4 terhadap skala dasar sadar rotasi (coverScale
+ * atau fitScale gridfoto.js), jadi memutar foto Penuh
+ * menaikkan skala dasarnya sendiri dan zoom pengguna tidak
+ * ikut naik (tidak ratchet) dan tidak menyusut di bawah 1. */
 fun skalaTampilGestur(pengguna:Float,penuh:Boolean,
  bmpW:Int,bmpH:Int,selW:Float,selH:Float,rotasi:Float):Float=
- if(penuh)maxOf(pengguna,skalaRelatifPenuhMinimal(
-  bmpW,bmpH,selW,selH,rotasi)) else pengguna
+ if(penuh)maxOf(pengguna,1f) else pengguna
 fun masukSnapKardinal(sebelum:Float,sesudah:Float):Boolean{
  fun kardinal(v:Float)=v==0f||v==90f||v==180f||v==270f
  return kardinal(sesudah)&&!kardinal(sebelum)}
@@ -188,62 +193,105 @@ fun skalaRelatifPenuhMinimal(bmpW:Int,bmpH:Int,selW:Float,
  if(dasar<=0f||!dasar.isFinite())return 1f
  return skalaCoverRotasi(bmpW,bmpH,selW,selH,rotasi)/dasar}
 /**
- * Jepit geser mode Penuh di bingkai rotasi gambar, bukan kotak
- * pembatas layar: ruang pan sah per sumbu gambar adalah
- * (ukuran tampil - kebutuhan sel terproyeksi)/2. Jepit kotak
- * pembatas lama membiarkan sudut sel kosong saat rotasi.
- * off dan selW/selH dalam satuan yang sama.
+ * Skala dasar v5.12 (coverScale/fitScale gridfoto.js):
+ * Penuh menutup sel pada rotasi berapa pun dengan epsilon
+ * +0,3 persen supaya garis rambut latar tidak tersisa di
+ * tepi sel, Pas memuat seluruh foto terotasi di dalam sel.
+ * Satuan selW/selH bebas asal konsisten dengan off.
  */
-fun jepitGeserPenuh(off:Offset,bmpW:Int,bmpH:Int,selW:Float,
- selH:Float,skalaRelatif:Float,rotasi:Float):Offset{
+fun skalaDasarV512(penuh:Boolean,bmpW:Int,bmpH:Int,
+ selW:Float,selH:Float,rotasi:Float):Float{
+ val w=bmpW.coerceAtLeast(1).toFloat()
+ val h=bmpH.coerceAtLeast(1).toFloat()
  val sw=if(selW.isFinite()&&selW>0f)selW else 1f
  val sh=if(selH.isFinite()&&selH>0f)selH else 1f
- val skala=if(skalaRelatif.isFinite()&&skalaRelatif>0f)
-  skalaRelatif else 1f
- val dasar=skalaDasarPenuh(bmpW,bmpH,sw,sh)
- val tampilW=bmpW.coerceAtLeast(1)*dasar*skala
- val tampilH=bmpH.coerceAtLeast(1)*dasar*skala
  val rad=Math.toRadians(
   (if(rotasi.isFinite())rotasi else 0f).toDouble())
- val c=cos(rad).toFloat();val s=sin(rad).toFloat()
- val maksU=max(0f,(tampilW-(abs(c)*sw+abs(s)*sh))/2f)
- val maksV=max(0f,(tampilH-(abs(s)*sw+abs(c)*sh))/2f)
+ val c=abs(cos(rad)).toFloat();val sn=abs(sin(rad)).toFloat()
+ return if(penuh)
+  max((c*sw+sn*sh)/w,(sn*sw+c*sh)/h)*1.003f
+ else minOf(sw/(w*c+h*sn),sh/(w*sn+h*c))}
+/**
+ * Jepit geser persis clampOffset v5.12: sudut sel
+ * diproyeksikan ke sumbu gambar. Penuh menjaga sudut sel
+ * tetap di dalam foto (disentuh pinggirnya tidak membuka
+ * ruang kosong), Pas menjaga foto tetap di dalam bingkai
+ * sel terotasi. off dan selW/selH dalam satuan yang sama,
+ * zoom adalah skala tersimpan terhadap skala dasar v5.12.
+ */
+fun jepitGeserV512(off:Offset,penuh:Boolean,bmpW:Int,
+ bmpH:Int,selW:Float,selH:Float,zoom:Float,
+ rotasi:Float):Offset{
+ val sw=if(selW.isFinite()&&selW>0f)selW else 1f
+ val sh=if(selH.isFinite()&&selH>0f)selH else 1f
+ val z=if(zoom.isFinite()&&zoom>0f)zoom else 1f
+ val dasar=skalaDasarV512(penuh,bmpW,bmpH,sw,sh,rotasi)
+ val hw=dasar*z*bmpW.coerceAtLeast(1)/2f
+ val hh=dasar*z*bmpH.coerceAtLeast(1)/2f
+ val rad=Math.toRadians(
+  (if(rotasi.isFinite())rotasi else 0f).toDouble())
+ val c=cos(rad).toFloat();val sn=sin(rad).toFloat()
+ var minX=Float.MAX_VALUE;var maxX=-Float.MAX_VALUE
+ var minY=Float.MAX_VALUE;var maxY=-Float.MAX_VALUE
+ for(sx in listOf(-1f,1f))for(sy in listOf(-1f,1f)){
+  val x=sx*sw/2f;val y=sy*sh/2f
+  val px=x*c+y*sn;val py=-x*sn+y*c
+  minX=minOf(minX,px);maxX=maxOf(maxX,px)
+  minY=minOf(minY,py);maxY=maxOf(maxY,py)}
  val ox=if(off.x.isFinite())off.x else 0f
  val oy=if(off.y.isFinite())off.y else 0f
- val pu=(ox*c+oy*s).coerceIn(-maksU,maksU)
- val pv=(-ox*s+oy*c).coerceIn(-maksV,maksV)
- return Offset(pu*c-pv*s,pu*s+pv*c)}
+ var oxp=ox*c+oy*sn;var oyp=-ox*sn+oy*c
+ if(penuh){
+  val loX=maxX-hw;val hiX=minX+hw
+  val loY=maxY-hh;val hiY=minY+hh
+  oxp=if(loX>hiX)(loX+hiX)/2f else oxp.coerceIn(loX,hiX)
+  oyp=if(loY>hiY)(loY+hiY)/2f else oyp.coerceIn(loY,hiY)
+ }else{
+  val loX=minX+hw;val hiX=maxX-hw
+  val loY=minY+hh;val hiY=maxY-hh
+  oxp=if(loX>hiX)(loX+hiX)/2f else oxp.coerceIn(loX,hiX)
+  oyp=if(loY>hiY)(loY+hiY)/2f else oyp.coerceIn(loY,hiY)}
+ return Offset(oxp*c-oyp*sn,oxp*sn+oyp*c)}
+/** Jepit geser Penuh: nama lama pemanggil gestur, kini
+ * satu jalur clampOffset v5.12. */
+fun jepitGeserPenuh(off:Offset,bmpW:Int,bmpH:Int,selW:Float,
+ selH:Float,skalaRelatif:Float,rotasi:Float):Offset=
+ jepitGeserV512(off,true,bmpW,bmpH,selW,selH,
+  maxOf(skalaRelatif,1f),rotasi)
 /**
- * Normalisasi transform mode Penuh: skala dinaikkan ke minimum
- * cover rotasi bila transform lama/transisi beku di bawahnya
- * dan geser dijepit supaya tidak ada ruang kosong. Zoom lama
- * yang sudah menutup tidak diperkecil. Mode Pas tidak diubah.
+ * Normalisasi transform mode Penuh sistem v5.12: zoom
+ * di bawah 1 (transform lama/transisi beku) naik ke 1
+ * karena skala dasar cover sadar rotasi yang menutup sel,
+ * dan geser dijepit clampOffset. Zoom lama yang sudah
+ * menutup tidak diperkecil. Mode Pas tidak diubah.
  * Satu jalur untuk editor, gestur, sheet, dan ekspor.
  */
 fun normalisasiPenuh(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
  selH:Float):Sel{
  val a=sel.aman()
  if(!a.penuh)return a
- val skalaMin=skalaRelatifPenuhMinimal(bmpW,bmpH,selW,selH,
-  a.rotasi)
- // Jalan cepat render: sudah cover dan geser sah tidak
- // dihitung ulang tiap frame gambar.
- if(a.scale>=skalaMin&&jepitGeserPenuh(a.off,bmpW,bmpH,
-   selW,selH,a.scale,a.rotasi)==a.off)return a
- val skala=max(a.scale,skalaMin)
+ val zoom=maxOf(a.scale,1f)
+ var off=jepitGeserV512(a.off,true,bmpW,bmpH,selW,selH,
+  zoom,a.rotasi)
  // Jepit rotasi dapat menghasilkan komponen off di luar
- // batas aman -1..1. Memotongnya sekali sesudah jepit membuka
- // sudut sel. Proyeksi bergantian ke bingkai rotasi dan kotak
- // aman konvergen ke irisan keduanya tanpa mengubah skala.
- var off=a.off
+ // batas aman -1..1. Memotongnya sekali sesudah jepit
+ // membuka sudut sel. Proyeksi bergantian ke bingkai
+ // rotasi dan kotak aman konvergen ke irisan keduanya.
  repeat(32){
-  off=jepitGeserPenuh(off,bmpW,bmpH,selW,selH,skala,
-   a.rotasi)
   off=Offset(off.x.coerceIn(-1f,1f),
-   off.y.coerceIn(-1f,1f))}
- off=jepitGeserPenuh(off,bmpW,bmpH,selW,selH,skala,
-  a.rotasi)
- return a.copy(scale=skala,off=off).aman()}
+   off.y.coerceIn(-1f,1f))
+  off=jepitGeserV512(off,true,bmpW,bmpH,selW,selH,
+   zoom,a.rotasi)}
+ return a.copy(scale=zoom,off=off).aman()}
+/** Normalisasi kedua mode persis drawImageInCell v5.12:
+ * Penuh cover, Pas contain, geser selalu clampOffset
+ * sebelum digambar di editor dan ekspor. */
+fun normalisasiV512(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
+ selH:Float):Sel{
+ val a=sel.aman()
+ if(a.penuh)return normalisasiPenuh(a,bmpW,bmpH,selW,selH)
+ return a.copy(off=jepitGeserV512(a.off,false,bmpW,bmpH,
+  selW,selH,a.scale,a.rotasi)).aman()}
 
 /** Transform yang benar-benar digambar editor. Mode Penuh
  * wajib menutup sel penuh termasuk selama animasi alih
@@ -255,9 +303,7 @@ fun normalisasiPenuh(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
  * menegaskan jaminan yang sama pada kedua keadaan. */
 fun transformTampil(sel:Sel,bmpW:Int,bmpH:Int,selW:Float,
  selH:Float,animasiAlih:Boolean):Sel=
- if(sel.penuh)
-  normalisasiPenuh(sel,bmpW,bmpH,selW,selH)
- else sel.aman()
+ normalisasiV512(sel,bmpW,bmpH,selW,selH)
 
 fun Sel.aman():Sel=Sel(
  scale=if(scale.isFinite())scale.coerceIn(0.01f,16f) else 1f,
@@ -382,10 +428,11 @@ fun skalaFontOverlayEditor(fontScale:Float):Float{
  return kotlin.math.sqrt(aman.toDouble()).toFloat().coerceIn(1f,1.25f)}
 
 /**
- * Parameter transformasi bersama editor dan ekspor. Skala dasar
- * editor 1 karena ContentScale menangani Pas Penuh dan skala dasar
- * ekspor adalah skala Pas Penuh piksel. Tanda balik dan rotasi dan
- * geser pecahan papan identik di kedua permukaan.
+ * Parameter transformasi ekspor: skala dasar adalah
+ * coverScale/fitScale v5.12 sadar rotasi dalam piksel sel.
+ * Editor menggambar bitmap utuh dengan dasar yang sama di
+ * GambarSelV512. Tanda balik dan rotasi dan geser pecahan
+ * papan identik di kedua permukaan.
  */
 data class ParameterTransformasi(val skalaX:Float,val skalaY:Float,
  val rotasi:Float,val geserX:Float,val geserY:Float)
@@ -1597,17 +1644,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
               jepitGeserPenuh(geserSatu,bmpSatu.width,
                bmpSatu.height,selSatu.w*papanPxGestur,
                selSatu.h*papanPxGestur,skalaSatu,kiniSatu.rotasi)
-              else{
-               val dasarSatu=minOf(
-                selSatu.w*papanPxGestur/bmpSatu.width,
-                selSatu.h*papanPxGestur/bmpSatu.height)
-               val batasSatu=batasPanRotasi(
-                bmpSatu.width*dasarSatu*skalaSatu,
-                bmpSatu.height*dasarSatu*skalaSatu,
-                selSatu.w*papanPxGestur,
-                selSatu.h*papanPxGestur,kiniSatu.rotasi)
-               Offset(geserSatu.x.coerceIn(-batasSatu.x,batasSatu.x),
-                geserSatu.y.coerceIn(-batasSatu.y,batasSatu.y))}
+              else jepitGeserV512(geserSatu,false,
+               bmpSatu.width,bmpSatu.height,
+               selSatu.w*papanPxGestur,
+               selSatu.h*papanPxGestur,skalaSatu,
+               kiniSatu.rotasi)
              kini=kiniSatu.copy(scale=skalaPengguna,off=Offset(
               jepitSatu.x/papanPxGestur,
               jepitSatu.y/papanPxGestur))
@@ -1710,15 +1751,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           geserBaru=if(kerja.penuh)
            jepitGeserPenuh(geserBaru,bmp.width,bmp.height,
             lebarSelPx,tinggiSelPx,skalaBaru,kerja.rotasi)
-           else{
-            val dasar=minOf(lebarSelPx/bmp.width,
-             tinggiSelPx/bmp.height)
-            val batas=batasPanRotasi(
-             bmp.width*dasar*skalaBaru,
-             bmp.height*dasar*skalaBaru,
-             lebarSelPx,tinggiSelPx,kerja.rotasi)
-            Offset(geserBaru.x.coerceIn(-batas.x,batas.x),
-             geserBaru.y.coerceIn(-batas.y,batas.y))}
+           else jepitGeserV512(geserBaru,false,bmp.width,
+            bmp.height,lebarSelPx,tinggiSelPx,skalaBaru,
+            kerja.rotasi)
           kerja=kerja.copy(scale=skalaPengguna,off=Offset(
            geserBaru.x/papanPxGestur,
            geserBaru.y/papanPxGestur))}
@@ -1867,15 +1902,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         .background(warnaHex(setup.gfBg))
         .border(3.dp,SkyGlass.aksen(gelap),
          bentukSel)){
-        Image(bitmaps[sumberTukar].asImageBitmap(),null,
-         Modifier.fillMaxSize().graphicsLayer{
-          val par=parameterTransformasi(transformSumber,1f)
-          scaleX=par.skalaX;scaleY=par.skalaY
-          rotationZ=par.rotasi
-          translationX=par.geserX*papanPx
-          translationY=par.geserY*papanPx},
-         contentScale=if(transformSumber.penuh)
-          ContentScale.Crop else ContentScale.Fit)}}
+        GambarSelV512(bitmaps[sumberTukar],selSumber,
+         papanPx,radiusDp){transformSumber}}}
       // Label target juga overlay papan supaya satu baris utuh dan
       // tidak terpotong clip sel kecil atau tertutup ghost.
       var ukuranLabelTukar by remember{
@@ -2416,8 +2444,44 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    fontWeight=FontWeight.ExtraBold,maxLines=1)}}
 
 /**
+ * Gambar satu sel persis drawImageInCell v5.12: bitmap
+ * UTUH digambar dengan skala dasar cover/fit sadar rotasi
+ * kali zoom, dirotasi, lalu di-clip bentuk sel. Cara lama
+ * Image ContentScale.Crop/Fit plus graphicsLayer menggambar
+ * foto yang sudah ter-crop seukuran sel, sehingga geser ke
+ * pinggir membuka ruang kosong dan rotasi membuka sudut
+ * sel walau chip menyebut Penuh (bukti video HP Mas
+ * 2026-12-30). Transform dibaca di fase gambar saja.
+ */
+@Composable private fun GambarSelV512(
+ bitmap:Bitmap,sel:SelPola,papanPx:Float,radiusDp:Float,
+ transform:()->Sel){
+ val cat=remember{Paint(Paint.FILTER_BITMAP_FLAG or
+  Paint.ANTI_ALIAS_FLAG)}
+ Canvas(Modifier.fillMaxSize()){
+  val t=normalisasiV512(transform(),bitmap.width,
+   bitmap.height,sel.w,sel.h)
+  val dasar=skalaDasarV512(t.penuh,bitmap.width,
+   bitmap.height,size.width,size.height,t.rotasi)
+  with(drawContext.canvas.nativeCanvas){
+   save()
+   val jalur=Path().apply{addRoundRect(
+    RectF(0f,0f,size.width,size.height),
+    radiusDp.dp.toPx(),radiusDp.dp.toPx(),
+    Path.Direction.CW)}
+   clipPath(jalur)
+   translate(size.width/2f+t.off.x*papanPx,
+    size.height/2f+t.off.y*papanPx)
+   rotate(t.rotasi)
+   scale(dasar*t.scale*if(t.balikH)-1f else 1f,
+    dasar*t.scale*if(t.balikV)-1f else 1f)
+   drawBitmap(bitmap,-bitmap.width/2f,
+    -bitmap.height/2f,cat)
+   restore()}}}
+
+/**
  * Satu sel foto editor. Transform aktif hanya dibaca di
- * graphicsLayer gambar sehingga pan dan pinch dan animasi Pas
+ * fase gambar Canvas sehingga pan dan pinch dan animasi Pas
  * Penuh tidak merekomposisi sel tiap event dan hanya disimpan ke
  * state bersama saat gestur selesai.
  * Ketuk memilih satu foto ini untuk bar aksi. Ketuk dua kali
@@ -2558,10 +2622,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   // sedangkan transform lama Pas belum dinormalisasi dan
   // bidang latar sel tersisa di sisi foto.
   if(lebarSelPx<=0f||tinggiSelPx<=0f||papanPx<=0f)return
-  val dasarPenuh=max(lebarSelPx/bitmap.width,
-   tinggiSelPx/bitmap.height)
-  val dasarPas=minOf(lebarSelPx/bitmap.width,
-   tinggiSelPx/bitmap.height)
+  // Dasar alih sadar rotasi persis coverScale/fitScale
+  // v5.12, bukan Crop/Fit tanpa rotasi.
+  val dasarPenuh=skalaDasarV512(true,bitmap.width,
+   bitmap.height,lebarSelPx,tinggiSelPx,awal.rotasi)
+  val dasarPas=skalaDasarV512(false,bitmap.width,
+   bitmap.height,lebarSelPx,tinggiSelPx,awal.rotasi)
   val dasarLama=if(awal.penuh)dasarPenuh else dasarPas
   val dasarBaru=if(targetPenuh)dasarPenuh else dasarPas
   if(dasarLama<=0f||dasarBaru<=0f)return
@@ -2586,12 +2652,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    geser=if(targetPenuh)
     jepitGeserPenuh(geser,bitmap.width,bitmap.height,
      lebarSelPx,tinggiSelPx,skala,awal.rotasi)
-    else{
-     val batas=batasPanRotasi(bitmap.width*dasarBaru*skala,
-      bitmap.height*dasarBaru*skala,lebarSelPx,tinggiSelPx,
-      awal.rotasi)
-     Offset(geser.x.coerceIn(-batas.x,batas.x),
-      geser.y.coerceIn(-batas.y,batas.y))}
+    else jepitGeserV512(geser,false,bitmap.width,
+     bitmap.height,lebarSelPx,tinggiSelPx,skala,
+     awal.rotasi)
    // Frame akhir Penuh wajib cover rotasi penuh tanpa ruang
    // kosong; frame antara menjaga kontinuitas visual dari Pas.
    val hasil=awal.copy(scale=skala,
@@ -2637,19 +2700,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     val minSkala=minOf(1f,awal.scale)
     val maksSkala=maxOf(4f,awal.scale)
     baru=baru.copy(scale=baru.scale.coerceIn(minSkala,maksSkala))}
-   baru=if(baru.penuh)
-    normalisasiPenuh(baru,bitmap.width,bitmap.height,
-     selTerkini.w,selTerkini.h)
-    else{
-     val dasar=minOf(lebarSelPx/bitmap.width,
-      tinggiSelPx/bitmap.height)
-     val batas=batasPanRotasi(bitmap.width*dasar*baru.scale,
-      bitmap.height*dasar*baru.scale,lebarSelPx,tinggiSelPx,
-      baru.rotasi)
-     baru.copy(off=Offset(
-      baru.off.x.coerceIn(-batas.x/papanPx,batas.x/papanPx),
-      baru.off.y.coerceIn(-batas.y/papanPx,batas.y/papanPx)))
-      .aman()}}
+   baru=normalisasiV512(baru,bitmap.width,bitmap.height,
+    selTerkini.w,selTerkini.h)}
   transformLayer.value=baru;modePenuh=baru.penuh
   simpanTerkini(baru)}
  Box(Modifier.offset(papan*sel.x,papan*sel.y)
@@ -2760,20 +2812,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      // bawah centroid sesudah zoom dan pan.
      var geserBaru=centroid+pan-pusat-
       (centroid-pusat-geserLama)*rasio
-     // Penuh dijepit di bingkai rotasi supaya sudut sel tidak
-     // kosong; Pas memakai batas kotak pembatas lama.
-     geserBaru=if(lokalKini.penuh)
-      jepitGeserPenuh(geserBaru,bitmap.width,bitmap.height,
-       lebarSelPx,tinggiSelPx,skalaBaru,lokalKini.rotasi)
-      else{
-       val skalaDasar=minOf(lebarSelPx/bitmap.width,
-        tinggiSelPx/bitmap.height)
-       val batas=batasPanRotasi(
-        bitmap.width*skalaDasar*skalaBaru,
-        bitmap.height*skalaDasar*skalaBaru,
-        lebarSelPx,tinggiSelPx,lokalKini.rotasi)
-       Offset(geserBaru.x.coerceIn(-batas.x,batas.x),
-        geserBaru.y.coerceIn(-batas.y,batas.y))}
+     // Kedua mode dijepit clampOffset v5.12: Penuh sudut
+     // sel tidak kosong, Pas foto tetap di bingkai sel.
+     geserBaru=jepitGeserV512(geserBaru,lokalKini.penuh,
+      bitmap.width,bitmap.height,lebarSelPx,tinggiSelPx,
+      skalaBaru,lokalKini.rotasi)
      // Pan/cubit disimpan di dalam batas ekspor dan pan
      // berjalan dicatat untuk gestur papan dua jari.
      lokalKini=lokalKini.copy(scale=skalaPenggunaSel,off=Offset(
@@ -2956,30 +2999,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   }){
   // Sel sumber hanya placeholder warna setup karena fotonya tampil
   // sebagai ghost overlay. Sel lain memakai mode per selnya sendiri.
-  if(!adalahSumber)Image(bitmap.asImageBitmap(),"Foto ${indeks+1}",
-   Modifier.fillMaxSize().graphicsLayer{
-    // Transform gestur papan dan lokal hanya dibaca di fase
-    // gambar: event jari tidak merekomposisi sel.
-    val papanKini=transformPapanState.value
-     ?.takeIf{it.first==indeksTerkini}?.second
-    // modePenuh adalah sumber kebenaran tunggal render dan
-    // chip dan ContentScale di bawah. Transform yang penuhnya
-    // tertinggal dari mode (animasi alih dibekukan atau
-    // gestur papan mulai dari transform tersimpan lama)
-    // tetap dinormalisasi cover selama mode menyebut Penuh
-    // termasuk frame antara animasi alih sehingga bidang
-    // latar sel tidak tersisa di sisi foto.
-    val par=parameterTransformasi(
-     transformTampil(
-      (papanKini?:transformLayer.value).copy(penuh=modePenuh),
-      bitmap.width,bitmap.height,sel.w,sel.h,
-      animasiAlih.value),1f)
-    scaleX=par.skalaX;scaleY=par.skalaY
-    rotationZ=par.rotasi
-    translationX=par.geserX*papanPx
-    translationY=par.geserY*papanPx},
-   contentScale=if(modePenuh)
-    ContentScale.Crop else ContentScale.Fit)
+  if(!adalahSumber)GambarSelV512(bitmap,sel,papanPx,
+   radiusDp){
+   // modePenuh sumber kebenaran chip dan gambar: transform
+   // yang penuhnya tertinggal dari mode tetap dinormalisasi
+   // cover selama mode menyebut Penuh.
+   val papanKini=transformPapanState.value
+    ?.takeIf{it.first==indeksTerkini}?.second
+   (papanKini?:transformLayer.value).copy(penuh=modePenuh)}
   GuideSel(labelGuideState,alphaGuide,transformLayer,gelap)
   // Indikator Pas/Penuh kecil dan jelas pada foto terpilih;
   // semantik sel sudah menyebut mode yang sama.
@@ -4221,10 +4248,13 @@ private fun gambarSelEkspor(c:Canvas,b:Bitmap,sel:SelPola,
  // Ekspor menghormati mode per sel yang sama dengan editor
  // dan normalisasi Penuh yang sama: transform lama di bawah
  // cover rotasi tidak meninggalkan ruang kosong di berkas.
- val aman=normalisasiPenuh(transform,b.width,b.height,
+ // Dasar ekspor coverScale/fitScale sadar rotasi dan
+ // clampOffset kedua mode persis drawImageInCell v5.12,
+ // identik dengan gambar editor.
+ val aman=normalisasiV512(transform,b.width,b.height,
   sel.w,sel.h)
- val dasar=if(aman.penuh)max(w/b.width,h/b.height)
-  else minOf(w/b.width,h/b.height)
+ val dasar=skalaDasarV512(aman.penuh,b.width,b.height,
+  w,h,aman.rotasi)
  val par=parameterTransformasi(aman,dasar)
  val m=Matrix()
  m.postTranslate(-b.width/2f,-b.height/2f)
