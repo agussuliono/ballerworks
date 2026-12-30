@@ -801,12 +801,34 @@ class RenderV020Test{
 
 
  /** Klik teks persis (tombol AlertDialog Material tidak
-  * punya contentDescription, hanya teks). */
+  * punya contentDescription, hanya teks). Aksi semantik
+  * pada node merged (tombolnya), bukan performClick
+  * koordinat: dialog adalah jendela/root kedua sehingga
+  * sentuh koordinat bisa mendarat di jendela utama di
+  * bawahnya dan tombol dialog tidak pernah terpicu
+  * (CI 156 dialogTanggalHapusBuangGelap gagal tungguTeks
+  * baris 191). Node terakhir = jendela dialog. */
  private fun klikTeksPersis(teks:String){
   tungguTeks(teks,"teks tidak tampil")
   maju(700)
-  rule.onAllNodesWithText(teks,useUnmergedTree=true)[0]
-   .performClick(); maju(600) }
+  val semua=rule.onAllNodesWithText(teks)
+  semua[semua.fetchSemanticsNodes().lastIndex]
+   .performSemanticsAction(
+    androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  maju(600) }
+ /** Klik semantik node contentDescription yang sah berada
+  * di luar viewport sheet (Hapus Semua dan Putar Kanan di
+  * bawah lipatan scroll Sheet Tata): performClick
+  * koordinat pusatnya di luar jendela/sheet sehingga
+  * handler tidak terpicu dan dialog tidak terbuka. */
+ private fun klikSemantik(desc:String){
+  tungguKondisi(8000){ada(desc)&&node(desc)
+   .fetchSemanticsNode().config.contains(
+    androidx.compose.ui.semantics.SemanticsActions.OnClick)}
+  maju(700)
+  node(desc).performSemanticsAction(
+   androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  maju(600) }
  /** Klik node contentDescription substring ke-idx (band
   * tanggal/mesin/shift sama-sama "ketuk untuk mengubah",
   * tanggal selalu pertama). */
@@ -830,12 +852,20 @@ class RenderV020Test{
   klik("Batal"); maju(700)
   pasangGaleri(4); bukaGridFoto(); pilihDanSelesai(4)
   bukaSheetTataFoto()
-  klik("Hapus semua foto"); maju(700)
+  klikSemantik("Hapus semua foto")
   tungguTeks("Hapus semua foto?","dialog Hapus Semua tidak terbuka")
   simpan("166-dialog-hapus-semua-gelap",true)
   klikTeksPersis("Batal")
+  tungguKondisi(8000){rule.onAllNodesWithText(
+   "Hapus semua foto?",useUnmergedTree=true)
+   .fetchSemanticsNodes().isEmpty()}
   // Edit kotor lalu chevron: konfirmasi Buang Edit.
-  klik("Putar Kanan"); maju(400)
+  // Sheet wajib ditutup dulu: selama sheet terbuka
+  // chevron berlabel "Tutup sheet", bukan "Kembali ke
+  // Pilih Foto", dan aksinya hanya menutup sheet.
+  klikSemantik("Putar Kanan")
+  klikSemantik("Tutup sheet")
+  tungguAda("Kembali ke Pilih Foto","sheet tidak tertutup")
   klikKoordinat("Kembali ke Pilih Foto"); maju(700)
   tungguTeks("Buang edit?","dialog Buang Edit tidak terbuka")
   simpan("167-dialog-buang-edit-gelap",true)
