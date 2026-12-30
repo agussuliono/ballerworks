@@ -148,8 +148,12 @@ class TransformasiGesturTest{
   // Putar 0->45: tampilan naik ke cover, pengguna tetap 1.
   var pengguna=skalaPenggunaBerikut(1f,1f,1f)
   dekat(1f,pengguna)
-  assertTrue(skalaTampilGestur(pengguna,true,1600,900,
-   0.33f,0.5f,45f)>1.3f)
+  // Cover rotasi 45 persis: kebutuhan sumbu gambar
+  // cos45*(0,33+0,5)=0,5869; dasar Crop 0,5/900 dan
+  // sumbu pendek foto 900 memberi 0,5869/900/(0,5/900)
+  // =1,1738, bukan akar dua (sel dan foto tidak persegi).
+  dekat(1.1738f,skalaTampilGestur(pengguna,true,1600,900,
+   0.33f,0.5f,45f))
   // Putar kembali 0: tampilan kembali 1, bukan zoom permanen.
   dekat(1f,skalaTampilGestur(pengguna,true,1600,900,
    0.33f,0.5f,0f))
@@ -163,9 +167,22 @@ class TransformasiGesturTest{
   // centroid tetap, geser berubah sebesar rotasi vektornya.
   val geser=geserJangkarRotasi(Offset(200f,0f),Offset.Zero,
    Offset.Zero,30f)
-  val titik=putarVektor(Offset(200f,0f)-geser,30f)+geser
+  // Urutan render: titik tampil = rotasi(vektor foto)+geser.
+  // Vektor foto di bawah centroid sebelum putar adalah
+  // centroid-geserLama (bukan centroid-geserBaru), lalu
+  // vektor itu dirotasi delta dan ditambah geserBaru.
+  val titik=putarVektor(Offset(200f,0f)-Offset.Zero,30f)+geser
   dekat(200f,titik.x);dekat(0f,titik.y)
-  assertTrue(abs(geser.y)>10f)}
+  assertTrue(abs(geser.y)>10f)
+  // Pusat dan geser lama bukan nol: titik yang sama tetap
+  // persis di centroid sesudah rotasi delta.
+  val centroid=Offset(300f,50f);val pusat=Offset(100f,50f)
+  val geserLama=Offset(20f,-10f)
+  val geserBaru=geserJangkarRotasi(centroid,pusat,
+   geserLama,30f)
+  val titikBaru=pusat+putarVektor(
+   centroid-pusat-geserLama,30f)+geserBaru
+  dekat(centroid.x,titikBaru.x);dekat(centroid.y,titikBaru.y)}
 
  @Test fun potongGraphemeTidakMemecahEmoji(){
   val teks="A\uD83D\uDE00B"
