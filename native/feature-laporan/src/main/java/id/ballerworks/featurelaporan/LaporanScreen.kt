@@ -418,7 +418,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // bentukTotalEkspresi v5.12. Isi mentah tidak pernah diganti
   // total sehingga sentuhan berikutnya menampilkan 13+5 lagi.
   if(aktif==kolom.kunci)
-   return TampilSel(if(v.isEmpty())"-" else if(!kolom.jumlah&&v.all{it.isDigit()})HitungProduksi.fmt(v.toIntOrNull()?:0) else v,v.isEmpty(),galat)
+   return TampilSel(if(v.isEmpty())"-" else if(!kolom.jumlah&&v.all{it.isDigit()})v.toIntOrNull()?.let{HitungProduksi.fmt(it)}?:v else v,v.isEmpty(),galat)
   if(galat!=null)return TampilSel(v,false,galat)
   val total=HitungProduksi.nilaiKolomJumlah(v)
   if(v.isEmpty())
@@ -427,7 +427,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   if(total==0)return TampilSel("-",false,null)
   return TampilSel(
    if(kolom.jumlah)HitungProduksi.bentukTotalEkspresi(v)
-    else HitungProduksi.fmt(total?:0),
+    else total?.let{HitungProduksi.fmt(it)}?:v,
    false,null)}
  // Bobot melar persis urutan v5.12 templateKolomTarget dihitung
  // dalam dp dari kebutuhan teks nyata pada 23sp. Lebar karakter
@@ -914,7 +914,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // tanpa jalan pulang karena gulir manual sudah mati.
   LaunchedEffect(gulirManualHidup){
    if(!gulirManualHidup&&gulir.value>0)
-    gulir.animateScrollTo(0,pegasKritis(280))}
+    if(kurangiGerak)gulir.scrollTo(0) else gulir.animateScrollTo(0,pegasKritis(280))}
   // Gulir otomatis mengejar sel aktif, bukan dasar isi.
   // Cara lama menggulir ke maxValue setiap numpad terbuka
   // sehingga pada layar pendek sel aktif baris atas terdorong
@@ -947,7 +947,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        penghalangDp,maks/densitas)*densitas).toInt()
       if(targetPx<gulir.value-2||targetPx>gulir.value+2){
        animasiGulirOtomatis=true
-       try{gulir.animateScrollTo(targetPx,pegasKritis(280))}
+       try{if(kurangiGerak)gulir.scrollTo(targetPx) else gulir.animateScrollTo(targetPx,pegasKritis(280))}
        finally{
         animasiGulirOtomatis=false
         // Animasi yang terputus gulir luar untuk sel yang
@@ -958,7 +958,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          mengikutiSel=false}}}}}
    else if(pernahGulirOtomatis){
     pernahGulirOtomatis=false
-    gulir.animateScrollTo(0,pegasKritis(280))}}
+    if(kurangiGerak)gulir.scrollTo(0) else gulir.animateScrollTo(0,pegasKritis(280))}}
   // Perubahan gulir di luar animasi otomatis saat numpad
   // terbuka adalah gulir manual atau semantik pengguna.
   LaunchedEffect(numpadTerbuka){
@@ -1507,7 +1507,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         val sumberChipCase=remember{MutableInteractionSource()}
         Row(Modifier.padding(top=6.dp)
          .testTag("peringatan-case-beda")
-         .heightIn(min=32.dp)
+         .heightIn(min=48.dp)
          .clip(RoundedCornerShape(8.dp))
          .tekanSkala(sumberChipCase,0.98f)
          .clickable(sumberChipCase,indication=null){
@@ -1674,7 +1674,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // pesan lengkap. TalkBack membaca pesan lengkap.
       val sumberPesanTidak=remember{MutableInteractionSource()}
       Row(Modifier.padding(top=8.dp).fillMaxWidth()
-       .heightIn(min=32.dp)
+       .heightIn(min=48.dp)
        .clip(RoundedCornerShape(8.dp))
        .tekanSkala(sumberPesanTidak,0.98f)
        .clickable(sumberPesanTidak,indication=null){
@@ -1703,12 +1703,17 @@ private fun millisDariTanggal(t:LocalDate):Long=
        // Satu baris pada font normal supaya kartu Hasil muat
        // di atas numpad; font besar tetap membungkus penuh
        // dan wadah menggulir, bukan terpotong ellipsis.
-       maxLines=if(skalaFont<=1.3f)1 else 3,
-       softWrap=skalaFont>1.3f,overflow=TextOverflow.Ellipsis,
+       maxLines=if(skalaFont<=1.0f)1 else 3,
+       softWrap=skalaFont>1.0f,overflow=TextOverflow.Ellipsis,
        modifier=Modifier.padding(top=6.dp))
      fun Modifier.celahHasil():Modifier=this.layout{
       measurable,constraints->
-      val f=progresPadState.value.coerceIn(0f,1f)
+      // Celah mt-auto menyusut mengikuti tekanan ruang terbesar:
+      // numpad terbuka ATAU teks sisa akhir pekan tampil. Tanpa
+      // faktor pekan isi Hasil +-216dp melebihi alokasi +-202dp
+      // dan split terpotong dasar kartu (render CI160 88/100).
+      val f=maxOf(progresPadState.value,
+       faktorTeksSisaState.value).coerceIn(0f,1f)
       val tinggiPx=((2f+18f*(1f-f)).dp).roundToPx()
       val placeable=measurable.measure(constraints.copy(
        minHeight=0,maxHeight=tinggiPx))
@@ -2074,7 +2079,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     Spacer(Modifier.height(4.dp))
     Text(if(untukWA)
       if(!bisaKirim)when{mesin.isBlank()&&hasil.status!="valid"->"Lengkapi laporan dan nama mesin dulu sebelum mengirim ke WhatsApp.";mesin.isBlank()->"Nama mesin belum diisi. Isi nama mesin dulu sebelum mengirim ke WhatsApp.";hasil.status=="tidak"->"Laporan belum bisa dikirim: "+hasil.pesanTidakValid;else->"Laporan belum lengkap. Isi Sisa Awal dan Total Hasil dulu sebelum mengirim ke WhatsApp."}else "Periksa dulu isi pesan di bawah sebelum dikirim."
-     else "Angka yang sudah diisi akan hilang.",
+     else "Angka, catatan, mode Akhir Pekan, dan tanggal manual akan direset. Mesin dan Shift tetap.",
      color=SkyGlass.redup(gelap),fontSize=14.sp,lineHeight=20.sp)
     if(untukWA&&bisaKirim){
      // Status Flexlink selalu dinyatakan di dialog sebelum kirim.
@@ -2287,8 +2292,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
   fun fr(n:Int)=if(n==0)"-" else HitungProduksi.fmt(n)
   fun frb(n:Int)=if(n==0)"-" else
    (if(n>0)"+" else "")+HitungProduksi.fmt(n)
-  val totalBalR=if(akhirPekan)0 else n("totalBal")
-  val totalPresR=if(akhirPekan)0 else n("totalPres")
+  val totalBalR=if(akhirPekan)n("balAktual") else n("totalBal")
+  val totalPresR=if(akhirPekan)n("presAktual") else n("totalPres")
+  // Netto Pack Rincian dari Netto Pres tampil (termasuk aktual
+  // akhir pekan), bukan nettoPack domain tanpa aktual.
+  val nettoPackR=hasil.nettoPresTampil*10
   // Output Palet Form Stamp adalah Palet Total Hasil dan bukan
   // Palet uraian yang bisa beda sesudah pinjam atau naik Case.
   val dPalet=hasil.totalPalet
@@ -2670,7 +2678,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // Angka Netto Hasil Produksi dan satuan Pack memakai
       // brushRincianPack yang sama persis dengan kolom
       // Pack Form Stamp, Gelap dan Terang.
-      else Text(fr(hasil.nettoPack),style=TextStyle(
+      else Text(fr(nettoPackR),style=TextStyle(
        brush=SkyGlass.brushRincianPack(gelap),
        fontSize=25.sp,lineHeight=25.sp,
        fontWeight=FontWeight.ExtraBold,

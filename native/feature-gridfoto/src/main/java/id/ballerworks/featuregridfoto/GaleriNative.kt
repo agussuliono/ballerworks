@@ -750,7 +750,7 @@ private val izinThumb=Semaphore(4)
       verticalAlignment=Alignment.CenterVertically){
       itemsIndexed(dipilih,
        key={i,uri->"$i-$uri"}){i,uri->
-       Box(Modifier.size(44.dp).clip(BentukRadius4)
+       Box(Modifier.size(48.dp).clip(BentukRadius4)
         // Panel folder/urutan modal: tray tidak bisa ditekan.
         .clickable(enabled=!panelTerbuka){dipilih=dipilih.filterIndexed{j,_ ->j!=i}}
         .semantics{role=Role.Button
@@ -766,7 +766,7 @@ private val izinThumb=Semaphore(4)
          contentAlignment=Alignment.Center){
          Text("${i+1}",color=diAksen,fontSize=10.sp,
           fontWeight=FontWeight.ExtraBold)}}}}}}
-   Box(Modifier.weight(1f).align(Alignment.Bottom).padding(horizontal=8.dp,vertical=8.dp).height(8.dp).clip(BentukKapsul).background(Color.Gray.copy(alpha=0.35f))){Box(Modifier.fillMaxWidth(if(dipilih.size<=1)1f else ((keadaanTray.firstVisibleItemIndex+1).toFloat()/dipilih.size).coerceIn(0.15f,1f)).height(8.dp).clip(BentukKapsul).background(Color.Gray))}
+   Box(Modifier.width(36.dp).align(Alignment.Bottom).padding(horizontal=2.dp,vertical=8.dp).height(8.dp).clip(BentukKapsul).background(Color.Gray.copy(alpha=0.35f))){Box(Modifier.fillMaxWidth(if(dipilih.size<=1)1f else ((keadaanTray.firstVisibleItemIndex+1).toFloat()/dipilih.size).coerceIn(0.15f,1f)).height(8.dp).clip(BentukKapsul).background(Color.Gray))}
 val aktif=dipilih.isNotEmpty()
    Box(Modifier.heightIn(min=52.dp)
     .alpha(if(aktif)1f else 0.72f)

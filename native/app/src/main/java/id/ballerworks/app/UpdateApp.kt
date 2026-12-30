@@ -323,6 +323,9 @@ object UpdateApp{
  var statusTerbaru by remember{mutableStateOf<String?>(null)}
  fun instal(){
   val apk=apkSiap?:return
+  if(!apk.exists()||apk.length()==0L){
+   // Berkas cache hilang bukan soal izin: minta unduh lagi.
+   apkSiap=null;galat="Berkas update hilang. Unduh lagi.";return}
   if(!UpdateApp.instal(ctx,apk)){
    galat="Izinkan instal aplikasi"
    UpdateApp.bukaIzinInstal(ctx)}}

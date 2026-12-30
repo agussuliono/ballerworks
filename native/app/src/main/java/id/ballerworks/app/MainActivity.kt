@@ -807,7 +807,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
   val negatif=v.startsWith("-")
   val digit=v.filter{it.isDigit()}.take(3)
   return (if(negatif)"-" else "")+digit}
- fun terapkan(bawahTeks:String,atasTeks:String,akhir:Boolean){
+ fun terapkan(bawahTeks:String,atasTeks:String,akhir:Boolean,kolomBawah:Boolean=true){
   val bawah=bawahTeks.toIntOrNull()
   val atas=atasTeks.toIntOrNull()
   if(bawah==null||atas==null){
@@ -816,7 +816,10 @@ private class PemilikSiklusLayar:LifecycleOwner{
    return}
   val b=bawah.coerceIn(-999,999);val a=atas.coerceIn(-999,999)
   if(b>a){
-   if(akhir){val jepitB=min(b,a);val jepitA=max(b,a)
+   // Jangan tukar diam-diam: jepit kolom yang baru diedit ke
+   // nilai lawannya supaya maksud pengguna tidak berbalik.
+   if(akhir){val jepitB=if(kolomBawah)a else b
+    val jepitA=if(kolomBawah)a else b
     tolBawah=jepitB.toString();tolAtas=jepitA.toString()
     ubah(pengaturan.copy(tolBawah=jepitB,tolAtas=jepitA))}
    return}
@@ -837,11 +840,11 @@ private class PemilikSiklusLayar:LifecycleOwner{
    // Beranda: fontScale 2 membuat judul dan kartu
    // membengkak untuk isi sedikit (render CI 151).
    val skalaKartu=LocalDensity.current.fontScale
-    .coerceAtMost(1.15f)/LocalDensity.current.fontScale
+    .coerceAtMost(1.3f)/LocalDensity.current.fontScale
    Row(verticalAlignment=Alignment.CenterVertically,
     horizontalArrangement=Arrangement.spacedBy(12.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
-    Box(Modifier.sizeIn(minWidth=44.dp,minHeight=44.dp)
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
      .tekanSkala(sumberKembali)
      .semantics{contentDescription="Kembali dari Pengaturan"}
      .clickable(sumberKembali,indication=null){kembali()}
@@ -930,20 +933,20 @@ private class PemilikSiklusLayar:LifecycleOwner{
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
      BidangTeksBallerWorks(tolBawah,{v->
        tolBawah=saring(v);terapkan(tolBawah,tolAtas,false)},
-      gelap,Modifier.weight(1f),tinggi=44.dp,radius=8.dp,
+      gelap,Modifier.weight(1f),tinggi=48.dp,radius=8.dp,
       ukuranFont=(16f*skalaKartu).sp,tebal=FontWeight.Bold,rataTengah=true,
       keyboard=KeyboardType.Number,
       deskripsi="Toleransi Flexlink bawah",
-      onFokusHilang={terapkan(tolBawah,tolAtas,true)},
+      onFokusHilang={terapkan(tolBawah,tolAtas,true,true)},
       warnaTeks=SkyGlass.toleransiAngka(gelap),
       warnaAlas=SkyGlass.toleransiAlas(gelap))
      BidangTeksBallerWorks(tolAtas,{v->
        tolAtas=saring(v);terapkan(tolBawah,tolAtas,false)},
-      gelap,Modifier.weight(1f),tinggi=44.dp,radius=8.dp,
+      gelap,Modifier.weight(1f),tinggi=48.dp,radius=8.dp,
       ukuranFont=(16f*skalaKartu).sp,tebal=FontWeight.Bold,rataTengah=true,
       keyboard=KeyboardType.Number,
       deskripsi="Toleransi Flexlink atas",
-      onFokusHilang={terapkan(tolBawah,tolAtas,true)},
+      onFokusHilang={terapkan(tolBawah,tolAtas,true,false)},
       warnaTeks=SkyGlass.toleransiAngka(gelap),
       warnaAlas=SkyGlass.toleransiAlas(gelap))}}
    Spacer(Modifier.height(10.dp))

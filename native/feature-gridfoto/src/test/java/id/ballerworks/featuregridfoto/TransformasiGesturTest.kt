@@ -143,4 +143,32 @@ class TransformasiGesturTest{
   assertTrue(rusak.skalaX.isFinite()&&rusak.skalaY.isFinite()&&
    rusak.rotasi.isFinite()&&rusak.geserX.isFinite()&&
    rusak.geserY.isFinite())}
+
+ @Test fun skalaPenggunaTidakRatchetSaatRotasi(){
+  // Putar 0->45: tampilan naik ke cover, pengguna tetap 1.
+  var pengguna=skalaPenggunaBerikut(1f,1f,1f)
+  dekat(1f,pengguna)
+  assertTrue(skalaTampilGestur(pengguna,true,1600,900,
+   0.33f,0.5f,45f)>1.3f)
+  // Putar kembali 0: tampilan kembali 1, bukan zoom permanen.
+  dekat(1f,skalaTampilGestur(pengguna,true,1600,900,
+   0.33f,0.5f,0f))
+  // Cubit pengguna tetap dihormati dan dijepit 1..4.
+  pengguna=skalaPenggunaBerikut(pengguna,2f,1f);dekat(2f,pengguna)
+  dekat(4f,skalaPenggunaBerikut(pengguna,9f,1f))
+  dekat(1f,skalaPenggunaBerikut(pengguna,0.01f,1f))}
+
+ @Test fun geserJangkarRotasiCentroidTetap(){
+  // Centroid 200px kanan pusat, putar 30: titik bawah
+  // centroid tetap, geser berubah sebesar rotasi vektornya.
+  val geser=geserJangkarRotasi(Offset(200f,0f),Offset.Zero,
+   Offset.Zero,30f)
+  val titik=putarVektor(Offset(200f,0f)-geser,30f)+geser
+  dekat(200f,titik.x);dekat(0f,titik.y)
+  assertTrue(abs(geser.y)>10f)}
+
+ @Test fun potongGraphemeTidakMemecahEmoji(){
+  val teks="A\uD83D\uDE00B"
+  assertEquals("A\uD83D\uDE00",potongGrapheme(teks,2))
+  assertEquals(teks,potongGrapheme(teks,40))}
 }

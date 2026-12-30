@@ -425,8 +425,8 @@ Color(0xFF181C22)
  fun pilAktif(gelap:Boolean)=if(gelap)PilAktif else GradasiKirimWaAkhir
  // Ikon numpad: Gelap persis v5.12; Terang digelapkan agar
  // kontras >=4.5 di atas putih kaca (pink lama 2.23, cyan lama 3.10).
- val HapusGelap=Color(0xFFF472B6);val HapusTerang=Color(0xFFF472B6)
- val TambahGelap=Color(0xFF67E8F9);val TambahTerang=Color(0xFF67E8F9)
+ val HapusGelap=Color(0xFFF472B6);val HapusTerang=Color(0xFFBE185D)
+ val TambahGelap=Color(0xFF67E8F9);val TambahTerang=Color(0xFF0369A1)
  // Alias lama
  val KartuGelap=PermukaanGelap;val KartuTerang=Color.White;val TeksGelap=TeksTerang
  // Gerak v5.12: cubic-bezier(0.22,1,0.36,1)
@@ -833,7 +833,7 @@ Color(0xFF181C22)
  fun indikatorGeser(gelap:Boolean)=
   if(gelap)IndikatorGeserGelap else IndikatorGeserTerang
  val GeserNonaktifGelap=Color(0xFF475569)
- val GeserNonaktifTerang=Color(0xFFCBD5E1)
+ val GeserNonaktifTerang=Color(0xFF94A3B8)
  fun geserNonaktif(gelap:Boolean)=
   if(gelap)GeserNonaktifGelap else GeserNonaktifTerang
  val NumpadGelapAtas=Color(0xFF0A1626)
