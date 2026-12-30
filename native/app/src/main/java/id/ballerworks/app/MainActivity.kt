@@ -434,7 +434,7 @@ class MainActivity:ComponentActivity(){
 internal fun lebarPanelDp(lebarLayarDp:Float,
  fontScale:Float):Float{
  val dasar=(lebarLayarDp*0.42f).coerceIn(204f,288f)
- val fs=if(fontScale.isFinite())fontScale.coerceIn(1f,2f) else 1f
+ val fs=if(fontScale.isFinite())fontScale.coerceIn(1f,1.3f) else 1f
  val nonLabel=84f
  val labelDasar=(dasar-nonLabel).coerceAtLeast(0f)
  return minOf(nonLabel+labelDasar*fs,
@@ -686,7 +686,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
    .background(if(gelap)SkyGlass.PanelIkonBgGelap
     else SkyGlass.PanelIkonBgTerang),
    contentAlignment=Alignment.Center){ikon()}
-  Text(label,color=teksPanel,fontSize=13.5.sp,lineHeight=21.75.sp,
+  // Label panel skala efektif maks 1,3x sejalan lebar panel
+  // yang dibatasi, tidak membengkak di fontScale 2.
+  val skalaLabel=13.5f*minOf(1f,1.3f/
+   LocalDensity.current.fontScale.coerceAtLeast(0.1f))
+  Text(label,color=teksPanel,fontSize=skalaLabel.sp,
+   lineHeight=(skalaLabel*1.35f).sp,
    fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
    overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
   IkonChevron(teksPanel.copy(alpha=if(gelap)0.62f else 0.68f),18.dp)}}
@@ -827,11 +832,12 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .calculateTopPadding()+12.dp),
     bottom=64.dp+WindowInsets.navigationBars.asPaddingValues()
      .calculateBottomPadding())){
-   // Skala font Pengaturan dibatasi 1,3x seperti basis
+   // Skala font Pengaturan dibatasi 1,15x (audit CI 152
+   // kartu font besar terlalu tinggi untuk isi sedikit):
    // Beranda: fontScale 2 membuat judul dan kartu
    // membengkak untuk isi sedikit (render CI 151).
    val skalaKartu=LocalDensity.current.fontScale
-    .coerceAtMost(1.3f)/LocalDensity.current.fontScale
+    .coerceAtMost(1.15f)/LocalDensity.current.fontScale
    Row(verticalAlignment=Alignment.CenterVertically,
     horizontalArrangement=Arrangement.spacedBy(12.dp)){
     val sumberKembali=remember{MutableInteractionSource()}
@@ -878,10 +884,19 @@ private class PemilikSiklusLayar:LifecycleOwner{
        .semantics{contentDescription="Tema $l"}
        .padding(horizontal=4.dp,vertical=4.dp),
        contentAlignment=Alignment.Center){
+       // Satu baris selalu: Sesuai Sistem mengecil pas
+       // lebar tombol pada font besar, tidak pecah dua
+       // baris lebih tinggi dari Gelap/Terang (CI 152).
+       val lebarTombolTema=(androidx.compose.ui.platform.LocalConfiguration.current
+        .screenWidthDp-72f)/3f
+       val fontTema=minOf(13f*skalaKartu,lebarTombolTema/
+        (l.length*0.58f*LocalDensity.current.fontScale
+         .coerceAtLeast(0.1f))).coerceAtLeast(7f)
        Text(l,color=if(aktif)SkyGlass.aksen(gelap) else teks,
-        fontSize=(13f*skalaKartu).sp,
-        lineHeight=(17f*skalaKartu).sp,
-        fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}}}
+        fontSize=fontTema.sp,
+        lineHeight=(fontTema*1.3f).sp,
+        fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,
+        maxLines=1,softWrap=false)}}}
     Spacer(Modifier.height(8.dp))
     Keterangan("Sesuai Sistem mengikuti mode gelap/terang HP.")}
    Spacer(Modifier.height(10.dp))

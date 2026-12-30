@@ -386,8 +386,12 @@ object UpdateApp{
      .alpha(if(aktif)1f else 0.45f)
      // Pil tanpa garis tepi Tema C: alas cekung untuk
      // Cek Update, aksen untuk Unduh/Instal.
+     // Cek Update aktif wajib terlihat aktif: alas trek
+     // plus tepi aksen, bukan abu pucat seperti mati
+     // di tema Terang (audit CI 152).
      .permukaanRata(999.dp,if(utama)SkyGlass.aksen(gelap)
-      else SkyGlass.temaTrek(gelap))
+      else SkyGlass.temaTrek(gelap),
+      if(utama)null else SkyGlass.aksen(gelap))
      .tekanSkala(sumber)
      .clickable(sumber,indication=null,enabled=aktif){aksi()}
      .padding(horizontal=18.dp,vertical=10.dp)
@@ -398,7 +402,7 @@ object UpdateApp{
       overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       textAlign=androidx.compose.ui.text.style.TextAlign.Center,
       color=if(utama)SkyGlass.diAksen(gelap)
-       else SkyGlass.teks(gelap))}}
+       else SkyGlass.aksen(gelap))}}
    TombolUpdate("Cek Update",false,!sibukCek&&persen==null){cek(true)}
    if(apkSiap!=null)TombolUpdate("Instal",true,true){instal()}
    else if(info!=null)

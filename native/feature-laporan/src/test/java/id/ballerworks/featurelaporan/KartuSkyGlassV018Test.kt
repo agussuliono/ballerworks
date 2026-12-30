@@ -76,15 +76,14 @@ class KartuSkyGlassV018Test{
     "placeholder Terang ${kontras(SkyGlass.redupPlaceholder(false),it)}")}}
 
  @Test fun gradasiKirimWaPersisV512(){
-  // v5.12 asli aksi gradasi Terang ungu 7C3AED ke
-  // biru 0284C7 dengan teks putih. Kontras ujung
-  // biru persis 4,09 untuk teks tombol besar tebal.
-  // Batas bawah 4,0 menjaga ujung tidak makin pucat.
+  // Gradasi Terang ungu 7C3AED ke biru 0369A1: ujung
+  // v5.12 0284C7 hanya 4,09 dengan teks putih, digelapkan
+  // satu tangga keluarga sama supaya >=4,5 (CI 152).
   val putih=androidx.compose.ui.graphics.Color.White
   assertEquals(androidx.compose.ui.graphics.Color(0xFF7C3AED),
    SkyGlass.Ungu)
-  assertEquals(androidx.compose.ui.graphics.Color(0xFF0284C7),
+  assertEquals(androidx.compose.ui.graphics.Color(0xFF0369A1),
    SkyGlass.GradasiKirimWaAkhir)
   assertTrue(kontras(putih,SkyGlass.Ungu)>=4.5)
-  assertTrue(kontras(putih,SkyGlass.GradasiKirimWaAkhir)>=4.0)}
+  assertTrue(kontras(putih,SkyGlass.GradasiKirimWaAkhir)>=4.5)}
 }

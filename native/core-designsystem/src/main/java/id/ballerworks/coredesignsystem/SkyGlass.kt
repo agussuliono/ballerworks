@@ -335,7 +335,7 @@ Color(0xFF181C22)
  // Ujung gradasi tombol Kirim WA Terang digelapkan dari
  // BiruLangit (putih di atasnya hanya 4,1:1) menjadi 0369A1
  // (5,9:1); ujung Ungu 5,7:1. BiruLangit lain tidak berubah.
- val GradasiKirimWaAkhir=Color(0xFF0284C7)
+ val GradasiKirimWaAkhir=Color(0xFF0369A1)
  val OkTerang=Color(0xFF15803D) // v0.8 kontras >=4.5 (v5.12 15803D=4.41)
  val PeriksaTerang=Color(0xFFC2410C)
  val DockTerang=Color(0xFFE2E8F5)
@@ -354,6 +354,17 @@ Color(0xFF181C22)
  val PanelIkonGelap=Color(0xFF7DD3FC);val PanelIkonTerang=Color(0xFF6D28D9)
  // Pil editor/shift v5.12: indikator & Selesai rgba(103,215,232,.88)
  val PilAktif=Color(0xE067D7E8)
+ // Kapsul Akhir Pekan nyala v5.12: latar aksen lembut
+ // (blend aksen 12 persen dibekukan opak), label aksen,
+ // trek hijau. Bukan indikatorGeser solid: label aksen
+ // di atas latar aksen solid hilang (audit CI 152 P0).
+ val KapsulPekanNyalaGelap=Color(0xFF0E3448)
+ val KapsulPekanNyalaTerang=Color(0xFFF2EAFD)
+ fun kapsulPekanNyala(gelap:Boolean)=
+  if(gelap)KapsulPekanNyalaGelap else KapsulPekanNyalaTerang
+ val TrekPekanNyala=Color(0xFF22C55E)
+ // Tombol Kirim WA Hasil Akhir Grid Foto v5.12.
+ val HijauWA=Color(0xFF1FA855)
  // Pil Tema aktif Pengaturan v0.18: hasil blend aksen 12 persen
  // di atas kartu dibekukan opak (fill tembus cahaya membentuk
  // persegi dalam berjarak radius).
@@ -617,7 +628,7 @@ Color(0xFF181C22)
  // preview #4B1CBE dan Terang kanan teal gelap
  // #28CDC6 melawan preview cyan #5CF4FA.
  private val TombolUtamaGelapBrush=SolidColor(Color(0xFF0E2A3A))
- private val TombolUtamaTerangBrush=Brush.horizontalGradient(listOf(Color(0xFF7C3AED),Color(0xFF0284C7)))
+ private val TombolUtamaTerangBrush=Brush.horizontalGradient(listOf(Ungu,GradasiKirimWaAkhir))
  val GlowTombolUtama=Color(0x00000000).copy(alpha=0.84f)
  fun brushTombolUtama(gelap:Boolean)=
   if(gelap)TombolUtamaGelapBrush else TombolUtamaTerangBrush

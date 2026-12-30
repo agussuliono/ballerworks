@@ -1324,35 +1324,39 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp);Spacer(Modifier.height(28.dp))
-    Row(Modifier.fillMaxWidth(),
-     horizontalArrangement=Arrangement.spacedBy(22.dp)){
+    Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=SkyGlass.redup(gelap),fontSize=13.sp);Spacer(Modifier.height(16.dp))
+    // Susunan Hasil Akhir v5.12: Kirim WA hijau selebar
+    // penuh 44dp radius 14 teks putih, Kembali Mengedit
+    // selebar penuh di bawahnya (audit CI 152 P0 teks
+    // gelap di atas navy kontras 1,3).
+    Column(Modifier.fillMaxWidth(),
+     verticalArrangement=Arrangement.spacedBy(10.dp)){
      val sumberWa=remember{MutableInteractionSource()}
-     Box(Modifier.weight(1.45f).heightIn(min=56.dp)
-      .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
-      .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-      .background(SkyGlass.brushTombolUtama(gelap))
+     Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
+      .shadow(8.dp,RoundedCornerShape(14.dp))
+      .clip(RoundedCornerShape(14.dp))
+      .background(SkyGlass.HijauWA)
       .tekanSkala(sumberWa,0.985f)
       .clickable(sumberWa,indication=null){kirimWa()}
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
-      Text("Kirim WA",color=Color(0xFF050E1E),
-       fontSize=15.sp,lineHeight=20.sp,maxLines=1,
+      Text("Kirim WA",color=Color.White,
+       fontSize=13.sp,lineHeight=18.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
        modifier=Modifier.padding(horizontal=8.dp))}
      val sumberEdit=remember{MutableInteractionSource()}
-     Box(Modifier.weight(1f).heightIn(min=56.dp)
-      .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
+     Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
+      .clip(RoundedCornerShape(14.dp))
       .background(SkyGlass.permukaanSel(gelap))
       .border(1.dp,SkyGlass.tepiKartu(gelap),
-       RoundedCornerShape(SkyGlass.RadiusKartu))
+       RoundedCornerShape(14.dp))
       .tekanSkala(sumberEdit,0.985f)
       .clickable(sumberEdit,indication=null){
        bebasPratinjau();langkah="editor"}
       .semantics{contentDescription="Edit lagi"},
       contentAlignment=Alignment.Center){
-      Text("Edit Lagi",color=warnaTeks,fontSize=14.sp,
+      Text("Kembali Mengedit",color=warnaTeks,fontSize=14.sp,
        lineHeight=20.sp,maxLines=1,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
@@ -3018,6 +3022,23 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    androidx.compose.ui.geometry.CornerRadius(
     size.width/2f,size.width/2f))}}
 
+/** Pudar tepi bawah sheet saat isi masih bisa digulir:
+ * elemen yang terpotong setengah memudar masuk latar sheet,
+ * bukan terpotong keras di atas bottombar (audit CI 152).
+ * Nilai scroll dibaca fase gambar. */
+@Composable private fun BoxScope.PudarBawahSheet(
+ gelap:Boolean,state:ScrollState){
+ val dasar=if(gelap)Color(0xFF0A1626) else Color(0xFFEDE7FB)
+ Canvas(Modifier.align(Alignment.BottomCenter)
+  .fillMaxWidth().height(28.dp)){
+  val maks=state.maxValue
+  if(maks<=0||maks==Int.MAX_VALUE)return@Canvas
+  val sisa=(maks-state.value).toFloat()
+  val alpha=(sisa/48.dp.toPx()).coerceIn(0f,1f)
+  if(alpha<=0f)return@Canvas
+  drawRect(Brush.verticalGradient(listOf(
+   dasar.copy(alpha=0f),dasar.copy(alpha=alpha))))}}
+
 @Composable private fun SegGridFoto(gelap:Boolean,
  opsi:List<Pair<String,String>>,aktif:String,
  enabled:Boolean=true,
@@ -3301,18 +3322,18 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     modifier=Modifier.weight(1f))
    cepat.forEach{w->
     val sumber=remember(w){MutableInteractionSource()}
-    Box(Modifier.size(32.dp).tekanSkala(sumber,0.92f)
+    Box(Modifier.size(48.dp).tekanSkala(sumber,0.92f)
      .selectable(hex.equals(w,true),sumber,indication=null,
       role=Role.RadioButton,enabled=aktif){onPilih(w)}
      .semantics{contentDescription=label+" "+namaWarna(w)
       selected=hex.equals(w,true);if(!aktif)disabled()},
      contentAlignment=Alignment.Center){
-     Box(Modifier.size(16.dp).clip(RoundedCornerShape(999.dp))
+     Box(Modifier.size(20.dp).clip(RoundedCornerShape(999.dp))
       .background(warnaHex(w))
       .border(if(hex.equals(w,true))2.dp else if(w.equals("#ffffff",true))1.5.dp else 1.dp,
        if(w.equals("#ffffff",true))Color(0xFF526987) else if(hex.equals(w,true))Color.White
        else SkyGlass.tepiKartu(gelap),RoundedCornerShape(999.dp)))}}}
-  Box(Modifier.fillMaxWidth().heightIn(min=32.dp).padding(horizontal=11.dp)
+  Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=11.dp)
    .onSizeChanged{lebarBar=it.width}
    .semantics{contentDescription=label
     stateDescription=namaWarna(hex);if(!aktif)disabled()}
@@ -3552,7 +3573,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        if(adalahFavorit)" (favorit)" else ""
        selected=pola==p;if(sibuk)disabled()},
       horizontalAlignment=Alignment.CenterHorizontally){
-      Box(Modifier.fillMaxWidth().height(72.dp)){
+      Box(Modifier.fillMaxWidth().height(56.dp)){
        // Thumbnail pola: sel outline tegas bersudut kecil
        // tanpa lingkaran lencana. Radius lama 5dp membuat sel
        // kecil terlihat bulat bulat dan bentuk polanya hilang,
@@ -3660,6 +3681,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    onSetup(setup.copy(gfTepiBulat=it=="bulat"))}
   PilihanWarna(gelap,"Warna latar papan",setup.gfBg,
    aktif=!sibuk){onSetup(setup.copy(gfBg=it))}}}}
+ PudarBawahSheet(gelap,scrollState)
  IndikatorScrollSheet(gelap,scrollState)}}}
 
 @Composable private fun ColumnScope.SheetTeks(
@@ -3688,7 +3710,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    val sumber=remember(label){MutableInteractionSource()}
    val bisa=!sibuk&&((delta<0&&setup.gfTeksUkuran>UKURAN_TEKS_MIN)||
     (delta>0&&setup.gfTeksUkuran<UKURAN_TEKS_MAX))
-   Box(Modifier.size(40.dp)
+   Box(Modifier.size(48.dp)
     .alpha(if(bisa)1f else 0.45f)
     .shadow(4.dp,RoundedCornerShape(999.dp))
     .clip(RoundedCornerShape(999.dp))
@@ -3773,7 +3795,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     Row(Modifier.weight(1f).heightIn(min=44.dp)
      .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
      .clip(RoundedCornerShape(999.dp))
-     .background(if(nyala)SkyGlass.OrbAktifGridFotoBrush
+     .background(if(nyala)SolidColor(SkyGlass.aksen(gelap))
       else if(gelap)SkyGlass.OrbKacaGridFotoBrush
       else SkyGlass.permukaanSel(gelap))
      .border(1.dp,(if(gelap)SkyGlass.MintGridFoto else SkyGlass.redup(gelap)).copy(alpha=0.7f),
@@ -3784,10 +3806,10 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       selected=nyala;if(sibuk)disabled()},
      verticalAlignment=Alignment.CenterVertically,
      horizontalArrangement=Arrangement.Center){
-     IkonGF(jenis,if(nyala)Color.White
+     IkonGF(jenis,if(nyala)SkyGlass.diAksen(gelap)
       else if(gelap)SkyGlass.MintGridFoto else SkyGlass.teks(gelap),17.dp)
      Spacer(Modifier.width(5.dp))
-     Text(label,color=if(nyala)SkyGlass.NavyGridFoto
+     Text(label,color=if(nyala)SkyGlass.diAksen(gelap)
       else SkyGlass.teks(gelap),fontSize=12.5.sp,
       fontWeight=FontWeight.ExtraBold,maxLines=1)}}
    PilSetup("Tepi",JenisIkonGF.TEPI,setup.gfTepiOn){
@@ -3848,7 +3870,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
        kotlin.math.abs(teksX-x)<0.06f&&
        kotlin.math.abs(teksY-y)<0.06f
       val sumber=remember(x,y){MutableInteractionSource()}
-      Box(Modifier.size(36.dp)
+      Box(Modifier.size(48.dp)
        .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
        .clip(RoundedCornerShape(999.dp))
        .background(if(aktifTitik)SkyGlass.OrbAktifGridFotoBrush
@@ -3904,6 +3926,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    contentAlignment=Alignment.Center){
    Text("Reset Posisi",color=SkyGlass.teks(gelap),
     fontSize=13.sp,fontWeight=FontWeight.ExtraBold)}}}}
+ PudarBawahSheet(gelap,scrollState)
  IndikatorScrollSheet(gelap,scrollState)}}}
 
 private fun gambarSelEkspor(c:Canvas,b:Bitmap,sel:SelPola,

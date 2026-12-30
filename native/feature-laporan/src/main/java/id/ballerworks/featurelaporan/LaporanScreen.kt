@@ -600,10 +600,17 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // Total dan Hasil membungkus di spasi, bukan pecah di
   // tengah kata pada font besar.
   val lebar=lebarLabelBarisDp(LocalDensity.current.fontScale)
+  // Satu baris selalu: ukuran mengecil secukupnya pada font
+  // besar (audit CI 152 label pecah dua baris), normal tetap
+  // 14,5sp persis acuan. Kelonggaran 14dp ruang sel kosong.
+  val ukuran=minOf(14.5f,(lebar+14f)/
+   (t.length*0.55f*LocalDensity.current.fontScale
+    .coerceAtLeast(0.1f))).coerceAtLeast(7f)
   Box(Modifier.width(lebar.dp),
    contentAlignment=Alignment.CenterStart){
-   Text(t,color=teks,fontSize=14.5.sp,lineHeight=18.125.sp,
-    fontWeight=FontWeight.Bold,maxLines=3,softWrap=true,
+   Text(t,color=teks,fontSize=ukuran.sp,
+    lineHeight=(ukuran*1.25f).sp,
+    fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
     overflow=TextOverflow.Visible)}}
  // Bobot pasangan counter/aktual dari kebutuhan teks nyata dan
  // lantai pasangan menampung isi tampilnya sendiri.
@@ -648,13 +655,14 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // mengecil hanya bila kata terpanjangnya, misalnya
    // Printing, tidak muat utuh pada lebar kolom sempit.
    BoxWithConstraints(Modifier.fillMaxWidth()){
-    val kataTerpanjang=kolom.label.split(" ")
-     .maxOfOrNull{it.length}?:kolom.label.length
+    // Label utuh satu baris: ukuran pas lebar kolom penuh,
+    // bukan kata terpanjang yang membiarkan dua baris pada
+    // font besar (audit CI 152).
     val ukuran=ukuranLabelPasSp(14.5f,maxWidth.value,
-     kataTerpanjang,LocalDensity.current.fontScale)
+     kolom.label.length,LocalDensity.current.fontScale)
     Text(kolom.label,color=teks,fontSize=ukuran.sp,
      lineHeight=(ukuran*1.5f).sp,
-     fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
+     fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
      overflow=TextOverflow.Visible,
      modifier=Modifier.heightIn(min=22.dp))}
    Spacer(Modifier.height(4.dp))
@@ -857,10 +865,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var tinggiDockDp by remember{mutableFloatStateOf(0f)}
   var tinggiNumpadDp by remember{mutableFloatStateOf(0f)}
   val densitasCadangan=LocalDensity.current
+  // Jangkar split 48dp di atas dock/numpad ikut cadangan
+  // supaya isi terbawah tetap bisa digulir keluar dari
+  // balik jangkar pada layar pendek/font besar/numpad.
   val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
-   padBawah.value,31f)
+   padBawah.value,31f)+(if(modeIsi)0f else 48f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
-   283f+navBawah.value,16f)
+   283f+navBawah.value,16f)+48f
   // Layar diam saat isi muat (video Mas 2026-12-18): cadangan
   // bawah di layout wadah membuat maxValue selalu positif
   // sehingga seluruh laporan bisa diseret naik turun walau
@@ -1067,7 +1078,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          drawRoundRect(lerp(
           if(gelap)SkyGlass.PermukaanGelap
            else SkyGlass.PermukaanTerang,
-          SkyGlass.indikatorGeser(gelap),f),
+          SkyGlass.kapsulPekanNyala(gelap),f),
           cornerRadius=radius)
          drawRoundRect(lerp(SkyGlass.tepi(gelap),
           SkyGlass.aksen(gelap),f),cornerRadius=radius,
@@ -1092,7 +1103,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           val f=pecahanPekanState.value.coerceIn(0f,1f)
           drawRoundRect(lerp(
             SkyGlass.geserNonaktif(gelap),
-            SkyGlass.aksen(gelap),f),
+            SkyGlass.TrekPekanNyala,f),
            cornerRadius=CornerRadius(size.height/2f,size.height/2f))}){
          val densitas=LocalDensity.current
          Box(Modifier.graphicsLayer{
@@ -1607,14 +1618,14 @@ private fun millisDariTanggal(t:LocalDate):Long=
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){
-      Text("Hasil Produksi",color=teks,fontSize=15.5.sp,lineHeight=21.5.sp,
-       fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
+      Text("Hasil Produksi",color=teks,fontSize=(15.5f*skalaBasis/skalaFont).sp,lineHeight=(21.5f*skalaBasis/skalaFont).sp,
+       fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
        overflow=TextOverflow.Visible,
        modifier=Modifier.weight(1f).semantics{heading()})
       if(pesanTampil.status!="valid")
        Text(if(pesanTampil.status=="belum")"Belum lengkap" else "Tidak valid",
-        fontSize=11.sp,lineHeight=16.5.sp,fontWeight=FontWeight.Bold,
-        maxLines=2,softWrap=true,overflow=TextOverflow.Visible,
+        fontSize=(11f*skalaBasis/skalaFont).sp,lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.Bold,
+        maxLines=1,softWrap=false,overflow=TextOverflow.Visible,
         textAlign=TextAlign.End,
         color=if(pesanTampil.status=="belum")SkyGlass.redup(gelap)
          else SkyGlass.warn(gelap),
@@ -1733,9 +1744,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
          else labelAngkaHasil("Counter Case",
           hasilTampil.counterCase)},
        horizontalAlignment=Alignment.CenterHorizontally){
-       Text("Counter Case",color=SkyGlass.redup(gelap),fontSize=11.sp,
-        lineHeight=16.5.sp,fontWeight=FontWeight.SemiBold,
-        maxLines=2,softWrap=true,overflow=TextOverflow.Visible,
+       Text("Counter Case",color=SkyGlass.redup(gelap),fontSize=(11f*skalaBasis/skalaFont).sp,
+        lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.SemiBold,
+        maxLines=1,softWrap=false,overflow=TextOverflow.Visible,
         textAlign=TextAlign.Center)
        Spacer(Modifier.height(2.dp))
        if(pesanTampil.status=="tidak")Text("–",style=TextStyle(
@@ -1756,9 +1767,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
          else labelAngkaHasil("Netto Pres",
           hasilTampil.nettoPresTampil,format=true)},
        horizontalAlignment=Alignment.CenterHorizontally){
-       Text("Netto Pres",color=SkyGlass.redup(gelap),fontSize=11.sp,
-        lineHeight=16.5.sp,fontWeight=FontWeight.SemiBold,
-        maxLines=2,softWrap=true,overflow=TextOverflow.Visible,
+       Text("Netto Pres",color=SkyGlass.redup(gelap),fontSize=(11f*skalaBasis/skalaFont).sp,
+        lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.SemiBold,
+        maxLines=1,softWrap=false,overflow=TextOverflow.Visible,
         textAlign=TextAlign.Center)
        Spacer(Modifier.height(2.dp))
        if(pesanTampil.status=="tidak")Text("–",style=TextStyle(
@@ -1954,6 +1965,47 @@ private fun millisDariTanggal(t:LocalDate):Long=
               fontFamily=FontPlusJakartaSans))}}}}}}}}
   }
   }
+  // Jangkar split Counter Case / Netto Pres: selalu terlihat
+  // tepat di atas numpad saat numpad terbuka dan di atas dock
+  // pada layar pendek/font besar (mode gulir), mengikuti
+  // progres numpad yang sama. Audit CI 152: numpad menutup
+  // split dan layar pendek split terpotong dock.
+  val jangkarTampil=!modeIsi||aktif!=null
+  Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+   .widthIn(max=768.dp).heightIn(min=48.dp)
+   .graphicsLayer{
+    val f=progresPadState.value.coerceIn(0f,1f)
+    val penghalangDp=tinggiDockDp*(1f-f)+
+     (if(tinggiNumpadDp>0f)tinggiNumpadDp
+      else cadanganNumpadDp)*f
+    translationY=-with(densitasCadangan){
+     penghalangDp.dp.toPx()}
+    alpha=if(jangkarTampil)1f else 0f}
+   .background(SkyGlass.permukaanDock(gelap))
+   .border(1.dp,SkyGlass.tepiKartu(gelap))
+   .padding(horizontal=16.dp,vertical=6.dp)
+   .testTag("jangkar-split")
+   .then(if(jangkarTampil)Modifier.semantics(
+    mergeDescendants=true){contentDescription=
+     "Counter Case ${hasilTampil.counterCase}, "+
+     "Netto Pres ${HitungProduksi.fmt(
+      hasilTampil.nettoPresTampil)}"}
+    else Modifier.clearAndSetSemantics{}),
+   verticalAlignment=Alignment.CenterVertically){
+   listOf("Counter Case" to hasilTampil.counterCase.toString(),
+    "Netto Pres" to HitungProduksi.fmt(
+     hasilTampil.nettoPresTampil)).forEach{(label,angka)->
+    Column(Modifier.weight(1f),
+     horizontalAlignment=Alignment.CenterHorizontally){
+     Text(label,color=SkyGlass.redup(gelap),fontSize=11.sp,
+      lineHeight=14.sp,fontWeight=FontWeight.SemiBold,
+      maxLines=1,softWrap=false)
+     Text(if(pesanTampil.status=="tidak")"–" else angka,
+      color=SkyGlass.aksen(gelap),fontSize=18.sp,
+      lineHeight=22.sp,fontWeight=FontWeight.ExtraBold,
+      maxLines=1,softWrap=false,
+      style=TextStyle(fontFeatureSettings="tnum",
+       fontFamily=FontPlusJakartaSans))}}}
  }
  // Dialog tanggal satu progres pegas. Isi dibekukan dan sentuh
  // ditelan selama exit sehingga tidak menembus ke layar bawah.

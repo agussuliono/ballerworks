@@ -773,6 +773,21 @@ class RenderV020Test{
  fun laporanLayarPendekTerang(){
   laporan(false); simpan("95-laporan-layar-pendek-terang") }
 
+ @Test fun dialogResetWaGridFoto(){
+  // Bukti render dialog (audit CI 152 belum ada):
+  // Reset dan Kirim WA Laporan, Petunjuk Gestur Grid Foto.
+  laporanSeed(true,"33|2|33|22|53|23|379|28900||",null)
+  klik("Reset"); maju(700)
+  simpan("162-dialog-reset-gelap")
+  klik("Batal"); maju(700)
+  klik("Kirim ke WA"); maju(700)
+  simpan("163-dialog-wa-gelap")
+  klik("Batal"); maju(700)
+  pasangGaleri(4)
+  bukaGridFoto(Pengaturan(gfPetunjukSembunyi=false))
+  pilihDanSelesai(4); maju(700)
+  simpan("164-dialog-petunjuk-gridfoto") }
+
  @Test fun laporanNumpadTerbuka(){
   laporan(true)
   klik("Case Sisa Awal"); maju(700)
