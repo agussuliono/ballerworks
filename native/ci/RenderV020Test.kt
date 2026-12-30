@@ -615,6 +615,11 @@ class RenderV020Test{
    "reset transformasi tidak ada di subtab Foto")
   klik("Putar Kanan")
   klik("Reset transformasi foto terpilih")
+  // Thumbnail Acuan ada di subtab Pola, bukan Foto:
+  // berpindah seg dulu sebelum menunggunya (CI 163
+  // tungguAda timeout karena Acuan tidak terkomposisi
+  // selama subtab Foto aktif).
+  klikTepat("Pola"); maju(600)
   tungguAda("Acuan 8 Foto","thumbnail Acuan 8 tidak ada")
   klik("Acuan 8 Foto"); maju(600)
   check(setupTerakhir==null||setupTerakhir?.gfGap==16){
@@ -872,6 +877,11 @@ class RenderV020Test{
   klik("Batal"); maju(700)
   pasangGaleri(4); bukaGridFoto(); pilihDanSelesai(4)
   bukaSheetTataFoto()
+  // Hapus Semua dan Putar Kanan hanya terkomposisi di
+  // subtab Foto (bawaan sheet Pola): berpindah seg dulu
+  // (CI 163 klikSemantik timeout menunggu node yang
+  // tidak ada di subtab Pola).
+  klikTepat("Foto"); maju(600)
   klikSemantik("Hapus semua foto")
   tungguTeks("Hapus semua foto?","dialog Hapus Semua tidak terbuka")
   simpan("166-dialog-hapus-semua-gelap",true)

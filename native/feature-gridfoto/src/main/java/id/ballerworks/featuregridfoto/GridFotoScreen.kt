@@ -3774,31 +3774,6 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  val specSubMasuk=tween<Float>(durasiGerak(200))
  val specSubGeserKeluar=tween<IntOffset>(durasiGerak(120))
  val specSubGeserMasuk=tween<IntOffset>(durasiGerak(200))
- // Seg tetap Warna/Tepi/Bayang/Posisi di luar scroll: jalan
- // balik selalu terlihat, indikator subtab terpisah dari
- // saklar efek di pil konten Warna.
- Row(Modifier.fillMaxWidth().padding(end=16.dp)
-  .clip(RoundedCornerShape(999.dp))
-  .background(if(gelap)Color(0xFF081426) else Color.White)
-  .padding(3.dp),
-  horizontalArrangement=Arrangement.spacedBy(2.dp)){
-  listOf("warna" to "Warna","tepi" to "Tepi",
-   "bayangan" to "Bayang","posisi" to "Posisi").forEach{(k,l)->
-   val aktifSeg=sub==k
-   val sumberSeg=remember(k){MutableInteractionSource()}
-   Box(Modifier.weight(1f).heightIn(min=48.dp)
-    .clip(RoundedCornerShape(999.dp))
-    .background(if(aktifSeg)SkyGlass.aksen(gelap)
-     else Color.Transparent)
-    .tekanSkala(sumberSeg,0.97f)
-    .selectable(aktifSeg,sumberSeg,indication=null,
-     role=Role.Tab,enabled=!sibuk){ubahSub(k)}
-    .semantics{contentDescription="Setup teks "+l
-     selected=aktifSeg;if(sibuk)disabled()},
-    contentAlignment=Alignment.Center){
-    Text(l,color=if(aktifSeg)SkyGlass.diAksen(gelap)
-     else SkyGlass.redup(gelap),fontSize=12.5.sp,
-     fontWeight=FontWeight.Bold,maxLines=1)}}}
  AnimatedContent(sub,Modifier.weight(1f),transitionSpec={
   val arah=if(urutanSub.indexOf(targetState)>=
    urutanSub.indexOf(initialState))1 else -1
@@ -4043,6 +4018,32 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     if(sibuk)Box(Modifier.matchParentSize().telanGestur()
      .clearAndSetSemantics{contentDescription=label
       disabled()})}}}
+ // Seg tetap Warna/Tepi/Bayang/Posisi di luar scroll: jalan
+ // balik selalu terlihat, indikator subtab terpisah dari
+ // saklar efek di pil konten Warna.
+ Row(Modifier.fillMaxWidth().padding(end=16.dp)
+  .clip(RoundedCornerShape(999.dp))
+  .background(if(gelap)Color(0xFF081426) else Color.White)
+  .padding(3.dp),
+  horizontalArrangement=Arrangement.spacedBy(2.dp)){
+  listOf("warna" to "Warna","tepi" to "Tepi",
+   "bayangan" to "Bayang","posisi" to "Posisi").forEach{(k,l)->
+   val aktifSeg=sub==k
+   val sumberSeg=remember(k){MutableInteractionSource()}
+   Box(Modifier.weight(1f).heightIn(min=48.dp)
+    .clip(RoundedCornerShape(999.dp))
+    .background(if(aktifSeg)SkyGlass.aksen(gelap)
+     else Color.Transparent)
+    .tekanSkala(sumberSeg,0.97f)
+    .selectable(aktifSeg,sumberSeg,indication=null,
+     role=Role.Tab,enabled=!sibuk){ubahSub(k)}
+    .semantics{contentDescription="Setup teks "+l
+     selected=aktifSeg;if(sibuk)disabled()},
+    contentAlignment=Alignment.Center){
+    Text(l,color=if(aktifSeg)SkyGlass.diAksen(gelap)
+     else SkyGlass.redup(gelap),fontSize=12.5.sp,
+     fontWeight=FontWeight.Bold,maxLines=1)}}}
+ Spacer(Modifier.height(4.dp))
  AnimatedContent(sub,Modifier.weight(1f),transitionSpec={
   val arah=if(urutanSub.indexOf(targetState)>=
    urutanSub.indexOf(initialState))1 else -1
