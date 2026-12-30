@@ -110,7 +110,7 @@ class RenderV020Test{
   pintasanApp=pintasan
   pasangIsi{ App(layarAwal=0,
    permintaanPintasan=pintasanApp) } }
- private fun simpan(nama:String){
+ private fun simpan(nama:String,rootTerakhir:Boolean=false){
   // Satu frame eksplisit supaya layout/gambar keadaan kini
   // terpasang sebelum tangkap; tidak menunggu idle supaya
   // frame tengah animasi tetap tertangkap apa adanya.
@@ -129,7 +129,17 @@ class RenderV020Test{
    .fetchSemanticsNodes()
   println("RENDER_ROOTS $nama jumlah=${roots.size} "+
    roots.joinToString{it.boundsInWindow.toString()})
-  rule.onRoot().captureRoboImage(file=f)
+  // AlertDialog (Petunjuk Gestur) adalah jendela/root kedua:
+  // onRoot() tunggal gagal AssertionError di baris ini
+  // (CI 153 dialogResetWaGridFoto). Bawaan tangkap root
+  // terbesar (jendela utama); rootTerakhir menangkap jendela
+  // dialog yang ditambahkan terakhir.
+  val idxRoot=if(rootTerakhir)roots.lastIndex
+   else roots.indices.maxByOrNull{
+    roots[it].boundsInWindow.width*
+     roots[it].boundsInWindow.height}?:0
+  rule.onAllNodes(isRoot())[idxRoot]
+   .captureRoboImage(file=f)
   println("RENDER_OK $nama ${f.length()}") }
  private fun maju(ms:Long){ rule.mainClock.advanceTimeBy(ms) }
  /** Jam tes deterministik (run 48702653877: sepuluh tes
@@ -786,7 +796,8 @@ class RenderV020Test{
   pasangGaleri(4)
   bukaGridFoto(Pengaturan(gfPetunjukSembunyi=false))
   pilihDanSelesai(4); maju(700)
-  simpan("164-dialog-petunjuk-gridfoto") }
+  tungguTeks("Petunjuk Gestur","dialog Petunjuk tidak terbuka")
+  simpan("164-dialog-petunjuk-gridfoto",true) }
 
  @Test fun laporanNumpadTerbuka(){
   laporan(true)
