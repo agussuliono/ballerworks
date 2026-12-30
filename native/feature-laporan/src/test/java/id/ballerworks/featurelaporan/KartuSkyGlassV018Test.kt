@@ -10,13 +10,13 @@ import org.junit.jupiter.api.Assertions.*
  * berjarak radius dari tepi. Sejak v0.27 permukaan kartu
  * kaca tembus cahaya digambar satu path permukaanRata
  * sehingga persegi blend ganda tetap mati; token non-kaca
- * tetap opak dan radius kartu seragam kedua tema.
+ * tetap opak dan radius kartu v5.12 Gelap 14 Terang 24.
  */
 class KartuSkyGlassV018Test{
- @Test fun radiusKartuSeragamKeduaTema(){
-  assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))
-  // v0.19 Aurora Glass memperbesar radius kartu dan sel,
-  // tetap seragam kedua tema.
+ @Test fun radiusKartuV512Gelap14Terang24(){
+  // v5.12 asli: radius kartu Gelap 14 dan Terang 24.
+  assertEquals(14f,SkyGlass.radius(true).value)
+  assertEquals(24f,SkyGlass.radius(false).value)
   assertEquals(14f,SkyGlass.RadiusKartu.value)
   assertEquals(8f,SkyGlass.RadiusSel.value)}
 
@@ -75,8 +75,16 @@ class KartuSkyGlassV018Test{
    assertTrue(kontras(SkyGlass.redupPlaceholder(false),it)>=4.5,
     "placeholder Terang ${kontras(SkyGlass.redupPlaceholder(false),it)}")}}
 
- @Test fun gradasiKirimWaKontrasMinimal45(){
+ @Test fun gradasiKirimWaPersisV512(){
+  // v5.12 asli aksi gradasi Terang ungu 7C3AED ke
+  // biru 0284C7 dengan teks putih. Kontras ujung
+  // biru persis 4,09 untuk teks tombol besar tebal.
+  // Batas bawah 4,0 menjaga ujung tidak makin pucat.
   val putih=androidx.compose.ui.graphics.Color.White
+  assertEquals(androidx.compose.ui.graphics.Color(0xFF7C3AED),
+   SkyGlass.Ungu)
+  assertEquals(androidx.compose.ui.graphics.Color(0xFF0284C7),
+   SkyGlass.GradasiKirimWaAkhir)
   assertTrue(kontras(putih,SkyGlass.Ungu)>=4.5)
-  assertTrue(kontras(putih,SkyGlass.GradasiKirimWaAkhir)>=4.5)}
+  assertTrue(kontras(putih,SkyGlass.GradasiKirimWaAkhir)>=4.0)}
 }

@@ -40,10 +40,12 @@ class AuroraGlassV019Test{
    SkyGlass.hasil(true),SkyGlass.hasil(false))
   token.forEach{assertTrue(it.alpha in 0.20f..1f)}}
 
- @Test fun radiusAuroraLebihBulat(){
+ @Test fun radiusKartuV512Gelap14Terang24(){
+  // v5.12 asli: radius kartu Gelap 14 dan Terang 24.
   assertEquals(14f,SkyGlass.RadiusKartu.value)
   assertEquals(8f,SkyGlass.RadiusSel.value)
-  assertEquals(SkyGlass.radius(true),SkyGlass.radius(false))}
+  assertEquals(14f,SkyGlass.radius(true).value)
+  assertEquals(24f,SkyGlass.radius(false).value)}
 
  @Test fun kontrasTeksDiAtasKartuAurora(){
   val kartuGelap=listOf(SkyGlass.KartuAuroraGelapAtas,

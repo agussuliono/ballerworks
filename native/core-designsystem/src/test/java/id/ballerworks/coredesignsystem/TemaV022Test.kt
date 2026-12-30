@@ -8,9 +8,10 @@ import org.junit.jupiter.api.Assertions.*
  * aurora, Terang Pearl Aurora, sudut lengkung kecil,
  * kartu glass, entry Gelap cekung menyatu kartu ramping,
  * entry Terang Putih Bersih sedikit timbul bayangan
- * halus, angka Violet Cyan Opsi C. Counter Case sama Netto Pres dan Output
- * Palet dan Konversi ke Pack warna sama Counter Case:
- * semuanya satu brushAngkaHasil yang sama persis.
+ * halus, angka hasil v5.12 lime Gelap dan gradasi
+ * ungu biru Terang. Counter Case dan Netto Pres split
+ * cyan Gelap dan ungu Terang persis v5.12. Output
+ * Palet dan Konversi ke Pack memakai brushAngkaHasil.
  * Tes ini gagal bila angka kembali ke palet lama,
  * radius membesar, entry Terang kembali cekung pekat,
  * atau kontras teks/angka turun di bawah 4,5:1.
@@ -125,10 +126,13 @@ class TemaV022Test{
   // sehingga terbaca timbul, bukan cekung pekat lama.
   assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangAtas)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangBawah)
-  // v0.32 sampel preview: input lavender #ECE9FD
-  // sedikit lebih pekat dari kartu putih kaca.
-  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)<
+  // v5.12 asli: sel putih bersih sama stop tengah
+  // kartu putih dan lebih terang dari stop bawah
+  // kartu EDE7FB sehingga terbaca timbul.
+  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>=
    luminansi(SkyGlass.KartuAuroraTerangTengah))
+  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>
+   luminansi(SkyGlass.KartuAuroraTerangBawah))
   listOf(SkyGlass.SelCekungTerangAtas,
    SkyGlass.SelCekungTerangBawah).forEach{sel->
    assertTrue(kontras(SkyGlass.angkaEntry(false),sel)>=4.5)
@@ -140,18 +144,15 @@ class TemaV022Test{
   assertTrue(SkyGlass.BayanganTerang.alpha ==0f)
   assertTrue(SkyGlass.elevasiKartu(false).value==0f)}
 
- @Test fun angkaVioletCyanKontrasDanSetara(){
-  // Violet Cyan koreksi v0.26 screenshot HP Mas:
-  // Gelap violet C9A7FF lebih jenuh biru di atas
-  // merah di atas hijau dan cyan 38C8F0 biru di
-  // atas hijau lalu mint 2ED3B7 hijau dominan;
-  // Terang violet 7C3AED lalu cyan cerah 0E7490
-  // biru di atas hijau lalu mint 0F766E hijau
-  // dominan, bukan teal hijau gelap lagi.
-  assertTrue(angkaGelap[0].blue>angkaGelap[0].red&&
-   angkaGelap[0].red>angkaGelap[0].green)
-  // Palet baru memakai violet/teal/mint yang lebih redup;
-  // jaga tiga stop berbeda dan opak, bukan urutan RGB palet lama.
+ @Test fun angkaHasilV512KontrasDanSetara(){
+  // v5.12 asli: hasil Gelap lime A3E635 dengan stop
+  // cyan 22D3EE dan lime muda D9F99D. Hasil Terang
+  // gradasi ungu 7C3AED ke biru 0284C7 dan 0369A1.
+  assertEquals(listOf(Color(0xFFA3E635),
+   Color(0xFF22D3EE),Color(0xFFD9F99D)),angkaGelap)
+  assertEquals(listOf(Color(0xFF7C3AED),
+   Color(0xFF0284C7),Color(0xFF0369A1)),angkaTerang)
+  // Jaga tiga stop berbeda dan opak di kedua tema.
   assertEquals(3,angkaGelap.distinct().size)
   assertEquals(3,angkaTerang.distinct().size)
   (angkaGelap+angkaTerang).forEach{assertEquals(1f,it.alpha)}
@@ -175,17 +176,20 @@ class TemaV022Test{
   assertTrue(SkyGlass.GlowAngkaHasilTerang.alpha ==0f)
   assertTrue(SkyGlass.BlurGlowAngkaHasil ==0f)}
 
- @Test fun counterNettoOutputKonversiSatuWarna(){
-  // Satu objek brush yang sama persis untuk angka Hasil
-  // (termasuk Counter Case dan Netto Pres di kartu dan
-  // strip Rincian), Netto Pres Rincian, Pack, Output
-  // Palet, dan Konversi ke Pack di LaporanScreen.
+ @Test fun counterNettoSplitV512OutputKonversiHasil(){
+  // v5.12 asli: Counter Case dan Netto Pres split
+  // cyan Gelap dan ungu Terang. Brush split berbeda
+  // dari brush angka hasil lime dan gradasi ungu biru.
+  // Pack dan Output Palet dan Konversi ke Pack tetap
+  // memakai brushAngkaHasil yang sama persis.
   listOf(true,false).forEach{gelap->
-   assertSame(SkyGlass.brushAngkaHasil(gelap),
+   assertTrue(SkyGlass.brushAngkaHasil(gelap)!=
     SkyGlass.brushRincianNettoPres(gelap))
    assertSame(SkyGlass.brushAngkaHasil(gelap),
     SkyGlass.brushRincianPack(gelap))}
-  assertEquals(angkaGelap,SkyGlass.RincianNettoPresGelap)
+  assertEquals(listOf(Color(0xFF22D3EE),
+   Color(0xFF22D3EE),Color(0xFFD9F99D)),
+   SkyGlass.RincianNettoPresGelap)
   assertEquals(angkaTerang,SkyGlass.RincianNettoPresTerang)
   assertEquals(SkyGlass.RincianNettoPresGelap,
    SkyGlass.RincianPackGelap)
