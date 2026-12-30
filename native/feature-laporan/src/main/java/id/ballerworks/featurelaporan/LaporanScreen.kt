@@ -188,6 +188,17 @@ private fun millisDariTanggal(t:LocalDate):Long=
    put("balAktual",pindah[2]);put("presAktual",pindah[3])}}}
  var aktif by remember{mutableStateOf<String?>(null)}
  var aktifTerakhir by remember{mutableStateOf<String?>(null)}
+ val kurangiGerak=durasiGerak(1)==0
+ // Satu progres dock dan numpad, dinyatakan di awal karena
+ // tinggi sel entry ikut memampat mengikuti progres yang
+ // sama. Dock memakai kebalikannya sehingga tidak beda fase.
+ val progresPad=remember{Animatable(if(aktif!=null)1f else 0f)}
+ LaunchedEffect(aktif!=null,kurangiGerak){
+  if(kurangiGerak)progresPad.snapTo(if(aktif!=null)1f else 0f)
+  else progresPad.animateTo(if(aktif!=null)1f else 0f,
+   pegasKritis(280))}
+ val progresDock=remember{derivedStateOf{1f-progresPad.value}}
+ val progresPadState=remember{derivedStateOf{progresPad.value}}
  var akhirPekan by rememberSaveable{mutableStateOf(draftAwal?.akhirPekan?:false)}
  // Snapshot transisi Akhir Pekan v0.19: isi sel terkunci,
  // angka Hasil, teks sisa, dan sel Aktual sebelum toggle,
@@ -454,6 +465,19 @@ private fun millisDariTanggal(t:LocalDate):Long=
     sisaPerlu-=diambilKanan+diambilKiri}}
   lebar[aktifDiBaris]=satuanDp+(perlu-sisaPerlu)
   return lebar.map{(it/satuanDp).coerceAtLeast(0.01f)}}
+ // Tinggi sel entry memampat 56 ke 48 mengikuti progres
+ // numpad yang sama, dibaca hanya di fase layout: layar
+ // diam, hanya elemen setempat yang melar/memampat, dan
+ // ruang yang bebas membuat kartu Hasil utuh di atas
+ // numpad (render CI 157).
+ fun Modifier.tinggiSelNumpad():Modifier=this.layout{
+  measurable,constraints->
+  val tinggiPx=((56f-8f*progresPadState.value
+   .coerceIn(0f,1f)).dp).roundToPx()
+  val placeable=measurable.measure(constraints.copy(
+   minHeight=tinggiPx,maxHeight=tinggiPx))
+  layout(placeable.width,tinggiPx){
+   placeable.placeRelative(0,0)}}
  @Composable fun Sel(kolom:Kolom,
   terkunci:Boolean=false,lebarTargetDp:Float=52f,
   terkunciAlpha:State<Float>?=null,
@@ -488,7 +512,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // gambar sehingga teks tidak diukur ulang tiap frame.
   val ukuranState=animateFloatAsState(ukuranTarget,
    pegasGerak(280),label="ukuranSel")
-  Box(Modifier.fillMaxWidth().height(56.dp)
+  Box(Modifier.fillMaxWidth().tinggiSelNumpad()
    .testTag("sel-${kolom.kunci}")
    // Batas sel aktif dalam koordinat isi guliran: posisi di
    // root dikurangi atas viewport ditambah gulir kini, jadi
@@ -566,7 +590,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     LocalDensity.current.fontScale)).coerceAtLeast(5f)
   val ukuranPaletState=animateFloatAsState(ukuranPaletTarget,
    pegasGerak(280),label="ukuranPalet")
-  Box(Modifier.fillMaxWidth().height(56.dp)
+  Box(Modifier.fillMaxWidth().tinggiSelNumpad()
    .permukaanSelCekung(gelap,SkyGlass.tepiSel(gelap))
    .semantics{contentDescription=
     "Palet Total Hasil: ${hasilTampil.totalPalet}, otomatis dari rumus"},
@@ -700,7 +724,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
    if(!bisaKirim){aktif=null;sesiDialog++;konfirmasiWA=true;return}
   if(hasil.status=="valid"&&mesin.isNotBlank()){
    aktif=null;sesiDialog++;konfirmasiWA=true}}
- val kurangiGerak=durasiGerak(1)==0
  // Overlay dialog, konfirmasi, dan Rincian bersifat modal bagi
  // TalkBack: semantik latar dibersihkan selama overlay terbuka
  // dan tiap overlay membawa paneTitle-nya sendiri di bawah.
@@ -783,14 +806,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
    snapshotFlow{progresPekan.value}.collect{f->
     if((akhirPekan&&f>=0.999f)||(!akhirPekan&&f<=0.001f))
      ujungPekan=null}}
-  // Satu progres dock dan numpad. Dock memakai kebalikannya.
-  val progresPad=remember{Animatable(if(aktif!=null)1f else 0f)}
-  LaunchedEffect(aktif!=null,kurangiGerak){
-   if(kurangiGerak)progresPad.snapTo(if(aktif!=null)1f else 0f)
-   else progresPad.animateTo(if(aktif!=null)1f else 0f,
-    pegasKritis(280))}
-  val progresDock=remember{derivedStateOf{1f-progresPad.value}}
-  val progresPadState=remember{derivedStateOf{progresPad.value}}
   val jarakKartu=10.dp
   val skalaFont=LocalDensity.current.fontScale
   val padAtasKartu=maxOf(18.dp,
@@ -865,13 +880,15 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var tinggiDockDp by remember{mutableFloatStateOf(0f)}
   var tinggiNumpadDp by remember{mutableFloatStateOf(0f)}
   val densitasCadangan=LocalDensity.current
-  // Jangkar split 48dp di atas dock/numpad ikut cadangan
-  // supaya isi terbawah tetap bisa digulir keluar dari
-  // balik jangkar pada layar pendek/font besar/numpad.
+  // Tanpa baris jangkar di kepala dock/numpad: Counter
+  // Case dan Netto Pres tetap di dalam kartu Hasil dan
+  // cadangan guliran cukup tinggi dock/numpad aktual
+  // ditambah celah supaya isi terbawah bisa digulir
+  // keluar dari baliknya pada layar pendek/font besar.
   val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
-   padBawah.value,31f)+(if(modeIsi)0f else 48f)
+   padBawah.value,31f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
-   283f+navBawah.value,16f)+48f
+   283f+navBawah.value,16f)
   // Layar diam saat isi muat (video Mas 2026-12-18): cadangan
   // bawah di layout wadah membuat maxValue selalu positif
   // sehingga seluruh laporan bisa diseret naik turun walau
@@ -1337,13 +1354,15 @@ private fun millisDariTanggal(t:LocalDate):Long=
     val densitasLayar=LocalDensity.current
     fun tinggiKartuPx():Pair<Float,Float>{
      val fBand=pecahanBandState.value.coerceIn(0f,1f)
-     // Numpad terbuka: ruang kartu menyusut sebagian mengikuti
-     // progres numpad yang sama (maks 100dp) supaya gulir
-     // otomatis tidak perlu jauh dan header BallerWorks tetap
-     // terlihat serta bisa disentuh membuka panel.
-     val susutNumpadDp=minOf(100f,
-      (cadanganNumpadDp-cadanganDockDp).coerceAtLeast(0f))*
-      progresPad.value.coerceIn(0f,1f)
+     // Numpad terbuka: ruang kartu menyusut penuh sebesar
+     // selisih cadangan numpad dan dock mengikuti progres
+     // numpad yang sama, dan lantai alokasi ikut turun di
+     // tinggiKartuPekanDp, supaya dasar kartu Hasil berhenti
+     // di atas numpad dan kartunya tidak terpotong di tengah
+     // (render CI 157 susut maks 100dp masih memotong kartu).
+     // Header BallerWorks tetap terlihat dan bisa disentuh.
+     val susutNumpadDp=(cadanganNumpadDp-cadanganDockDp)
+      .coerceAtLeast(0f)*progresPad.value.coerceIn(0f,1f)
      val ruangKartuDp=(tinggiLayar-padAtasKartu-padBawah-
       jarakKartu*2).value-(96f+tinggiBandState.value*fBand)-
       susutNumpadDp
@@ -1361,7 +1380,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
       basisPekanState.value,hasilMinNormalState.value,
       hasilMinPekanState.value,
       extraEntryState.value,skalaBasis,
-      pecahanAdaTeksState.value)
+      pecahanAdaTeksState.value,
+      pecahanNumpad=progresPad.value)
      return with(densitasLayar){
       pasanganDp.first.dp.toPx() to pasanganDp.second.dp.toPx()}}
     fun Modifier.tinggiAnimasi(hasil:Boolean):Modifier=
@@ -1432,7 +1452,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         LabelBaris("Sisa Awal")
         Box(Modifier.weight(1f)){
          BarisBobot(bobotSisaState,6.dp,true){
-          Spacer(Modifier.fillMaxWidth().height(56.dp).semantics{contentDescription="Palet Sisa Awal: 0"})
+          Spacer(Modifier.fillMaxWidth().tinggiSelNumpad().semantics{contentDescription="Palet Sisa Awal: 0"})
           Sel(Kolom("sisaCase","Case Sisa Awal"),
            lebarTargetDp=bobotSisa[1]*satuanGridDp)
           Sel(Kolom("sisaBal","Bal Sisa Awal"),
@@ -1635,13 +1655,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
           else SkyGlass.warnSoft(gelap),SkyGlass.tepi(gelap))
          .padding(horizontal=8.dp,vertical=4.dp)
          .semantics{liveRegion=LiveRegionMode.Polite})}
-     // Numpad terbuka: pesan Hasil melipat mengikuti progres
-     // numpad yang sama dan celah mt-auto menyusut, supaya
-     // uraian Palet Case Bal Pres utuh di atas kepala numpad
-     // dan tidak terpotong setengah (render CI 154).
-     val pecahanPesanHasil=remember{derivedStateOf{
-      1f-progresPadState.value.coerceIn(0f,1f)}}
-     LipatanGeser(aktif==null,pecahanPesanHasil){
+     // Pesan Hasil tetap tampil saat numpad terbuka (render
+     // CI 157 pesan hilang terasa putus); teksnya ringkas
+     // satu baris dan celah mt-auto menyusut mengikuti
+     // progres numpad yang sama supaya uraian dan split
+     // utuh di dalam kartu di atas numpad.
      if(pesanTampil.status=="tidak"){
       // Keadaan tidak valid jelas premium: teks ringkas satu
       // baris tanpa chip, disentuh membuka Rincian berisi
@@ -1671,14 +1689,19 @@ private fun millisDariTanggal(t:LocalDate):Long=
       Text(when{
         pesanTampil.aktualKurang->"Isi Bal & Pres Aktual dulu (boleh 0)."
         !pesanTampil.paletSiap&&pesanTampil.lengkap->
-         "Palet Total Hasil menunggu Counter Flexlink atau Counter Printing — Palet otomatis, tidak diisi manual."
-        else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh — hasil muncul otomatis."},
+         "Palet otomatis menunggu Counter Flexlink atau Printing."
+        else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh."},
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
-       modifier=Modifier.padding(top=6.dp))}
+       // Satu baris pada font normal supaya kartu Hasil muat
+       // di atas numpad; font besar tetap membungkus penuh
+       // dan wadah menggulir, bukan terpotong ellipsis.
+       maxLines=if(skalaFont<=1.3f)1 else 3,
+       softWrap=skalaFont>1.3f,overflow=TextOverflow.Ellipsis,
+       modifier=Modifier.padding(top=6.dp))
      fun Modifier.celahHasil():Modifier=this.layout{
       measurable,constraints->
       val f=progresPadState.value.coerceIn(0f,1f)
-      val tinggiPx=((6f+14f*(1f-f)).dp).roundToPx()
+      val tinggiPx=((2f+18f*(1f-f)).dp).roundToPx()
       val placeable=measurable.measure(constraints.copy(
        minHeight=0,maxHeight=tinggiPx))
       layout(placeable.width,tinggiPx){
@@ -1686,7 +1709,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
      // mt-auto pertama v5.12: kelebihan tinggi kartu Hasil
      // dibagi sebelum grid uraian dan sebelum split, bukan
      // menumpuk kosong di bawah split (render CI 151).
-     // Minimum 6dp tetap; mode gulir tanpa weight.
+     // Celah 20dp saat dock dan 2dp saat numpad terbuka;
+     // mode gulir tanpa weight.
      if(modeIsi)Spacer(Modifier.celahHasil())
      else Spacer(Modifier.height(6.dp))
      // Angka v0.24: satu brush Violet Cyan
@@ -1798,40 +1822,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
         kePekan=ujungPekan?.angkaPekan?.getOrNull(5),
         pecahanPekan=pecahanPekanState)}}}
    }
-   // Split Counter Case / Netto Pres adalah baris kepala di
-   // dalam permukaan dock/numpad yang sama, bukan strip
-   // melayang di atas kartu Hasil (render CI 154 strip hitam
-   // memotong uraian). Dock hanya memuatnya pada mode gulir
-   // layar pendek/font besar; numpad selalu memuatnya.
-   @Composable fun BarisSplitJangkar(){
-    Box(Modifier.fillMaxWidth(),
-     contentAlignment=Alignment.Center){
-    Row(Modifier.widthIn(max=768.dp).fillMaxWidth()
-     .heightIn(min=48.dp)
-     .padding(horizontal=16.dp,vertical=6.dp)
-     .testTag("jangkar-split")
-     .semantics(mergeDescendants=true){contentDescription=
-      "Counter Case ${hasilTampil.counterCase}, "+
-      "Netto Pres ${HitungProduksi.fmt(
-       hasilTampil.nettoPresTampil)}"},
-     verticalAlignment=Alignment.CenterVertically){
-     listOf("Counter Case" to hasilTampil.counterCase.toString(),
-      "Netto Pres" to HitungProduksi.fmt(
-       hasilTampil.nettoPresTampil)).forEachIndexed{indeks,
-       (label,angka)->
-      if(indeks==1)SekatKilat(gelap,
-       Modifier.height(36.dp),vertikal=true)
-      Column(Modifier.weight(1f),
-       horizontalAlignment=Alignment.CenterHorizontally){
-       Text(label,color=SkyGlass.redup(gelap),fontSize=11.sp,
-        lineHeight=14.sp,fontWeight=FontWeight.SemiBold,
-        maxLines=1,softWrap=false)
-       Text(if(pesanTampil.status=="tidak")"–" else angka,
-        color=SkyGlass.aksen(gelap),fontSize=18.sp,
-        lineHeight=22.sp,fontWeight=FontWeight.ExtraBold,
-        maxLines=1,softWrap=false,
-        style=TextStyle(fontFeatureSettings="tnum",
-         fontFamily=FontPlusJakartaSans))}}}}}
    // Dock dan numpad satu progres pegas kritis 280ms. Dock
    // memakai kebalikan progres numpad sehingga tidak beda fase.
    // Transform hanya alpha dan translationY graphicsLayer.
@@ -1848,7 +1838,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
      HorizontalDivider(color=SkyGlass.tepiKartu(gelap),
       modifier=Modifier.graphicsLayer{
        alpha=alphaDividerDock(progresPadState.value)})
-     if(!modeIsi)BarisSplitJangkar()
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .padding(horizontal=16.dp).padding(top=8.dp,bottom=0.dp),verticalArrangement=Arrangement.spacedBy(0.dp)){
@@ -1937,7 +1926,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
      HorizontalDivider(color=SkyGlass.tepiKartu(gelap),
       modifier=Modifier.graphicsLayer{
        alpha=alphaDividerNumpad(progresPadState.value)})
-     BarisSplitJangkar()
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .padding(horizontal=8.dp).padding(top=8.dp,bottom=8.dp),

@@ -145,11 +145,20 @@ internal fun tinggiKartuPekanDp(fMentah:Float,
  ruangKartuDp:Float,basisHasilNormalDp:Float,
  basisHasilPekanDp:Float,hasilMinNormalDp:Float,
  hasilMinPekanDp:Float,extraEntryDp:Float,skalaBasis:Float,
- pecahanAdaTeks:Float):Pair<Float,Float>{
+ pecahanAdaTeks:Float,pecahanNumpad:Float=0f):Pair<Float,Float>{
  val f=fMentah.coerceIn(0f,1f)
+ // Numpad terbuka: lantai basis dan minimum kedua kartu
+ // turun mengikuti progres numpad yang sama (entry -37,
+ // basis Hasil -21, minimum Hasil -6) seiring sel entry
+ // memampat 56 ke 48 dan celah Hasil menyusut, supaya
+ // kartu Hasil utuh di atas numpad dan Counter Case serta
+ // Netto Pres tetap di dalam kartunya (render CI 157
+ // kartu terpotong kepala numpad). Tanpa penurunan lantai
+ // ini alokasi berhenti di basis lama walau ruang menyusut.
+ val pNumpad=pecahanNumpad.coerceIn(0f,1f)
  fun alokasiUjung(ujung:Float):Pair<Float,Float>{
   val basisEntryDp=(keadaanGerakPekan(ujung,0f).basisEntryDp+
-   extraEntryDp)*skalaBasis
+   extraEntryDp-37f*pNumpad)*skalaBasis
   val tambahanDp=keadaanGerakPekan(ujung,pecahanAdaTeks)
    .tambahanHasilDp*skalaBasis
   // Basis dan minimum Hasil tiap ujung memakai status ujung
@@ -157,9 +166,9 @@ internal fun tinggiKartuPekanDp(fMentah:Float,
   // toggle untuk kedua ujung sehingga tinggi kartu berubah
   // seketika sebelum lipatan Aktual bergerak.
   val basisHasilUjung=(if(ujung==0f)basisHasilNormalDp
-   else basisHasilPekanDp)+tambahanDp
+   else basisHasilPekanDp)+tambahanDp-21f*pNumpad*skalaBasis
   val hasilMinUjung=(if(ujung==0f)hasilMinNormalDp
-   else hasilMinPekanDp)+tambahanDp
+   else hasilMinPekanDp)+tambahanDp-6f*pNumpad*skalaBasis
   // Proporsi v5.12: Entry tidak ikut memanjang tanpa batas
   // di layar tinggi (render CI 150 celah Sisa Awal ke Total
   // Hasil melar jauh). Kelebihan ruang di atas basis+33

@@ -891,6 +891,22 @@ class RenderV020Test{
   laporan(true)
   klik("Case Sisa Awal"); maju(700)
   tungguAda("Angka 1","numpad tidak terbuka")
+  // Kartu Hasil tidak terpotong kepala numpad: split
+  // Counter Case dan Netto Pres di dalam kartu berakhir
+  // di atas tepi atas numpad, dan pesan penjelas tetap
+  // tampil (render CI 157 kartu terpotong di tengah).
+  val atasNumpad=rule.onNodeWithTag("numpad-laporan")
+   .fetchSemanticsNode().boundsInWindow.top
+  listOf("Counter Case: kosong","Netto Pres: kosong")
+   .forEach{label->
+    val bawahSplit=rule.onNodeWithContentDescription(label)
+     .fetchSemanticsNode().boundsInWindow.bottom
+    check(bawahSplit<=atasNumpad){
+     "$label terpotong numpad: bawah=$bawahSplit "+
+      "atasNumpad=$atasNumpad"}}
+  rule.onNodeWithText(
+   "Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh.")
+   .assertIsDisplayed()
   simpan("96-laporan-numpad-gelap") }
 
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
