@@ -760,8 +760,8 @@ Color(0xFF181C22)
  // dan redup placeholder tetap >=4,5:1 (TemaV022Test).
  val SelCekungGelapAtas=Color(0xFF071627)
  val SelCekungGelapBawah=Color(0xFF071627)
- val SelCekungTerangAtas=Color(0xFFFFFFFF)
- val SelCekungTerangBawah=Color(0xFFFFFFFF)
+ val SelCekungTerangAtas=Color(0xFFE8EFF8)
+ val SelCekungTerangBawah=Color(0xFFE8EFF8)
  // Angka entry Preview Entry blend v0.21: Gelap putih
  // lembut F4F8FF (bukan putih pekat/teks F2F6FA), Terang
  // padanannya tinta lembut 1E2E47 (bukan 0F172A) supaya
@@ -1109,6 +1109,17 @@ fun Modifier.permukaanSelCekung(gelap:Boolean,tepi:Color,
  return permukaanRata(bentuk,SkyGlass.permukaanSel(gelap),null)
   .drawWithContent{
    drawContent()
+   // Border sel selalu digambar: sel Terang putih di atas
+   // kartu putih hilang tanpa garis (render CI 150).
+   // Warna tepi pemanggil; aktif/galat menimpanya di bawah.
+   run{
+    val inset=0.5.dp.toPx()
+    drawRoundRect(SkyGlass.brushTepiInput(gelap),
+     topLeft=Offset(inset,inset),
+     size=Size(size.width-inset*2,size.height-inset*2),
+     cornerRadius=CornerRadius(
+      (SkyGlass.RadiusSel-0.5.dp).toPx()),
+     style=Stroke(width=1.dp.toPx(),join=StrokeJoin.Round))}
    if(aktif||galat){
     val warna=if(galat)tepi else SkyGlass.tepiAktif(gelap)
     val inset=0.5.dp.toPx()

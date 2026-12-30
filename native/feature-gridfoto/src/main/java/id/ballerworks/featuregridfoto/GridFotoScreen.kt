@@ -1366,8 +1366,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // graphicsLayer saja sehingga gerak sheet tidak merekomposisi
    // papan dan tidak menganimasikan ukuran layout.
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .padding(horizontal=12.dp,vertical=4.dp),
-    contentAlignment=Alignment.Center){
+    .padding(horizontal=8.dp,vertical=8.dp),
+    // Papan persegi dibatasi lebar: sisa vertikal layar
+    // tinggi dibagi bias ke atas supaya kolase tidak
+    // melayang di tengah ruang kosong (render CI 150).
+    contentAlignment=BiasAlignment(0f,-0.22f)){
     val aksiDp=0.dp
     val papan=minOf(maxWidth,
      (maxHeight-aksiDp).coerceAtLeast(0.dp))

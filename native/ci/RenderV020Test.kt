@@ -427,13 +427,13 @@ class RenderV020Test{
   * saat itu ditelan dan sheet tidak pernah terbuka, jadi
   * tunggu dock benar-benar aktif dulu sebelum mengetuk. */
  private fun tungguDockAktif(){
-  tungguKondisi(15000){ada("Tata letak")&&
+  tungguKondisi(15000){ada("Tata Letak")&&
    !ada("Memuat foto")&&!ada("Ekspor berjalan")&&
-   !node("Tata letak").fetchSemanticsNode().config
+   !node("Tata Letak").fetchSemanticsNode().config
     .contains(SemanticsProperties.Disabled)} }
  private fun bukaSheetTataFoto(){
   tungguDockAktif()
-  klikKoordinat("Tata letak")
+  klikKoordinat("Tata Letak")
   tungguAda("Jarak","sheet Tata panel pola gagal") }
  /** Panel dipasang lewat LaunchedEffect lapisan geser:
   * tunggu semantics baris panel benar-benar ada, bukan

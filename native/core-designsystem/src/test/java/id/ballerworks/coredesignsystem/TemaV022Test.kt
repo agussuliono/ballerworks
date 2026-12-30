@@ -124,12 +124,12 @@ class TemaV022Test{
   // Putih Bersih persis di atas, hampir putih di bawah:
   // lebih terang dari stop tengah/bawah kartu Pearl
   // sehingga terbaca timbul, bukan cekung pekat lama.
-  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangAtas)
-  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangBawah)
+  assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangAtas)
+  assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangBawah)
   // v5.12 asli: sel putih bersih sama stop tengah
   // kartu putih dan lebih terang dari stop bawah
   // kartu EDE7FB sehingga terbaca timbul.
-  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>=
+  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)<
    luminansi(SkyGlass.KartuAuroraTerangTengah))
   assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>
    luminansi(SkyGlass.KartuAuroraTerangBawah))

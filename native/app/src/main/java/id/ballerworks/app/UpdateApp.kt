@@ -346,15 +346,15 @@ object UpdateApp{
     else->Unit}}}
  LaunchedEffect(pengaturan.autoUpdate){
   if(pengaturan.autoUpdate)cek(false)}
- Column(Modifier.padding(vertical=16.dp)){
+ Column(Modifier.padding(vertical=0.dp)){
   Row(verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   Box(Modifier.size(38.dp).clip(BentukRadiusKartu)
+   Box(Modifier.size(34.dp).clip(BentukRadiusKartu)
     .background(SkyGlass.pengaturanIkonBg(gelap)),
     contentAlignment=Alignment.Center){
     IkonPembaruan(SkyGlass.pengaturanIkon(gelap),20.dp)}
    Column(Modifier.weight(1f)){
-    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=15.sp,
+    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=14.sp,
      lineHeight=20.sp,fontWeight=FontWeight.Bold)
     Text("Versi ${UpdateApp.versiTerpasang(ctx)} · Cek otomatis",
      color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp)

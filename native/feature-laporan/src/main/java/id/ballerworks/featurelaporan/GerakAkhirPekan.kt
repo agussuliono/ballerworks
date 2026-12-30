@@ -160,9 +160,16 @@ internal fun tinggiKartuPekanDp(fMentah:Float,
    else basisHasilPekanDp)+tambahanDp
   val hasilMinUjung=(if(ujung==0f)hasilMinNormalDp
    else hasilMinPekanDp)+tambahanDp
-  val entryDp=((ruangKartuDp+basisEntryDp-basisHasilUjung)/2f)
-   .coerceIn(basisEntryDp,
-    maxOf(basisEntryDp,ruangKartuDp-basisHasilUjung))
+  // Proporsi v5.12: Entry tidak ikut memanjang tanpa batas
+  // di layar tinggi (render CI 150 celah Sisa Awal ke Total
+  // Hasil melar jauh). Kelebihan ruang di atas basis+33
+  // (celah antarbagian acuan +-32) dialihkan ke Hasil yang
+  // memang memakai mt-auto, jadi Entry tetap ringkas.
+  val entryDp=minOf(
+   ((ruangKartuDp+basisEntryDp-basisHasilUjung)/2f)
+    .coerceIn(basisEntryDp,
+     maxOf(basisEntryDp,ruangKartuDp-basisHasilUjung)),
+   basisEntryDp+33f*skalaBasis)
   val hasilDp=maxOf(hasilMinUjung,ruangKartuDp-entryDp)
   return entryDp to hasilDp}
  val awal=alokasiUjung(0f);val akhir=alokasiUjung(1f)

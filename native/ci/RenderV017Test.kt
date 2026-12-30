@@ -194,7 +194,7 @@ class RenderV017Test{
   rule.onNodeWithContentDescription("Foto 2 dari 6",substring=true)
    .performClick(); maju(500)
   simpan("29b-gridfoto-terpilih-gelap")
-  klikAksi("Tata letak"); maju(900)
+  klikAksi("Tata Letak"); maju(900)
   check(ada("Ganti foto")){"subtab Foto tidak tampil"}
   check(ada("Putar Kanan")){"transformasi subtab Foto tidak tampil"}
   simpan("29c-subtab-foto-gelap")
@@ -204,7 +204,7 @@ class RenderV017Test{
   klik("Selesai, tutup sheet"); maju(700)
   // gerak sheet Tata Letak
   rule.mainClock.autoAdvance=false
-  klikAksi("Tata letak")
+  klikAksi("Tata Letak")
   listOf(0L,90L,90L,90L,180L).forEachIndexed{i,ms->
    if(ms>0)rule.mainClock.advanceTimeBy(ms)
    simpan("gerak/sheet-tata-t${i*25}") }
@@ -242,7 +242,7 @@ class RenderV017Test{
   maju(1200)
   if(rule.onAllNodesWithText("Mengerti").fetchSemanticsNodes().isNotEmpty()){rule.onNodeWithText("Mengerti").performClick();maju(500)}
   simpan("33-gridfoto-editor-terang")
-  klikAksi("Tata letak"); maju(900)
+  klikAksi("Tata Letak"); maju(900)
   simpan("34-gridfoto-sheet-tata-terang")
   klik("Selesai, tutup sheet"); maju(700)
   klikAksi("Teks"); maju(900)
@@ -299,7 +299,7 @@ class RenderV017Test{
   repeat(30){ if(ada("Petunjuk gestur")) return@repeat
    Thread.sleep(500); maju(500) }
   maju(1200); tutupPetunjuk()
-  klikAksi("Tata letak"); maju(900)
+  klikAksi("Tata Letak"); maju(900)
   simpan("55-gridfoto-sheet-font-besar-gelap") }
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
  fun pilihFotoTerang(){

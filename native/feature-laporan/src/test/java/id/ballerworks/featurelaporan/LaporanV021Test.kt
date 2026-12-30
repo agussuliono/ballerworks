@@ -98,6 +98,9 @@ class LaporanV021Test{
    158f,158f,142f,142f,0f,1f,0f)
   val pekanSaja=tinggiKartuPekanDp(1f,ruang,
    205f,205f,190f,190f,0f,1f,0f)
+  // Entry dibatasi basis+33 di layar tinggi supaya celah
+  // Sisa Awal ke Total Hasil tidak melar (CI 150).
+  assertTrue(tinggi(0f).first<=354f)
   assertEquals(normalSaja.first,tinggi(0f).first,0.001f)
   assertEquals(normalSaja.second,tinggi(0f).second,0.001f)
   assertEquals(pekanSaja.first,tinggi(1f).first,0.001f)

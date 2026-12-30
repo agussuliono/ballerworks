@@ -1792,7 +1792,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        Box(modifier.heightIn(min=44.dp)
         // Layout 107: WA belum bisa memakai brush sekunder pucat/slate, bukan biru utama,
         // alpha kaca 0,88 tetap clickable untuk membuka dialog alasan.
-        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.55f else 0.88f)
+        .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.85f else 0.88f)
         .tekanSkala(sumber,0.93f)
         .semantics{contentDescription=
          if(label=="Kirim ke WA"&&!aktifTombol)
@@ -1824,8 +1824,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
             SkyGlass.GlowTombolUtama
             else SkyGlass.bayanganKartu(gelap)}
          .permukaanTombolDock(gelap,
-          label=="Kirim ke WA"&&aktifTombol,when{
-          label=="Kirim ke WA"&&aktifTombol->
+          label=="Kirim ke WA",when{
+          // Kirim WA selalu gradasi utama v5.12 walau belum
+          // bisa kirim: permukaan sekunder pucat + teks putih
+          // tidak terbaca di Terang (render CI 150).
+          label=="Kirim ke WA"->
            SkyGlass.brushTombolUtama(gelap)
           else->SkyGlass.brushTombolSekunder(gelap,
            label=="Lihat Rincian")}),

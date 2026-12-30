@@ -57,11 +57,13 @@ class EntryBlendV021Test{
   // v5.12 asli Terang Putih Bersih sedikit timbul:
   // sel putih lebih terang dari stop bawah kartu
   // EDE7FB dan sama stop tengah kartu putih.
-  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangAtas)
+  assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangAtas)
   selTerang.forEach{sel->
    assertTrue(luminansi(sel)>
     luminansi(campur(SkyGlass.KartuAuroraTerangBawah,SkyGlass.LatarTerang)))
-   assertTrue(luminansi(sel)>=
+   // Sel tint E8EFF8 sedikit lebih gelap dari kartu putih
+   // supaya terlihat; border input menegaskannya.
+   assertTrue(luminansi(sel)<
     luminansi(SkyGlass.KartuAuroraTerangTengah))}
   // Token tetap opak: fill tembus cahaya menghidupkan
   // persegi dalam blend ganda v0.18.

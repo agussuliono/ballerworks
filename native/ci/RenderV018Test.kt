@@ -130,13 +130,13 @@ class RenderV018Test{
   * saat itu ditelan dan sheet tidak pernah terbuka, jadi
   * tunggu dock benar-benar aktif dulu sebelum mengetuk. */
  private fun tungguDockAktif(){
-  rule.waitUntil(15000){ada("Tata letak")&&
+  rule.waitUntil(15000){ada("Tata Letak")&&
    !ada("Memuat foto")&&!ada("Ekspor berjalan")&&
-   !node("Tata letak").fetchSemanticsNode().config
+   !node("Tata Letak").fetchSemanticsNode().config
     .contains(SemanticsProperties.Disabled)} }
  private fun bukaSheetTataFoto(){
   tungguDockAktif()
-  klikKoordinat("Tata letak")
+  klikKoordinat("Tata Letak")
   klikTepat("Foto")
   check(ada("Ganti foto")){"sheet Tata subtab Foto gagal"} }
  private fun tekanBack(){

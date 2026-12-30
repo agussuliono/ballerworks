@@ -842,12 +842,19 @@ private class PemilikSiklusLayar:LifecycleOwner{
      modifier=Modifier.semantics{heading()})}
    // Kartu-kartu v5.12 berurutan: Tema, Tanggal Otomatis,
    // Getar, Toleransi Flexlink, Pembaruan, Tentang.
+   // Skala font kartu dibatasi 1,3x seperti basis Beranda:
+   // fontScale 2 membuat kartu Pengaturan membengkak dan
+   // isi sedikit terasa kosong (render CI 150).
+   val skalaKartu=LocalDensity.current.fontScale
+    .coerceAtMost(1.3f)/LocalDensity.current.fontScale
    @Composable fun JudulKartu(judul:String){
-    Text(judul,color=teks,fontSize=14.sp,lineHeight=20.sp,
+    Text(judul,color=teks,fontSize=(14f*skalaKartu).sp,
+     lineHeight=(20f*skalaKartu).sp,
      fontWeight=FontWeight.Bold)}
    @Composable fun Keterangan(teksKet:String){
-    Text(teksKet,color=SkyGlass.redup(gelap),fontSize=13.sp,
-     lineHeight=21.sp)}
+    Text(teksKet,color=SkyGlass.redup(gelap),
+     fontSize=(13f*skalaKartu).sp,
+     lineHeight=(21f*skalaKartu).sp)}
    Spacer(Modifier.height(10.dp))
    KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
     padding=PaddingValues(12.dp)){
