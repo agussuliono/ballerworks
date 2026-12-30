@@ -239,7 +239,7 @@ data class HasilDecodeEkspor(val bitmap:Bitmap,
  * kebutuhan dihitung dalam sumbu sesudah koreksi EXIF, jadi
  * rotasi 90/270 menukar sumbunya kembali. */
 fun targetDecodePresisi(lebarDibutuhkan:Int,
- tinggiDibutuhkan:Int,tukarSumbu:Boolean):Pair<Int,Int>=
+ tinggiDibutuhkan:Int,tukarSumbu:Boolean):Pair<Int,Int> =
  if(tukarSumbu)tinggiDibutuhkan.coerceAtLeast(1) to
   lebarDibutuhkan.coerceAtLeast(1)
  else lebarDibutuhkan.coerceAtLeast(1) to
