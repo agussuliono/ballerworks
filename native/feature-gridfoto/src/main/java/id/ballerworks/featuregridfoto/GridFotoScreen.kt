@@ -2093,7 +2093,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    containerColor=if(gelap)SkyGlass.PermukaanGelap
     else SkyGlass.PermukaanTerang,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
-   shape=RoundedCornerShape(SkyGlass.RadiusKartu),
+   shape=RoundedCornerShape(SkyGlass.radius(gelap)),
    title={Text("Petunjuk Gestur",fontWeight=FontWeight.ExtraBold)},
    text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
     listOf("Ketuk 2×" to "Pas / Penuh",
@@ -2125,7 +2125,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    containerColor=if(gelap)SkyGlass.PermukaanGelap
     else SkyGlass.PermukaanTerang,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
-   shape=RoundedCornerShape(SkyGlass.RadiusKartu),
+   shape=RoundedCornerShape(SkyGlass.radius(gelap)),
    title={Text("Hapus semua foto?",
     fontWeight=FontWeight.ExtraBold)},
    text={Text("Semua foto di papan akan dihapus.")},
@@ -2139,7 +2139,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    containerColor=if(gelap)SkyGlass.PermukaanGelap
     else SkyGlass.PermukaanTerang,
    titleContentColor=warnaTeks,textContentColor=warnaTeks,
-   shape=RoundedCornerShape(SkyGlass.RadiusKartu),
+   shape=RoundedCornerShape(SkyGlass.radius(gelap)),
    title={Text("Buang edit?",
     fontWeight=FontWeight.ExtraBold)},
    text={Text("Edit Grid Foto belum disimpan. "+

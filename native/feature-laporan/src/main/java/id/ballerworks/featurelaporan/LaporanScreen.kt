@@ -2060,10 +2060,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
      val f=faktorBayangan.value.coerceIn(0f,1f)
      // Bayangan lembar dikurangi selama bergerak.
      shadowElevation=with(densitasDialog){0.dp.toPx()}*f*f
-     shape=RoundedCornerShape(topStart=SkyGlass.RadiusKartu,topEnd=SkyGlass.RadiusKartu)
+     shape=RoundedCornerShape(topStart=SkyGlass.radius(gelap),topEnd=SkyGlass.radius(gelap))
      clip=false}
     .permukaanRata(
-     RoundedCornerShape(topStart=SkyGlass.RadiusKartu,topEnd=SkyGlass.RadiusKartu),
+     RoundedCornerShape(topStart=SkyGlass.radius(gelap),topEnd=SkyGlass.radius(gelap)),
      SkyGlass.permukaanLembar(gelap),
      SkyGlass.tepiKartu(gelap))
     .telanGestur()
@@ -2244,7 +2244,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     contentAlignment=Alignment.BottomCenter){
     Column(Modifier.fillMaxWidth().widthIn(max=768.dp)
      .permukaanRata(
-      RoundedCornerShape(topStart=SkyGlass.RadiusKartu,topEnd=SkyGlass.RadiusKartu),
+      RoundedCornerShape(topStart=SkyGlass.radius(gelap),topEnd=SkyGlass.radius(gelap)),
       SkyGlass.permukaanLembar(gelap),
       SkyGlass.tepiKartu(gelap))
      .telanGestur()
@@ -2779,16 +2779,16 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // mendekati target sentuh 44dp lebar pada layar sempit.
   Column(Modifier.fillMaxWidth().widthIn(max=360.dp)
    .heightIn(max=560.dp).verticalScroll(rememberScrollState())
-   .padding(horizontal=12.dp)
+   .padding(horizontal=8.dp)
    .graphicsLayer{
     val f=faktorBayangan.value.coerceIn(0f,1f)
     // Bayangan kartu tanggal dikurangi selama bergerak.
     shadowElevation=with(densitasTanggal){0.dp.toPx()}*f*f
-    shape=RoundedCornerShape(SkyGlass.RadiusKartu);clip=false}
-   .permukaanRata(SkyGlass.RadiusKartu,SkyGlass.permukaanLembar(gelap),
+    shape=RoundedCornerShape(SkyGlass.radius(gelap));clip=false}
+   .permukaanRata(SkyGlass.radius(gelap),SkyGlass.permukaanLembar(gelap),
     SkyGlass.tepiKartu(gelap))
    .telanGestur()
-   .padding(horizontal=8.dp,vertical=16.dp)
+   .padding(horizontal=6.dp,vertical=16.dp)
    .semantics{isTraversalGroup=true}){
    Row(verticalAlignment=Alignment.CenterVertically){
     val sumberKiri=remember{MutableInteractionSource()}
@@ -2859,7 +2859,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
     val sumberBatal=remember{MutableInteractionSource()}
     Box(Modifier.weight(1f).heightIn(min=44.dp)
-     .permukaanRata(SkyGlass.RadiusKartu,
+     .permukaanRata(SkyGlass.radius(gelap),
       if(gelap)SkyGlass.PermukaanGelap
        else SkyGlass.PermukaanTerang,SkyGlass.tepi(gelap))
      .tekanSkala(sumberBatal)
@@ -2872,7 +2872,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       modifier=Modifier.padding(horizontal=4.dp,vertical=4.dp))}
     val sumberHariIni=remember{MutableInteractionSource()}
     Box(Modifier.weight(1f).heightIn(min=44.dp)
-     .permukaanRata(SkyGlass.RadiusKartu,SkyGlass.aksen(gelap))
+     .permukaanRata(SkyGlass.radius(gelap),SkyGlass.aksen(gelap))
      .tekanSkala(sumberHariIni)
      .clickable(sumberHariIni,indication=null){onHariIni()}
      .semantics{contentDescription="Hari ini"},

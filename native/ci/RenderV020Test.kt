@@ -799,6 +799,64 @@ class RenderV020Test{
   tungguTeks("Petunjuk Gestur","dialog Petunjuk tidak terbuka")
   simpan("164-dialog-petunjuk-gridfoto",true) }
 
+
+ /** Klik teks persis (tombol AlertDialog Material tidak
+  * punya contentDescription, hanya teks). */
+ private fun klikTeksPersis(teks:String){
+  tungguTeks(teks,"teks tidak tampil")
+  maju(700)
+  rule.onAllNodesWithText(teks,useUnmergedTree=true)[0]
+   .performClick(); maju(600) }
+ /** Klik node contentDescription substring ke-idx (band
+  * tanggal/mesin/shift sama-sama "ketuk untuk mengubah",
+  * tanggal selalu pertama). */
+ private fun klikDescIndeks(desc:String,idx:Int){
+  tungguKondisi(8000){rule
+   .onAllNodesWithContentDescription(desc,substring=true,
+    useUnmergedTree=true).fetchSemanticsNodes().size>idx}
+  maju(700)
+  rule.onAllNodesWithContentDescription(desc,substring=true,
+   useUnmergedTree=true)[idx].performClick(); maju(600) }
+
+ @Test fun dialogTanggalHapusBuangGelap(){
+  // Bukti render sisa audit: dialog tanggal Laporan,
+  // Hapus Semua dan Buang Edit Grid Foto.
+  laporan(true)
+  klikDescIndeks("ketuk untuk mengubah",0)
+  tungguAda("Pilih tanggal","band tanggal tidak terbuka")
+  klik("Pilih tanggal"); maju(700)
+  tungguAda("Bulan berikutnya","dialog tanggal tidak terbuka")
+  simpan("165-dialog-tanggal-gelap")
+  klik("Batal"); maju(700)
+  pasangGaleri(4); bukaGridFoto(); pilihDanSelesai(4)
+  bukaSheetTataFoto()
+  klik("Hapus semua foto"); maju(700)
+  tungguTeks("Hapus semua foto?","dialog Hapus Semua tidak terbuka")
+  simpan("166-dialog-hapus-semua-gelap",true)
+  klikTeksPersis("Batal")
+  // Edit kotor lalu chevron: konfirmasi Buang Edit.
+  klik("Putar Kanan"); maju(400)
+  klikKoordinat("Kembali ke Pilih Foto"); maju(700)
+  tungguTeks("Buang edit?","dialog Buang Edit tidak terbuka")
+  simpan("167-dialog-buang-edit-gelap",true)
+  klikTeksPersis("Tetap Edit") }
+
+ @Test @Config(qualifiers="w320dp-h640dp-night-xhdpi")
+ fun lebar320Gelap(){
+  // Bukti lebar sempit 320dp: Beranda dan Grid Foto.
+  laporan(true); simpan("168-beranda-320-gelap")
+  pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
+  simpan("169-gridfoto-320-gelap")
+  bukaSheetTataFoto()
+  simpan("170-sheet-tata-320-gelap") }
+
+ @Test @Config(qualifiers="w320dp-h640dp-notnight-xhdpi")
+ fun lebar320Terang(){
+  laporan(false); simpan("171-beranda-320-terang")
+  pasangGaleri(6); bukaGridFoto(gelap=false)
+  pilihDanSelesai(6)
+  simpan("172-gridfoto-320-terang") }
+
  @Test fun laporanNumpadTerbuka(){
   laporan(true)
   klik("Case Sisa Awal"); maju(700)
