@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.Job
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -287,7 +288,7 @@ class MainActivity:ComponentActivity(){
       color=SkyGlass.teks(gelap),fontSize=13.sp,
       lineHeight=18.2.sp,fontWeight=FontWeight.SemiBold,
       modifier=Modifier.weight(1f))
-     Box(Modifier.heightIn(min=44.dp)
+     Box(Modifier.heightIn(min=48.dp)
       .clip(BentukRadiusKartu)
       .clickable(sumberTutupAutosave,indication=null){
        synchronized(kunciGagalAutosave){
@@ -329,11 +330,17 @@ class MainActivity:ComponentActivity(){
     .calculateBottomPadding()
    val tinggiMaks=(konfigurasi.screenHeightDp.dp-atasPanel-
     bawahAman-16.dp).coerceAtLeast(0.dp)
-   val geserPanel=remember{Animatable(0f)}
+   // Geser panel state langsung: delta seretan ditulis seketika
+   // tanpa coroutine snapTo per event yang bisa tertinggal
+   // dari jari. Animasi kembali membawa kecepatan lepas.
+   var geserPanelPx by remember{mutableFloatStateOf(0f)}
+   var jobGeserPanel by remember{mutableStateOf<Job?>(null)}
    val lingkupPanel=androidx.compose.runtime.rememberCoroutineScope()
    val densitasGeser=LocalDensity.current
    val ambangTutup=with(densitasGeser){72.dp.toPx()}
-   LaunchedEffect(panel){if(panel)geserPanel.snapTo(0f)}
+   val ambangKecepatanTutup=with(densitasGeser){520.dp.toPx()}
+   LaunchedEffect(panel){if(panel){
+    jobGeserPanel?.cancel();geserPanelPx=0f}}
    val fokusPanel=remember{FocusRequester()}
    LaunchedEffect(panel){
     if(panel)try{fokusPanel.requestFocus()}catch(e:Exception){}}
@@ -358,7 +365,7 @@ class MainActivity:ComponentActivity(){
       .height(tinggiPanel)
       .graphicsLayer{
        val f=faktorBayangan.value.coerceIn(0f,1f)
-       translationX=min(0f,geserPanel.value)
+       translationX=min(0f,geserPanelPx)
        // Bayangan panel dikurangi selama meluncur dan hanya
        // berubah pada langkah kasar supaya tidak diraster ulang
        // tiap frame.
@@ -375,16 +382,21 @@ class MainActivity:ComponentActivity(){
       // ambang. Ketukan baris tetap bekerja.
       .draggable(
        state=rememberDraggableState{delta->
-        lingkupPanel.launch{
-         geserPanel.snapTo(min(0f,geserPanel.value+delta))}},
+        jobGeserPanel?.cancel()
+        geserPanelPx=min(0f,geserPanelPx+delta)},
        orientation=Orientation.Horizontal,
        enabled=panel,
        onDragStopped={kecepatan->
-        if(geserPanel.value<-ambangTutup||kecepatan<-800f)
+        if(geserPanelPx<-ambangTutup||
+         kecepatan<-ambangKecepatanTutup)
          panel=false
-        else lingkupPanel.launch{
-         if(kurangi)geserPanel.snapTo(0f)
-         else geserPanel.animateTo(0f,pegasKritis(240))}})
+        else if(kurangi)geserPanelPx=0f
+        else{
+         val awalGeser=geserPanelPx
+         jobGeserPanel=lingkupPanel.launch{
+          androidx.compose.animation.core.animate(
+           awalGeser,0f,kecepatan,pegasKritis(240)){nilai,_->
+           geserPanelPx=nilai}}}})
       .telanSentuh()
       .focusRequester(fokusPanel).focusable()
       .testTag("panel-menu")
@@ -875,7 +887,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
       "sistem" to "Sesuai Sistem").forEach{(k,l)->
       val aktif=pengaturan.tema==k
       val sumber=remember(k){MutableInteractionSource()}
-      Box(Modifier.weight(1f).heightIn(min=44.dp)
+      Box(Modifier.weight(1f).heightIn(min=48.dp)
        .clip(RoundedCornerShape(8.dp))
        .background(if(aktif)SkyGlass.pilTemaAktif(gelap)
         else SkyGlass.permukaanDalam(gelap))

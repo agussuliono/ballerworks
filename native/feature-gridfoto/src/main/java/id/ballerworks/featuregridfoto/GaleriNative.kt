@@ -431,7 +431,7 @@ private val izinThumb=Semaphore(4)
    .then(latarSemantik)
    .padding(horizontal=0.dp,vertical=4.dp),
    verticalAlignment=Alignment.CenterVertically){
-   Box(Modifier.size(44.dp)
+   Box(Modifier.size(48.dp)
     .clickable(enabled=!panelTerbuka){onBatal()}
     .semantics{contentDescription=labelKembali},
     contentAlignment=Alignment.Center){IkonChevron(teks,22.dp,kiri=true)}
@@ -445,7 +445,7 @@ private val izinThumb=Semaphore(4)
    .padding(horizontal=16.dp,vertical=8.dp),
    horizontalArrangement=Arrangement.spacedBy(8.dp),
    verticalAlignment=Alignment.CenterVertically){
-   Box(Modifier.weight(1f).heightIn(min=44.dp)
+   Box(Modifier.weight(1f).heightIn(min=48.dp)
     .clip(BentukRadiusKartu)
      .background(SkyGlass.permukaanSel(gelap))
     .clickable(enabled=!panelTerbuka){
@@ -467,7 +467,7 @@ private val izinThumb=Semaphore(4)
      Box(Modifier.graphicsLayer{
       rotationZ=90f+180f*putaranChevronFolder.value}){
       IkonChevron(aksen,20.dp,tebal=1.9f)}}}
-   Box(Modifier.size(44.dp).clip(BentukRadiusKartu)
+   Box(Modifier.size(48.dp).clip(BentukRadiusKartu)
     .background(SkyGlass.permukaanSel(gelap))
     .border(1.dp,garis,BentukRadiusKartu)
     .clickable(enabled=!panelTerbuka){
@@ -477,7 +477,7 @@ private val izinThumb=Semaphore(4)
      contentDescription="Cari folder"},
     contentAlignment=Alignment.Center){
     IkonGF(JenisIkonGF.CARI,aksen,22.dp)}
-   Box(Modifier.size(44.dp).clip(BentukRadiusKartu)
+   Box(Modifier.size(48.dp).clip(BentukRadiusKartu)
     .background(SkyGlass.permukaanSel(gelap))
     .border(1.dp,garis,BentukRadiusKartu)
     .clickable(enabled=!panelTerbuka){
@@ -497,7 +497,7 @@ private val izinThumb=Semaphore(4)
     Text("Hanya foto pilihan yang tampil.",color=redup,
      fontSize=13.sp,lineHeight=19.5.sp,
      fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-    Box(Modifier.heightIn(min=44.dp)
+    Box(Modifier.heightIn(min=48.dp)
      .clip(BentukRadiusKartu)
      .background(SkyGlass.permukaanSel(gelap))
      .border(1.dp,garis,BentukRadiusKartu)
@@ -629,7 +629,7 @@ private val izinThumb=Semaphore(4)
        .semantics{heading()})
      BidangTeksBallerWorks(cariFolder,{cariFolder=it},gelap,
       Modifier.fillMaxWidth(),placeholder="Cari folder…",
-      tinggi=44.dp,radius=4.dp,ukuranFont=13.sp,
+      tinggi=48.dp,radius=4.dp,ukuranFont=13.sp,
       deskripsi="Cari folder",fokusRequester=fokusCariFolder)
      val tersaring=album.filter{cariFolder.isBlank()||
       it.nama.contains(cariFolder.trim(),ignoreCase=true)}
@@ -809,7 +809,7 @@ val aktif=dipilih.isNotEmpty()
    Text(sub,color=redup,fontSize=13.sp,lineHeight=19.5.sp,
     textAlign=TextAlign.Center)}
   if(aksi!=null){Spacer(Modifier.height(16.dp))
-   Box(Modifier.heightIn(min=44.dp).clip(BentukRadius4)
+   Box(Modifier.heightIn(min=48.dp).clip(BentukRadius4)
     .background(soft).clickable{onAksi()}
     .padding(horizontal=22.dp,vertical=11.dp)
     .semantics{contentDescription=aksi},contentAlignment=Alignment.Center){

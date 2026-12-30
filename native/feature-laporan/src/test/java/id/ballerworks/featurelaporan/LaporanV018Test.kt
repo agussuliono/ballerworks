@@ -28,14 +28,14 @@ class LaporanV018Test{
   // Belum terukur: cadangan bawaan yang dipakai.
   assertEquals(128f,cadanganBawahDp(0f,128f,31f))}
 
- @Test fun lantaiDonorMinimal44Dp(){
+ @Test fun lantaiDonorMinimal48Dp(){
   // Satuan grid layar 360dp sekitar 49,5dp: donor kosong tidak
-  // menyempit di bawah target sentuh 44dp.
-  assertEquals(44f,lantaiDonorDp(49.5f,"-",1f))
-  assertEquals(44f,lantaiDonorDp(49.5f,"-",2f))
+  // menyempit di bawah target sentuh 48dp.
+  assertEquals(48f,lantaiDonorDp(49.5f,"-",1f))
+  assertEquals(48f,lantaiDonorDp(49.5f,"-",2f))
   // Isi donor panjang tetap muat: lantai naik sampai satuan.
   assertEquals(49.5f,lantaiDonorDp(49.5f,"123456",1f))
-  // Layar sangat sempit dengan satuan di bawah 44dp: donor
+  // Layar sangat sempit dengan satuan di bawah 48dp: donor
   // tidak menyempit sama sekali dari lebar satuannya.
   assertEquals(39.5f,lantaiDonorDp(39.5f,"-",1f))}
 }

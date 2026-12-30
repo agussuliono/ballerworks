@@ -1366,7 +1366,7 @@ fun Modifier.telanSeret():Modifier=this
 @Composable fun BidangTeksBallerWorks(
  nilai:String,ubah:(String)->Unit,gelap:Boolean,
  modifier:Modifier=Modifier,placeholder:String="",
- tinggi:Dp=44.dp,radius:Dp=8.dp,ukuranFont:androidx.compose.ui.unit.TextUnit=14.sp,
+ tinggi:Dp=48.dp,radius:Dp=8.dp,ukuranFont:androidx.compose.ui.unit.TextUnit=14.sp,
  tebal:FontWeight=FontWeight.SemiBold,rataTengah:Boolean=false,
  keyboard:KeyboardType=KeyboardType.Text,deskripsi:String="",
  fokusRequester:androidx.compose.ui.focus.FocusRequester?=null,
@@ -1413,7 +1413,7 @@ fun Modifier.telanSeret():Modifier=this
 
 /**
  * Slider kustom v5.12 (pengganti Slider Material 48dp): trek 4dp,
- * kenop 20dp, target 44dp, nilai terkuantisasi steps, seret+ketuk.
+ * kenop 20dp, target 48dp, nilai terkuantisasi steps, seret+ketuk.
  */
 @Composable fun SliderBallerWorks(
  nilai:Float,rentang:ClosedFloatingPointRange<Float>,gelap:Boolean,
@@ -1458,7 +1458,7 @@ fun Modifier.telanSeret():Modifier=this
    .coerceIn(0f,1f) else 0f
   if(langkahTerbaru>0)f=kotlin.math.round(f*langkahTerbaru)/langkahTerbaru
   ubahTerbaru(rentangTerbaru.start+f*lebarTerbaru)}
- Box(modifier.heightIn(min=44.dp)
+ Box(modifier.heightIn(min=48.dp)
   .onSizeChanged{ukuran=it}
   .semantics{if(deskripsi.isNotEmpty())contentDescription=deskripsi
    stateDescription=if(nilai.isFinite())nilai.toInt().toString()
@@ -1492,7 +1492,7 @@ fun Modifier.telanSeret():Modifier=this
 
 // Saklar Pengaturan v5.12: trek 46x26, kenop 20, geser 20, satu
 // progres pegas kritis untuk posisi DAN warna; toggleable Role.Switch (TalkBack
-// mengumumkan nyala/mati), ripple ter-clip kapsul target 44x54.
+// mengumumkan nyala/mati), ripple ter-clip kapsul target 48x54.
 // mint sesudah ubah supaya pemanggil lama posisional
 // (Grid Foto) tidak berubah; Pengaturan Tema C memanggil
 // dengan argumen bernama mint=true dan ubah={...}.
@@ -1504,7 +1504,7 @@ fun Modifier.telanSeret():Modifier=this
   if(kurangi)snap() else pegasKritis(280),label="saklar")
  // Warna saklar dibaca di fase gambar saja.
  val sumber=remember{MutableInteractionSource()}
- Box(Modifier.heightIn(min=44.dp).widthIn(min=54.dp)
+ Box(Modifier.heightIn(min=48.dp).widthIn(min=54.dp)
   .clip(BentukKapsul).tekanSkala(sumber,0.97f)
   .toggleable(nyala,sumber,indication=null,role=Role.Switch){
    getarHalus(ctx,getar);ubah(it)}

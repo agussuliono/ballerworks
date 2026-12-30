@@ -386,7 +386,7 @@ object UpdateApp{
    @Composable fun TombolUpdate(label:String,utama:Boolean,
     aktif:Boolean,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
-    Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+    Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
      .alpha(if(aktif)1f else 0.45f)
      // Pil tanpa garis tepi Tema C: alas cekung untuk
      // Cek Update, aksen untuk Unduh/Instal.

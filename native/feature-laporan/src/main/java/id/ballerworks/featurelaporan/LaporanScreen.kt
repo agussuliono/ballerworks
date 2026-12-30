@@ -84,9 +84,10 @@ internal fun jedaTutupShiftMs(sama:Boolean,kurangiGerak:Boolean):Long=
  */
 internal fun bolehTutupShiftTerjadwal(tokenJadwal:Int,sesiKini:Int,
  band:String?):Boolean=tokenJadwal==sesiKini&&band=="shift"
-/** Tinggi tambahan band terbuka: pil Shift 50 dan editor lain 44. */
+/** Tinggi tambahan band terbuka: pil Shift 54 dan editor lain 48,
+ * opsi sentuh di dalamnya minimal 48dp sesudah padding. */
 internal fun tinggiBandTerbukaDp(jenis:String?):Float=
- 8f+if(jenis=="shift")50f else 44f
+ 8f+if(jenis=="shift")54f else 48f
 /** Batas panjang ekspresi numpad, mis. empat suku lima digit. */
 internal const val MAKS_PANJANG_EKSPRESI=23
 /** Jeda anti-dobel Kirim WA hanya sesudah intent berhasil. */
@@ -102,11 +103,11 @@ internal fun cadanganBawahDp(tinggiAktualDp:Float,
  maxOf(cadanganBawaanDp,tinggiAktualDp+celahDp)
 /**
  * Lantai lebar sel donor saat kolom aktif melar: target sentuh
- * tidak menyempit di bawah 44dp selama lebar satuan memang
- * mencapai 44dp, dan isi donor sendiri tetap muat.
+ * tidak menyempit di bawah 48dp selama lebar satuan memang
+ * mencapai 48dp, dan isi donor sendiri tetap muat.
  */
 internal fun lantaiDonorDp(satuanDp:Float,isiDonor:String,
- skalaFont:Float):Float=minOf(satuanDp,maxOf(44f,
+ skalaFont:Float):Float=minOf(satuanDp,maxOf(48f,
   minOf(satuanDp,isiDonor.length*14f*skalaFont+10f)))
 /** Draft wajib flush saat aplikasi berhenti, bukan menunggu debounce. */
 internal fun perluFlushDraft(peristiwa:String):Boolean=
@@ -660,7 +661,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    .coerceAtLeast(0f)
   if(perlu<=0f)return 1f
   val lebarKarakterDonor=if(isiDonor=="Opsional")8f else 14f
-  val lantaiDonor=minOf(satuanDp,maxOf(44f,0.45f*satuanDp,
+  val lantaiDonor=minOf(satuanDp,maxOf(48f,0.45f*satuanDp,
    isiDonor.length*lebarKarakterDonor*skalaFont+10f))
   val ambil=minOf(perlu,(satuanDp-lantaiDonor)
    .coerceAtLeast(0f))
@@ -1016,7 +1017,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         onBukaPanel()}
        .semantics(mergeDescendants=true){contentDescription=
         "BallerWorks — sentuh untuk membuka menu"}
-       .heightIn(min=44.dp)
+       .heightIn(min=48.dp)
        .padding(start=8.dp,end=10.dp,top=4.dp,bottom=4.dp),
        verticalAlignment=Alignment.CenterVertically,
        horizontalArrangement=Arrangement.spacedBy(3.dp)){
@@ -1032,7 +1033,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       // progres di komposisi membuat kapsul dan anaknya
       // direkomposisi tiap frame transisi Akhir Pekan.
       val sumberKapsul=remember{MutableInteractionSource()}
-      Box(Modifier.heightIn(min=44.dp).padding(horizontal=2.dp)
+      Box(Modifier.heightIn(min=48.dp).padding(horizontal=2.dp)
        .clip(RoundedCornerShape(999.dp)).tekanSkala(sumberKapsul)
        .toggleable(akhirPekan,sumberKapsul,indication=null,
         role=Role.Switch){nyala->
@@ -1159,9 +1160,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
          lineHeight=20.sp)
         val sumberKonteks=remember(jenis){MutableInteractionSource()}
         Box((if(jenis=="mesin")
-          Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+          Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
            .weight(1f,false)
-          else Modifier.heightIn(min=44.dp).widthIn(min=44.dp))
+          else Modifier.heightIn(min=48.dp).widthIn(min=48.dp))
           .clip(RoundedCornerShape(8.dp)).tekanSkala(sumberKonteks)
           .clickable(sumberKonteks,indication=null){
            getarHalus(ctx,getar);aktif=null
@@ -1202,7 +1203,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           else Modifier)){
          when(jenis){
           "shift"->BoxWithConstraints(Modifier.fillMaxWidth()
-           .heightIn(min=50.dp)
+           .heightIn(min=54.dp)
            .permukaanRata(999.dp,
             if(gelap)SkyGlass.PermukaanGelap
              else SkyGlass.PermukaanTerang,SkyGlass.tepi(gelap))
@@ -1221,14 +1222,14 @@ private fun millisDariTanggal(t:LocalDate):Long=
               translationX=geserIndState.value}
              .width(lebarSel).fillMaxHeight()
              .permukaanRata(999.dp,SkyGlass.pilAktif(gelap)))}
-           Row(Modifier.fillMaxWidth().heightIn(min=44.dp)){
+           Row(Modifier.fillMaxWidth().heightIn(min=48.dp)){
             (1..3).forEach{sh->
             val sumberShift=remember(sh){MutableInteractionSource()}
             val warnaShift by animateColorAsState(
              if(shift==sh)SkyGlass.diAksen(gelap)
              else SkyGlass.redup(gelap),
              pegasKritisSpec(260),label="warnaShift")
-            Box(Modifier.weight(1f).heightIn(min=44.dp)
+            Box(Modifier.weight(1f).heightIn(min=48.dp)
              .clip(RoundedCornerShape(999.dp))
              .tekanSkala(sumberShift)
              .selectable(shift==sh,sumberShift,indication=null,
@@ -1254,7 +1255,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           else->Row(Modifier.fillMaxWidth(),
            horizontalArrangement=Arrangement.spacedBy(8.dp),
            verticalAlignment=Alignment.CenterVertically){
-           Row(Modifier.weight(1f).heightIn(min=44.dp)
+           Row(Modifier.weight(1f).heightIn(min=48.dp)
             .permukaanRata(999.dp,
              if(gelap)SkyGlass.PermukaanGelap
               else SkyGlass.PermukaanTerang,SkyGlass.tepi(gelap))
@@ -1268,7 +1269,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
              overflow=TextOverflow.Visible)
             if(jenis=="tanggal"){
              val sumberTgl=remember{MutableInteractionSource()}
-             Box(Modifier.weight(1f).heightIn(min=44.dp)
+             Box(Modifier.weight(1f).heightIn(min=48.dp)
               .clip(RoundedCornerShape(999.dp))
               .clickable(sumberTgl,indication=null){pilihTanggal=true}
               .padding(horizontal=4.dp)
@@ -1282,7 +1283,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
              LaunchedEffect(jenis){
               if(jenis=="mesin"&&band=="mesin")
                try{fokusMesin.requestFocus()}catch(e:Exception){}}
-             Box(Modifier.weight(1f).heightIn(min=44.dp)
+             Box(Modifier.weight(1f).heightIn(min=48.dp)
               .padding(horizontal=4.dp),
               contentAlignment=Alignment.CenterStart){
               if(mesin.isEmpty())Text("Nama mesin",
@@ -1302,7 +1303,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
                 .semantics{contentDescription="Nama mesin"})}}}
            if(jenis=="tanggal"&&tanggalManual){
             val sumberHari=remember{MutableInteractionSource()}
-            Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+            Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
              .permukaanRata(999.dp,
               if(gelap)SkyGlass.PermukaanGelap
                else SkyGlass.PermukaanTerang,SkyGlass.tepi(gelap))
@@ -1318,7 +1319,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
               softWrap=true,overflow=TextOverflow.Visible,
               textAlign=TextAlign.Center)}}
            val sumberSelesai=remember{MutableInteractionSource()}
-           Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+           Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
             .permukaanRata(999.dp,SkyGlass.pilAktif(gelap))
             .tekanSkala(sumberSelesai)
             .clickable(sumberSelesai,indication=null){
@@ -1858,7 +1859,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        ukuranFont:TextUnit,tebal:FontWeight,aktifTombol:Boolean,
        modifier:Modifier,aksi:()->Unit){
        val sumber=remember(label){MutableInteractionSource()}
-       Box(modifier.heightIn(min=44.dp)
+       Box(modifier.heightIn(min=48.dp)
         // Layout 107: WA belum bisa memakai brush sekunder pucat/slate, bukan biru utama,
         // alpha kaca 0,88 tetap clickable untuk membuka dialog alasan.
         .alpha(if(aktifTombol)1f else if(label=="Kirim ke WA")0.85f else 0.88f)
@@ -2336,7 +2337,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        color=SkyGlass.redup(gelap),fontSize=14.sp,lineHeight=20.sp,
        modifier=Modifier.padding(top=2.dp))}
      val sumberTutup=remember{MutableInteractionSource()}
-     Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
+     Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
       .permukaanRata(SkyGlass.RadiusKartu,
        SkyGlass.permukaanDalam(gelap),SkyGlass.tepi(gelap))
       .tekanSkala(sumberTutup)
@@ -2779,7 +2780,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    paneTitle="Pilih tanggal"},
   contentAlignment=Alignment.Center){
   // Padding luar dan kartu diperkecil supaya sel kalender
-  // mendekati target sentuh 44dp lebar pada layar sempit.
+  // mendekati target sentuh 48dp lebar pada layar sempit.
   Column(Modifier.fillMaxWidth().widthIn(max=360.dp)
    .heightIn(max=560.dp).verticalScroll(rememberScrollState())
    .padding(horizontal=8.dp)
@@ -2795,7 +2796,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    .semantics{isTraversalGroup=true}){
    Row(verticalAlignment=Alignment.CenterVertically){
     val sumberKiri=remember{MutableInteractionSource()}
-    Box(Modifier.size(44.dp).clip(RoundedCornerShape(999.dp))
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(999.dp))
      .tekanSkala(sumberKiri)
      .clickable(sumberKiri,indication=null){
       tampil=tampil.minusMonths(1)}
@@ -2807,7 +2808,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      fontWeight=FontWeight.ExtraBold,textAlign=TextAlign.Center,
      modifier=Modifier.weight(1f).semantics{heading()})
     val sumberKanan=remember{MutableInteractionSource()}
-    Box(Modifier.size(44.dp).clip(RoundedCornerShape(999.dp))
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(999.dp))
      .tekanSkala(sumberKanan)
      .clickable(sumberKanan,indication=null){
       tampil=tampil.plusMonths(1)}
@@ -2828,16 +2829,16 @@ private fun millisDariTanggal(t:LocalDate):Long=
      Row{
       (0 until 7).forEach{kolom->
        val hari=baris*7+kolom-geserAwal+1
-       Box(Modifier.weight(1f).heightIn(min=44.dp),
+       Box(Modifier.weight(1f).heightIn(min=48.dp),
         contentAlignment=Alignment.Center){
         if(hari in 1..jumlahHari){
          val tgl=tampil.withDayOfMonth(hari)
          val terpilih=tgl==awal
          val hariIni=tgl==LocalDate.now(ZONA_JAKARTA)
          val sumberHari=remember(tgl){MutableInteractionSource()}
-         // Target sentuh sel penuh setinggi 44dp. Lingkaran
+         // Target sentuh sel penuh setinggi 48dp. Lingkaran
          // visual tetap 40dp di tengahnya.
-         Box(Modifier.fillMaxWidth().heightIn(min=44.dp)
+         Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
           .clip(RoundedCornerShape(999.dp))
           .tekanSkala(sumberHari,0.92f)
           .clickable(sumberHari,indication=null){onPilih(tgl)}
@@ -2864,7 +2865,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    Spacer(Modifier.height(8.dp))
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
     val sumberBatal=remember{MutableInteractionSource()}
-    Box(Modifier.weight(1f).heightIn(min=44.dp)
+    Box(Modifier.weight(1f).heightIn(min=48.dp)
      .permukaanRata(SkyGlass.radius(gelap),
       if(gelap)SkyGlass.PermukaanGelap
        else SkyGlass.PermukaanTerang,SkyGlass.tepi(gelap))
@@ -2877,7 +2878,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       overflow=TextOverflow.Visible,textAlign=TextAlign.Center,
       modifier=Modifier.padding(horizontal=4.dp,vertical=4.dp))}
     val sumberHariIni=remember{MutableInteractionSource()}
-    Box(Modifier.weight(1f).heightIn(min=44.dp)
+    Box(Modifier.weight(1f).heightIn(min=48.dp)
      .permukaanRata(SkyGlass.radius(gelap),SkyGlass.aksen(gelap))
      .tekanSkala(sumberHariIni)
      .clickable(sumberHariIni,indication=null){onHariIni()}
