@@ -41,13 +41,18 @@ internal fun keadaanGerakPekan(fMentah:Float,
  val faktor=f*pecahanAdaTeks.coerceIn(0f,1f)
  return KeadaanGerakPekan(
   lipatanAktual=f,
-  // 321 basis normal dan 112 lipatan Aktual termasuk celah
-  // 12 di atasnya, persis tinggi isi blok Aktual.
-  basisEntryDp=321f+112f*f,
+  // 321 basis normal dan lipatan Aktual 112 termasuk celah
+  // 12 di atasnya, dikurangi memampat sel 56 ke 48 pada
+  // empat baris entry (32dp) mengikuti progres yang sama:
+  // tanpa itu entry 433 + minimum Hasil 194 melebihi ruang
+  // kartu dan angka split terpotong dasar kartu Hasil
+  // (render CI 158 Akhir Pekan terisi).
+  basisEntryDp=321f+80f*f,
   faktorTeksSisa=faktor,
-  // Baris teks sisa 19,5 ditambah padding atas 12, dibulatkan
-  // ke atas supaya minimum Hasil tidak memotong barisnya.
-  tambahanHasilDp=52f*faktor,
+  // Baris teks sisa 19,5 ditambah celah 12 dan napas 4,5:
+  // 36dp persis isi barisnya. Nilai lama 52 membuat total
+  // alokasi melebihi ruang kartu pada Akhir Pekan terisi.
+  tambahanHasilDp=36f*faktor,
   alphaKunciBalPres=1f-0.22f*f,
   alphaLabelAktual=f)}
 
@@ -157,8 +162,11 @@ internal fun tinggiKartuPekanDp(fMentah:Float,
  // ini alokasi berhenti di basis lama walau ruang menyusut.
  val pNumpad=pecahanNumpad.coerceIn(0f,1f)
  fun alokasiUjung(ujung:Float):Pair<Float,Float>{
+  // Memampat sel Akhir Pekan dan numpad tidak dobel:
+  // ujung akhir pekan selnya sudah 48, jadi pengurangan
+  // numpad tinggal sisa celahnya saja.
   val basisEntryDp=(keadaanGerakPekan(ujung,0f).basisEntryDp+
-   extraEntryDp-37f*pNumpad)*skalaBasis
+   extraEntryDp-(37f-32f*ujung)*pNumpad)*skalaBasis
   val tambahanDp=keadaanGerakPekan(ujung,pecahanAdaTeks)
    .tambahanHasilDp*skalaBasis
   // Basis dan minimum Hasil tiap ujung memakai status ujung

@@ -23,14 +23,14 @@ class GerakAkhirPekanV019Test{
   // Di tengah transisi semua turunan tepat di tengah jalannya,
   // tidak ada yang sudah selesai atau belum mulai.
   assertEquals(0.5f,tengah.lipatanAktual)
-  assertEquals(377f,tengah.basisEntryDp)
+  assertEquals(361f,tengah.basisEntryDp)
   assertEquals(0.5f,tengah.faktorTeksSisa)
-  assertEquals(26f,tengah.tambahanHasilDp)
+  assertEquals(18f,tengah.tambahanHasilDp)
   assertEquals(0.89f,tengah.alphaKunciBalPres,0.0001f)
   assertEquals(0.5f,tengah.alphaLabelAktual)
   assertEquals(1f,akhir.lipatanAktual)
-  assertEquals(433f,akhir.basisEntryDp)
-  assertEquals(52f,akhir.tambahanHasilDp)
+  assertEquals(401f,akhir.basisEntryDp)
+  assertEquals(36f,akhir.tambahanHasilDp)
   assertEquals(0.78f,akhir.alphaKunciBalPres,0.0001f)
   assertEquals(1f,akhir.alphaLabelAktual)}
 
@@ -115,13 +115,16 @@ class GerakAkhirPekanV019Test{
   // sampai minimumnya, tidak ada lompatan di antaranya.
   assertTrue(akhir.first>awal.first)
   assertTrue(akhir.second<awal.second)
-  assertEquals(433f,akhir.first,0.001f)
-  assertEquals(194f,akhir.second,0.001f)
+  assertEquals(401f,akhir.first,0.001f)
+  assertEquals(183.6f,akhir.second,0.01f)
+  // Entry + Hasil tidak pernah melebihi ruang kartu:
+  // split Counter Case/Netto Pres tidak terpotong lagi.
+  assertTrue(akhir.first+akhir.second<=ruang+0.01f)
   // Regresi CI 48674859527: cara lama Hasil turun ke
   // 171,12 pada f=0,91 lalu naik lagi ke 174. Interpolasi
   // ujung Hasil pada f=0,91 masih di atas minimum akhir
   // dan terus turun monoton sampai 174.
-  assertTrue(tinggi(0.91f).second>194f)
+  assertTrue(tinggi(0.91f).second>183.6f)
   assertTrue(tinggi(0.91f).second>tinggi(0.95f).second)
   var sebelum=awal
   for(i in 1..100){

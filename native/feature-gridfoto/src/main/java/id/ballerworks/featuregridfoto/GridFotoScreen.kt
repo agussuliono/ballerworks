@@ -1193,7 +1193,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      IkonChevron(if(gelap)Color(0xFFF4F8FF) else Color(0xFF334155),24.dp,kiri=true,tebal=2.2f)}
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
-      color=if(gelap)Color(0xFF9FC3DD) else warnaTeks,
+      color=SkyGlass.teks(gelap),
       fontSize=16.sp,lineHeight=25.sp,
       fontWeight=FontWeight.Bold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
@@ -1213,7 +1213,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .semantics{contentDescription="Keluar Grid Foto"
        if(sibuk)disabled()},
       contentAlignment=Alignment.Center){
-      Text("Keluar",color=SkyGlass.RedupGelap,fontSize=13.sp,
+      Text("Keluar",color=SkyGlass.redup(gelap),fontSize=13.sp,
        lineHeight=20.sp,maxLines=1,
        fontWeight=FontWeight.ExtraBold)}}
     }
@@ -1821,9 +1821,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         .semantics{contentDescription=deskripsi;if(sibuk)disabled()},
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.Center){
-        if(k=="tata")IkonGF(JenisIkonGF.POLA_TAJAM,warnaTab,22.dp)
-        else IkonGF(JenisIkonGF.DOCK_TEKS,warnaTab,22.dp)
-        Text(l,color=warnaTab,fontSize=11.sp,lineHeight=14.sp,maxLines=1,
+        if(k=="tata")IkonGF(JenisIkonGF.POLA_TAJAM,warnaTab,24.dp)
+        else IkonGF(JenisIkonGF.DOCK_TEKS,warnaTab,24.dp)
+        Text(l,color=warnaTab,fontSize=12.sp,lineHeight=15.sp,maxLines=1,
          overflow=TextOverflow.Ellipsis,
          fontWeight=if(aktifTab)FontWeight.SemiBold else FontWeight.Medium)
         Box(Modifier.width(22.dp).height(2.dp).clip(RoundedCornerShape(99.dp))
@@ -3046,7 +3046,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  gelap:Boolean,state:ScrollState){
  val dasar=if(gelap)Color(0xFF0A1626) else Color(0xFFEDE7FB)
  Canvas(Modifier.align(Alignment.BottomCenter)
-  .fillMaxWidth().height(28.dp)){
+  .fillMaxWidth().height(44.dp)){
   val maks=state.maxValue
   if(maks<=0||maks==Int.MAX_VALUE)return@Canvas
   val sisa=(maks-state.value).toFloat()

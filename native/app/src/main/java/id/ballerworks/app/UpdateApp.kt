@@ -312,7 +312,8 @@ object UpdateApp{
 // tombol terpisah, persen unduh kecil, galat singkat
 // inline hanya saat gagal.
 @Composable fun SeksiUpdate(gelap:Boolean,
- pengaturan:Pengaturan,ubah:(Pengaturan)->Unit){
+ pengaturan:Pengaturan,skalaKartu:Float=1f,
+ ubah:(Pengaturan)->Unit){
  val ctx=LocalContext.current
  var info by remember{mutableStateOf<InfoUpdate?>(null)}
  var apkSiap by remember{mutableStateOf<File?>(null)}
@@ -354,19 +355,19 @@ object UpdateApp{
     contentAlignment=Alignment.Center){
     IkonPembaruan(SkyGlass.pengaturanIkon(gelap),20.dp)}
    Column(Modifier.weight(1f)){
-    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=14.sp,
-     lineHeight=20.sp,fontWeight=FontWeight.Bold)
+    Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=(14f*skalaKartu).sp,
+     lineHeight=(20f*skalaKartu).sp,fontWeight=FontWeight.Bold)
     Text("Versi ${UpdateApp.versiTerpasang(ctx)} · Cek otomatis",
-     color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp)
+     color=SkyGlass.redup(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp)
     if(statusTerbaru!=null)
      Text(statusTerbaru?:"",
-      color=SkyGlass.redup(gelap),fontSize=12.5.sp,lineHeight=17.sp,
+      color=SkyGlass.redup(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,
       modifier=Modifier.semantics{
        liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})
     if(info!=null&&apkSiap==null)
      Text("Versi baru ${info?.tag}",
-      color=SkyGlass.aksen(gelap),fontSize=12.5.sp,lineHeight=17.sp,
+      color=SkyGlass.aksen(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,
       modifier=Modifier.semantics{
        liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})}
@@ -397,7 +398,7 @@ object UpdateApp{
      .padding(horizontal=18.dp,vertical=10.dp)
      .semantics{contentDescription=label},
      contentAlignment=Alignment.Center){
-     Text(label,fontSize=13.sp,lineHeight=19.5.sp,
+     Text(label,fontSize=(13f*skalaKartu).sp,lineHeight=(19.5f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
       overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       textAlign=androidx.compose.ui.text.style.TextAlign.Center,
@@ -408,10 +409,10 @@ object UpdateApp{
    else if(info!=null)
     TombolUpdate("Unduh",true,persen==null){unduh()}
    if(persen!=null)Text("$persen%",
-    color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=16.sp)
+    color=SkyGlass.redup(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(16f*skalaKartu).sp)
    }
   if(galat!=null)Text(galat?:"",
-   color=SkyGlass.warn(gelap),fontSize=12.sp,lineHeight=16.sp,
+   color=SkyGlass.warn(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(16f*skalaKartu).sp,
    fontWeight=FontWeight.SemiBold,
    modifier=Modifier.padding(top=8.dp).semantics{
     liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})}}

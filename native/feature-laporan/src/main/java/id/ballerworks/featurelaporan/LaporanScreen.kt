@@ -200,6 +200,18 @@ private fun millisDariTanggal(t:LocalDate):Long=
  val progresDock=remember{derivedStateOf{1f-progresPad.value}}
  val progresPadState=remember{derivedStateOf{progresPad.value}}
  var akhirPekan by rememberSaveable{mutableStateOf(draftAwal?.akhirPekan?:false)}
+ // Satu Animatable Akhir Pekan dinyatakan di awal karena
+ // tinggi sel entry ikut memampat mengikuti progres yang
+ // sama dengan lipatan Aktual dan tinggi kartu.
+ val progresPekan=remember{
+  Animatable(if(akhirPekan)1f else 0f)}
+ LaunchedEffect(akhirPekan,kurangiGerak){
+  if(kurangiGerak)
+   progresPekan.snapTo(if(akhirPekan)1f else 0f)
+  else progresPekan.animateTo(if(akhirPekan)1f else 0f,
+   pegasKritis(280))}
+ val pecahanPekanStateAwal=remember{
+  derivedStateOf{progresPekan.value}}
  // Snapshot transisi Akhir Pekan v0.19: isi sel terkunci,
  // angka Hasil, teks sisa, dan sel Aktual sebelum toggle,
  // supaya semuanya berubah mengikuti satu progres dan tidak
@@ -466,14 +478,15 @@ private fun millisDariTanggal(t:LocalDate):Long=
   lebar[aktifDiBaris]=satuanDp+(perlu-sisaPerlu)
   return lebar.map{(it/satuanDp).coerceAtLeast(0.01f)}}
  // Tinggi sel entry memampat 56 ke 48 mengikuti progres
- // numpad yang sama, dibaca hanya di fase layout: layar
- // diam, hanya elemen setempat yang melar/memampat, dan
- // ruang yang bebas membuat kartu Hasil utuh di atas
- // numpad (render CI 157).
+ // numpad atau Akhir Pekan yang sama (yang terbesar),
+ // dibaca hanya di fase layout: layar diam, hanya elemen
+ // setempat yang melar/memampat, dan ruang yang bebas
+ // membuat kartu Hasil utuh di atas numpad (CI 157) dan
+ // split tidak terpotong saat Akhir Pekan (CI 158).
  fun Modifier.tinggiSelNumpad():Modifier=this.layout{
   measurable,constraints->
-  val tinggiPx=((56f-8f*progresPadState.value
-   .coerceIn(0f,1f)).dp).roundToPx()
+  val tinggiPx=((56f-8f*maxOf(progresPadState.value,
+   pecahanPekanStateAwal.value).coerceIn(0f,1f)).dp).roundToPx()
   val placeable=measurable.measure(constraints.copy(
    minHeight=tinggiPx,maxHeight=tinggiPx))
   layout(placeable.width,tinggiPx){
@@ -778,15 +791,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // lipatan Aktual, tinggi entry dan Hasil, teks sisa, kunci
   // Bal dan Pres, serta crossfade angka dan label. Tidak ada
   // spring pasangan lain untuk transisi ini.
-  val progresPekan=remember{
-   Animatable(if(akhirPekan)1f else 0f)}
-  LaunchedEffect(akhirPekan,kurangiGerak){
-   if(kurangiGerak)
-    progresPekan.snapTo(if(akhirPekan)1f else 0f)
-   else progresPekan.animateTo(if(akhirPekan)1f else 0f,
-    pegasKritis(280))}
-  val pecahanPekanState=remember{
-   derivedStateOf{progresPekan.value}}
+  val pecahanPekanState=pecahanPekanStateAwal
   // Pecahan kelengkapan teks sisa hanya bergerak saat aktual
   // diisi atau dikosongkan, bukan saat toggle.
   val pecahanAdaTeksState=animateFloatAsState(
@@ -1016,8 +1021,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
        verticalAlignment=Alignment.CenterVertically,
        horizontalArrangement=Arrangement.spacedBy(3.dp)){
        Text("BallerWorks",color=teks,fontSize=20.5.sp,lineHeight=28.5.sp,
-        fontWeight=FontWeight.ExtraBold,maxLines=2,softWrap=true,
-        overflow=TextOverflow.Visible,
+        fontWeight=FontWeight.ExtraBold,maxLines=1,softWrap=false,
+        overflow=TextOverflow.Ellipsis,
         modifier=Modifier.weight(1f,false).semantics{heading()})
        IkonChevron(SkyGlass.aksen(gelap).copy(alpha=0.85f),18.dp)}}
      @Composable fun KapsulPekan(){
@@ -1133,7 +1138,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
            shape=RoundedCornerShape(999.dp);clip=false}
           .size(11.dp)
           .permukaanRata(999.dp,Color.White))}}}}
-     if(skalaFont>1.3f||(skalaFont>1.15f&&lebarLayar<380.dp))
+     // Layar 320dp juga bertumpuk: judul tidak pecah
+     // "BallerW/orks" di samping kapsul (render CI 158).
+     if(skalaFont>1.3f||lebarLayar<350.dp||
+      (skalaFont>1.15f&&lebarLayar<380.dp))
       Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
        JudulHeader(Modifier.fillMaxWidth())
        KapsulPekan()}
@@ -1651,7 +1659,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          else SkyGlass.warn(gelap),
         modifier=Modifier.permukaanRata(8.dp,
          if(pesanTampil.status=="belum")
-          if(gelap)SkyGlass.Permukaan2Gelap else SkyGlass.Permukaan2Terang
+          SkyGlass.permukaanDalam(gelap)
           else SkyGlass.warnSoft(gelap),SkyGlass.tepi(gelap))
          .padding(horizontal=8.dp,vertical=4.dp)
          .semantics{liveRegion=LiveRegionMode.Polite})}
@@ -2322,8 +2330,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      val sumberTutup=remember{MutableInteractionSource()}
      Box(Modifier.heightIn(min=44.dp).widthIn(min=44.dp)
       .permukaanRata(SkyGlass.RadiusKartu,
-       if(gelap)SkyGlass.Permukaan2Gelap
-        else SkyGlass.Permukaan2Terang,SkyGlass.tepi(gelap))
+       SkyGlass.permukaanDalam(gelap),SkyGlass.tepi(gelap))
       .tekanSkala(sumberTutup)
       .clickable(sumberTutup,indication=null){
        getarHalus(ctx,getar);rincian=false}
@@ -2831,11 +2838,14 @@ private fun millisDariTanggal(t:LocalDate):Long=
            if(terpilih)selected=true},
           contentAlignment=Alignment.Center){
           Box(Modifier.size(40.dp)
+           // Hari biasa tanpa lingkaran penuh supaya hanya
+           // terpilih dan hari ini yang menonjol (poles
+           // premium: kalender tidak berat blok warna).
            .permukaanRata(999.dp,if(terpilih)SkyGlass.aksen(gelap)
-            else if(gelap)SkyGlass.PilDialogGelap else Color.White,
+            else Color.Transparent,
             if(hariIni&&!terpilih)SkyGlass.aksen(gelap)
              else if(terpilih)SkyGlass.aksen(gelap)
-             else if(gelap)SkyGlass.PilDialogGelap else Color.White),
+             else Color.Transparent),
            contentAlignment=Alignment.Center){
           Text("$hari",fontSize=14.sp,lineHeight=20.sp,
            fontWeight=if(terpilih||hariIni)FontWeight.Bold

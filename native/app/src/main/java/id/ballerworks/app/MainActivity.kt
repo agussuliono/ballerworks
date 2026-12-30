@@ -949,7 +949,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    Spacer(Modifier.height(10.dp))
    KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
     padding=PaddingValues(12.dp)){
-    SeksiUpdate(gelap,pengaturan){ubah(it)}}
+    SeksiUpdate(gelap,pengaturan,skalaKartu){ubah(it)}}
    Spacer(Modifier.height(10.dp))
    KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
     padding=PaddingValues(12.dp)){
