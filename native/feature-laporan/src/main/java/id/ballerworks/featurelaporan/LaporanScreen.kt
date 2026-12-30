@@ -1635,6 +1635,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
           else SkyGlass.warnSoft(gelap),SkyGlass.tepi(gelap))
          .padding(horizontal=8.dp,vertical=4.dp)
          .semantics{liveRegion=LiveRegionMode.Polite})}
+     // Numpad terbuka: pesan Hasil melipat mengikuti progres
+     // numpad yang sama dan celah mt-auto menyusut, supaya
+     // uraian Palet Case Bal Pres utuh di atas kepala numpad
+     // dan tidak terpotong setengah (render CI 154).
+     val pecahanPesanHasil=remember{derivedStateOf{
+      1f-progresPadState.value.coerceIn(0f,1f)}}
+     LipatanGeser(aktif==null,pecahanPesanHasil){
      if(pesanTampil.status=="tidak"){
       // Keadaan tidak valid jelas premium: teks ringkas satu
       // baris tanpa chip, disentuh membuka Rincian berisi
@@ -1667,13 +1674,21 @@ private fun millisDariTanggal(t:LocalDate):Long=
          "Palet Total Hasil menunggu Counter Flexlink atau Counter Printing — Palet otomatis, tidak diisi manual."
         else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh — hasil muncul otomatis."},
        color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
-       modifier=Modifier.padding(top=6.dp))
+       modifier=Modifier.padding(top=6.dp))}
+     fun Modifier.celahHasil():Modifier=this.layout{
+      measurable,constraints->
+      val f=progresPadState.value.coerceIn(0f,1f)
+      val tinggiPx=((6f+14f*(1f-f)).dp).roundToPx()
+      val placeable=measurable.measure(constraints.copy(
+       minHeight=0,maxHeight=tinggiPx))
+      layout(placeable.width,tinggiPx){
+       placeable.placeRelative(0,0)}}
      // mt-auto pertama v5.12: kelebihan tinggi kartu Hasil
      // dibagi sebelum grid uraian dan sebelum split, bukan
      // menumpuk kosong di bawah split (render CI 151).
      // Minimum 6dp tetap; mode gulir tanpa weight.
-     Spacer(Modifier.height(6.dp))
-     if(modeIsi)Spacer(Modifier.weight(1f))
+     if(modeIsi)Spacer(Modifier.celahHasil())
+     else Spacer(Modifier.height(6.dp))
      // Angka v0.24: satu brush Violet Cyan
      // dan satu glow tipis yang sama untuk semua angka kartu
      // Hasil Produksi, Netto Pres tidak lebih terang.
@@ -1731,8 +1746,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
      // mt-auto kedua v5.12 sebelum split Counter Case /
      // Netto Pres, sama besar dengan mt-auto pertama.
-     Spacer(Modifier.height(6.dp))
-     if(modeIsi)Spacer(Modifier.weight(1f))
+     if(modeIsi)Spacer(Modifier.celahHasil())
+     else Spacer(Modifier.height(6.dp))
      SekatKilat(gelap,
       Modifier.fillMaxWidth().padding(bottom=8.dp))
      Row(Modifier.fillMaxWidth(),
@@ -1783,6 +1798,40 @@ private fun millisDariTanggal(t:LocalDate):Long=
         kePekan=ujungPekan?.angkaPekan?.getOrNull(5),
         pecahanPekan=pecahanPekanState)}}}
    }
+   // Split Counter Case / Netto Pres adalah baris kepala di
+   // dalam permukaan dock/numpad yang sama, bukan strip
+   // melayang di atas kartu Hasil (render CI 154 strip hitam
+   // memotong uraian). Dock hanya memuatnya pada mode gulir
+   // layar pendek/font besar; numpad selalu memuatnya.
+   @Composable fun BarisSplitJangkar(){
+    Box(Modifier.fillMaxWidth(),
+     contentAlignment=Alignment.Center){
+    Row(Modifier.widthIn(max=768.dp).fillMaxWidth()
+     .heightIn(min=48.dp)
+     .padding(horizontal=16.dp,vertical=6.dp)
+     .testTag("jangkar-split")
+     .semantics(mergeDescendants=true){contentDescription=
+      "Counter Case ${hasilTampil.counterCase}, "+
+      "Netto Pres ${HitungProduksi.fmt(
+       hasilTampil.nettoPresTampil)}"},
+     verticalAlignment=Alignment.CenterVertically){
+     listOf("Counter Case" to hasilTampil.counterCase.toString(),
+      "Netto Pres" to HitungProduksi.fmt(
+       hasilTampil.nettoPresTampil)).forEachIndexed{indeks,
+       (label,angka)->
+      if(indeks==1)SekatKilat(gelap,
+       Modifier.height(36.dp),vertikal=true)
+      Column(Modifier.weight(1f),
+       horizontalAlignment=Alignment.CenterHorizontally){
+       Text(label,color=SkyGlass.redup(gelap),fontSize=11.sp,
+        lineHeight=14.sp,fontWeight=FontWeight.SemiBold,
+        maxLines=1,softWrap=false)
+       Text(if(pesanTampil.status=="tidak")"–" else angka,
+        color=SkyGlass.aksen(gelap),fontSize=18.sp,
+        lineHeight=22.sp,fontWeight=FontWeight.ExtraBold,
+        maxLines=1,softWrap=false,
+        style=TextStyle(fontFeatureSettings="tnum",
+         fontFamily=FontPlusJakartaSans))}}}}}
    // Dock dan numpad satu progres pegas kritis 280ms. Dock
    // memakai kebalikan progres numpad sehingga tidak beda fase.
    // Transform hanya alpha dan translationY graphicsLayer.
@@ -1799,6 +1848,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      HorizontalDivider(color=SkyGlass.tepiKartu(gelap),
       modifier=Modifier.graphicsLayer{
        alpha=alphaDividerDock(progresPadState.value)})
+     if(!modeIsi)BarisSplitJangkar()
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .padding(horizontal=16.dp).padding(top=8.dp,bottom=0.dp),verticalArrangement=Arrangement.spacedBy(0.dp)){
@@ -1887,6 +1937,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      HorizontalDivider(color=SkyGlass.tepiKartu(gelap),
       modifier=Modifier.graphicsLayer{
        alpha=alphaDividerNumpad(progresPadState.value)})
+     BarisSplitJangkar()
      Column(Modifier.widthIn(max=768.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .padding(horizontal=8.dp).padding(top=8.dp,bottom=8.dp),
@@ -1965,47 +2016,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
               fontFamily=FontPlusJakartaSans))}}}}}}}}
   }
   }
-  // Jangkar split Counter Case / Netto Pres: selalu terlihat
-  // tepat di atas numpad saat numpad terbuka dan di atas dock
-  // pada layar pendek/font besar (mode gulir), mengikuti
-  // progres numpad yang sama. Audit CI 152: numpad menutup
-  // split dan layar pendek split terpotong dock.
-  val jangkarTampil=!modeIsi||aktif!=null
-  Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-   .widthIn(max=768.dp).heightIn(min=48.dp)
-   .graphicsLayer{
-    val f=progresPadState.value.coerceIn(0f,1f)
-    val penghalangDp=tinggiDockDp*(1f-f)+
-     (if(tinggiNumpadDp>0f)tinggiNumpadDp
-      else cadanganNumpadDp)*f
-    translationY=-with(densitasCadangan){
-     penghalangDp.dp.toPx()}
-    alpha=if(jangkarTampil)1f else 0f}
-   .background(SkyGlass.permukaanDock(gelap))
-   .border(1.dp,SkyGlass.tepiKartu(gelap))
-   .padding(horizontal=16.dp,vertical=6.dp)
-   .testTag("jangkar-split")
-   .then(if(jangkarTampil)Modifier.semantics(
-    mergeDescendants=true){contentDescription=
-     "Counter Case ${hasilTampil.counterCase}, "+
-     "Netto Pres ${HitungProduksi.fmt(
-      hasilTampil.nettoPresTampil)}"}
-    else Modifier.clearAndSetSemantics{}),
-   verticalAlignment=Alignment.CenterVertically){
-   listOf("Counter Case" to hasilTampil.counterCase.toString(),
-    "Netto Pres" to HitungProduksi.fmt(
-     hasilTampil.nettoPresTampil)).forEach{(label,angka)->
-    Column(Modifier.weight(1f),
-     horizontalAlignment=Alignment.CenterHorizontally){
-     Text(label,color=SkyGlass.redup(gelap),fontSize=11.sp,
-      lineHeight=14.sp,fontWeight=FontWeight.SemiBold,
-      maxLines=1,softWrap=false)
-     Text(if(pesanTampil.status=="tidak")"–" else angka,
-      color=SkyGlass.aksen(gelap),fontSize=18.sp,
-      lineHeight=22.sp,fontWeight=FontWeight.ExtraBold,
-      maxLines=1,softWrap=false,
-      style=TextStyle(fontFeatureSettings="tnum",
-       fontFamily=FontPlusJakartaSans))}}}
  }
  // Dialog tanggal satu progres pegas. Isi dibekukan dan sentuh
  // ditelan selama exit sehingga tidak menembus ke layar bawah.

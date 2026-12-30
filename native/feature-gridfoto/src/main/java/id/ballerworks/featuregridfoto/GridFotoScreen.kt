@@ -1467,6 +1467,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         var zoomTotal=1f;var putarTotal=0f;var gerak=0f
         var sudahBalik=false;var rotasiMentah=0f
         var waktuMulai=0L
+        // Satu jari lepas lalu nempel lagi: baseline centroid/
+        // jarak/sudut wajib diulang, kalau tidak zoom dan
+        // rotasi melompat dari baseline lama.
+        var perluBaselineUlang=false
         fun tampilGuidePapan(label:String){
          // Jalur panas: jangan tulis state dan jangan batal/
          // luncurkan coroutine tiap event bila label sama dan
@@ -1507,7 +1511,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           break}
          tertekan.forEach{posisi[it.id]=it.position}
          posisi.keys.retainAll(tertekan.map{it.id}.toSet())
-         if(tertekan.size<2)continue
+         if(tertekan.size<2){
+          if(aktif)perluBaselineUlang=true
+          continue}
          val centroid=Offset(
           tertekan.map{it.position.x}.average().toFloat(),
           tertekan.map{it.position.y}.average().toFloat())
@@ -1515,7 +1521,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          val jarak=(a-b).getDistance().coerceAtLeast(1f)
          val sudut=Math.toDegrees(kotlin.math.atan2(
           (b.y-a.y).toDouble(),(b.x-a.x).toDouble())).toFloat()
-         if(sibukTerkini||diabaikan)continue
+         if(sibukTerkini)continue
+         if(diabaikan){
+          // Konsumsi supaya dua jari di celah tidak menggeser
+          // dua sel foto sekaligus di bawah papan.
+          peristiwa.changes.forEach{it.consume()}
+          continue}
          if(!aktif){
           val setupKini=setupTerkini
           daftar=selPola(polaTerkini,setupKini.gfKolomKustom,
@@ -1539,6 +1550,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
           rotasiMentah=kini!!.rotasi
           centroidLama=centroid;jarakLama=jarak;sudutLama=sudut
           gesturPapanState.value=target to kini!!
+          peristiwa.changes.forEach{it.consume()}
+          continue}
+         if(perluBaselineUlang){
+          perluBaselineUlang=false
+          centroidLama=centroid;jarakLama=jarak;sudutLama=sudut
           peristiwa.changes.forEach{it.consume()}
           continue}
          val pan=centroid-centroidLama
