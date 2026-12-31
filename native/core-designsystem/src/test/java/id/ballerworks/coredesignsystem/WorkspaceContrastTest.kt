@@ -29,6 +29,16 @@ class WorkspaceContrastTest {
    }
   }
  }
+ @Test fun obsidianDarkControlsRemainDistinctWithoutChangingLightTheme(){
+  val edge=requireNotNull(SkyGlass.workspaceFieldOutline(true))
+  assertEquals(null,SkyGlass.workspaceFieldOutline(false))
+  for(bg in listOf(Color(0xFF0C1826),Color(0xFF172235),Color(0xFF28374B),Color(0xFF3A4756))){
+   assertTrue(contrast(edge,bg)>=3.0,"Boundary on $bg")
+   val field=SkyGlass.workspaceField(true,false).compositeOver(bg)
+   assertTrue(contrast(edge,field)>=3.0,"Boundary against field $field")
+   assertTrue(contrast(SkyGlass.angkaEntry(true),field)>=4.5)
+  }
+ }
  @Test fun darkEditableNumbersUseOneFamily(){
   for(key in listOf("sisaCase","sisaBal","sisaPres","totalCase","totalBal","totalPres","printing","flex","balAktual","presAktual"))
    assertEquals(SkyGlass.angkaEntry(true),SkyGlass.angkaKolom(true,key),key)

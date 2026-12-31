@@ -1809,8 +1809,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
           Box(Modifier.weight(if(indeks==3&&t=="0")2f else 1f).heightIn(min=48.dp)
            .tekanSkala(sumber,0.96f)
            .permukaanRata(12.dp,SolidColor(latarTombol),
-            if(ditekan)SkyGlass.aksen(gelap) else null,
-            1.2.dp)
+            if(ditekan)SkyGlass.aksen(gelap) else SkyGlass.workspaceFieldOutline(gelap),
+            if(gelap&&!ditekan)0.8.dp else 1.2.dp)
            // Semua tombol bereaksi pada pointerdown. Aksi jalan
            // sekali saat jari menyentuh dan tidak menunggu lepas.
            // Hapus tetap berulang selama ditahan.

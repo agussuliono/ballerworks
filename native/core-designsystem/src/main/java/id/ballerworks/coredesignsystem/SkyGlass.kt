@@ -915,6 +915,9 @@ Color(0xFF181C22)
  fun studioPattern(gelap:Boolean)=if(gelap)Color(0xFFB4C4D3) else Color(0xFF4F647B)
  fun studioEdge(gelap:Boolean)=if(gelap)Color(0xFF3C5262) else Color(0xFFC3D1E1)
  fun studioAction(gelap:Boolean)=if(gelap)Color(0xFF83E4EC) else Color(0xFF275CA7)
+ // Obsidian makes field and card fills close in value; keep a readable,
+ // neutral perimeter instead of adding another highlight or glass layer.
+ fun workspaceFieldOutline(gelap:Boolean):Color?=if(gelap)Color(0xFF829CB5) else null
  fun workspaceField(gelap:Boolean,otomatis:Boolean)=when{
   otomatis&&gelap->Color(0xFF344456).copy(alpha=.44f)
   otomatis->Color(0xFFCBD9EA).copy(alpha=.36f)
@@ -1191,7 +1194,7 @@ fun Modifier.permukaanPanelSkyGlass(gelap:Boolean,radius:Dp,
 fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifier=
  opticalGlass(gelap,radius,SkyGlass.brushWorkspaceGlass(gelap,hasil),featured=hasil)
 
-/** Crystal Aurora — material B yang disetujui. Satu jalur, refleksi
+/** Obsidian Gloss (gelap) dan Crystal Aurora (terang). Satu jalur, refleksi
  * statis, film dan rim; tanpa lapisan kartu tambahan atau kilatan berulang. */
 fun Modifier.opticalGlass(gelap:Boolean,radius:Dp,isi:Brush,
  featured:Boolean=false,flat:Boolean=false):Modifier{
@@ -1208,20 +1211,22 @@ fun Modifier.opticalGlass(gelap:Boolean,radius:Dp,isi:Brush,
      is Outline.Generic->addPath(outline.path)
     }}
    val refleksi=Brush.radialGradient(
-    colors=listOf(Color.White.copy(alpha=if(gelap).23f else .58f),Color.Transparent),
-    center=Offset(size.width*.06f,size.height*.02f),radius=maxOf(size.width*.62f,size.height*.72f,1f))
+    colors=listOf(Color.White.copy(alpha=if(gelap).20f else .58f),Color.Transparent),
+    center=Offset(size.width*.06f,size.height*.02f),radius=if(gelap)maxOf(size.width*.33f,size.height*.28f,1f) else maxOf(size.width*.62f,size.height*.72f,1f))
    val pantulan=Brush.radialGradient(
-    colors=listOf((if(gelap)Color(0xFFB6A3FF) else Color(0xFF9BDCF7)).copy(alpha=.20f),Color.Transparent),
+    colors=listOf((if(gelap)Color(0xFFB6A3FF) else Color(0xFF9BDCF7)).copy(alpha=if(gelap).12f else .20f),Color.Transparent),
     center=Offset(size.width*.94f,size.height*.98f),radius=maxOf(size.width*.70f,size.height*.81f,1f))
    val film=Brush.linearGradient(
-    colors=listOf(Color.White.copy(alpha=if(gelap).10f else .30f),Color.Transparent,Color.Transparent),
-    start=Offset.Zero,end=Offset(size.width*.65f,size.height*.40f+1f))
+    colors=listOf(Color.White.copy(alpha=if(gelap).14f else .30f),Color.Transparent,Color.Transparent),
+    start=Offset.Zero,end=if(gelap)Offset(size.width*.26f,size.height*.14f+1f) else Offset(size.width*.65f,size.height*.40f+1f))
    val rim=Brush.linearGradient(
-    colors=if(gelap)listOf(Color(0xFFDAF7FF).copy(alpha=.78f),Color(0xFF91B1D9).copy(alpha=.28f),Color(0xFFC1AEFF).copy(alpha=.52f))
+    colors=if(gelap)listOf(Color(0xFFDAF7FF).copy(alpha=.92f),Color(0xFF91B1D9).copy(alpha=.20f),Color(0xFFC1AEFF).copy(alpha=.58f))
      else listOf(Color.White.copy(alpha=.97f),Color(0xFFDAE6FF).copy(alpha=.70f),Color(0xFF789BD1).copy(alpha=.58f)),
     start=Offset.Zero,end=Offset(size.width,size.height))
+   val smoke=SolidColor(Color(0xFF020711).copy(alpha=.68f))
    onDrawBehind{
     drawPath(jalur,isi)
+    if(gelap)drawPath(jalur,smoke)
     drawPath(jalur,refleksi)
     drawPath(jalur,pantulan)
     if(!flat)drawPath(jalur,film)
@@ -1244,9 +1249,10 @@ fun Modifier.permukaanInputWorkspace(gelap:Boolean,tepi:Color,aktif:Boolean=fals
  val garis=when{
   tepi==SkyGlass.warn(gelap)->tepi
   aktif->SkyGlass.aksen(gelap)
-  else->null
+  else->SkyGlass.workspaceFieldOutline(gelap)
  }
- return permukaanRata(bentuk,SolidColor(SkyGlass.workspaceField(gelap,otomatis)),garis,1.2.dp)
+ val lebar=if(gelap&&!aktif&&tepi!=SkyGlass.warn(gelap))0.8.dp else 1.2.dp
+ return permukaanRata(bentuk,SolidColor(SkyGlass.workspaceField(gelap,otomatis)),garis,lebar)
 }
 fun Modifier.permukaanSelCekung(gelap:Boolean,tepi:Color,
  aktif:Boolean=false):Modifier{
