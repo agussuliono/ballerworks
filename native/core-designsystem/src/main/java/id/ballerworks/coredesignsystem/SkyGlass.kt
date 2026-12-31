@@ -410,13 +410,9 @@ Color(0xFF181C22)
  val SaklarMintTerang=Color(0xFF1456B2)
  fun saklarMint(gelap:Boolean)=
   if(gelap)SaklarMintGelap else SaklarMintTerang
- // Angka Toleransi Flexlink dominan: putih pekat di
- // Gelap; padanannya di Terang tinta pekat karena putih
- // di permukaan terang tidak mencapai kontras baca
- // (pola RincianPutih v0.21). Alas bidang cekung sama
- // keluarga trek tema supaya angka jadi titik fokus.
- val ToleransiAngkaGelap=Color(0xFFF2F7FF)
- val ToleransiAngkaTerang=Color(0xFF173350)
+ // Masukan numerik konsisten dengan sel laporan: crystal white atau slate.
+ val ToleransiAngkaGelap get()=AngkaEntryGelap
+ val ToleransiAngkaTerang get()=AngkaEntryTerang
  fun toleransiAngka(gelap:Boolean)=
   if(gelap)ToleransiAngkaGelap else ToleransiAngkaTerang
  val ToleransiAlasGelap=Color(0xFF0B1626)
@@ -503,7 +499,9 @@ Color(0xFF181C22)
  val AngkaHasilVioletTerang=Color(0xFF7C3AED)
  val AngkaHasilCyanTerang=Color(0xFF0284C7)
  val AngkaHasilMintTerang=Color(0xFF5036A3)
- private val AngkaHasilGelapBrush=SolidColor(AngkaHasilVioletGelap)
+ // Lime solid (pilihan terbaru pengguna): khusus angka output tema Gelap.
+ val LimeOutputGelap=Color(0xFFBEF279)
+ private val AngkaHasilGelapBrush=SolidColor(LimeOutputGelap)
  private val AngkaHasilTerangBrush=Brush.horizontalGradient(listOf(AngkaHasilVioletTerang,AngkaHasilCyanTerang))
  fun brushAngkaHasil(gelap:Boolean)=
   if(gelap)AngkaHasilGelapBrush else AngkaHasilTerangBrush
@@ -550,14 +548,10 @@ Color(0xFF181C22)
  // yang bisa menyimpang antar pemanggil.
  // Netto Pres stopnya identik angka Hasil dengan halo
  // sangat tipis (bayangan teks cyan/biru tanpa geser).
- val RincianNettoPresGelap=listOf(AngkaHasilCyanGelap,
-  AngkaHasilCyanGelap,AngkaHasilMintGelap)
+ val RincianNettoPresGelap=listOf(LimeOutputGelap)
  val RincianNettoPresTerang=listOf(AngkaHasilVioletTerang,
   AngkaHasilCyanTerang,AngkaHasilMintTerang)
- private val RincianSplitGelapBrush=SolidColor(Cyan)
- private val RincianSplitTerangBrush=AngkaHasilTerangBrush
- fun brushRincianNettoPres(gelap:Boolean)=
-  if(gelap)RincianSplitGelapBrush else RincianSplitTerangBrush
+ fun brushRincianNettoPres(gelap:Boolean)=brushAngkaHasil(gelap)
  val HaloRincianNettoPresGelap=
   AngkaHasilCyanGelap.copy(alpha=0f)
  val HaloRincianNettoPresTerang=
@@ -780,20 +774,19 @@ Color(0xFF181C22)
  // lembut F4F8FF (bukan putih pekat/teks F2F6FA), Terang
  // padanannya tinta lembut 1E2E47 (bukan 0F172A) supaya
  // kontras >=4,5:1 di atas sel blend kedua tema.
- val AngkaEntryGelap=Color(0xFF83E6FA)
- val AngkaEntryTerang=Color(0xFF154B92)
+ val AngkaEntryGelap=Color(0xFFF2F7FF)
+ val AngkaEntryTerang=Color(0xFF173350)
  fun angkaEntry(gelap:Boolean)=
   if(gelap)AngkaEntryGelap else AngkaEntryTerang
  fun angkaKolom(gelap:Boolean,kunci:String):Color=when{
   !gelap->AngkaEntryTerang
-  kunci.startsWith("total")->Color(0xFFC4B8FB)
-  kunci=="counterFlexlink"||kunci=="cf"||kunci=="flex"->LimeMuda
+  // Sel Total Hasil seragam, termasuk Palet yang dihitung otomatis.
   else->AngkaEntryGelap
  }
- fun warnaOutputKecil(gelap:Boolean)=if(gelap)LimeMuda else Color(0xFF5036A3)
- fun brushOutputKecil(gelap:Boolean)=SolidColor(warnaOutputKecil(gelap))
- fun brushCounterCase(gelap:Boolean)=if(gelap)SolidColor(AngkaHasilCyanGelap) else AngkaHasilTerangBrush
- fun brushNetto(gelap:Boolean)=if(gelap)SolidColor(AngkaHasilMintGelap) else AngkaHasilTerangBrush
+ fun warnaOutputKecil(gelap:Boolean)=if(gelap)LimeOutputGelap else Color(0xFF5036A3)
+ fun brushOutputKecil(gelap:Boolean)=if(gelap)AngkaHasilGelapBrush else SolidColor(warnaOutputKecil(false))
+ fun brushCounterCase(gelap:Boolean)=brushAngkaHasil(gelap)
+ fun brushNetto(gelap:Boolean)=brushAngkaHasil(gelap)
  fun sorotOutput(gelap:Boolean)=if(gelap)Lime.copy(alpha=.08f) else Color(0xFF7856D5).copy(alpha=.08f)
  fun sorotBarisOutput(gelap:Boolean)=if(gelap)Color(0xFFB9EF6C).copy(alpha=.09f) else Color(0xFFDCD5F9).copy(alpha=.64f)
 
@@ -1195,12 +1188,17 @@ fun Modifier.permukaanPanelSkyGlass(gelap:Boolean,radius:Dp,
  * Because the backdrop itself is a soft procedural light field, no costly
  * capture/backdrop blur is necessary; transparency preserves its motion.
  */
-fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifier{
- // Pantulan statis dan aurora latar cukup: jangan sisipkan kilatan
- // yang melintasi isi laporan atau berulang ketika angka berubah.
+fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifier=
+ opticalGlass(gelap,radius,SkyGlass.brushWorkspaceGlass(gelap,hasil),featured=hasil)
+
+/** Crystal Aurora — material B yang disetujui. Satu jalur, refleksi
+ * statis, film dan rim; tanpa lapisan kartu tambahan atau kilatan berulang. */
+fun Modifier.opticalGlass(gelap:Boolean,radius:Dp,isi:Brush,
+ featured:Boolean=false,flat:Boolean=false):Modifier{
  val bentuk=RoundedCornerShape(radius)
- val bayangan=if(gelap)Color(0xFF030A16).copy(alpha=.30f) else Color(0xFF49698F).copy(alpha=.24f)
- return shadow(if(hasil)7.dp else 3.dp,bentuk,clip=false,ambientColor=bayangan,spotColor=bayangan)
+ val bayangan=if(gelap)Color(0xFF030A16).copy(alpha=.28f) else Color(0xFF49698F).copy(alpha=.23f)
+ return (if(flat)this else shadow(if(featured)7.dp else 4.dp,bentuk,clip=false,
+  ambientColor=bayangan,spotColor=bayangan))
   .clip(bentuk)
   .drawWithCache{
    val jalur=Path().apply{
@@ -1209,23 +1207,25 @@ fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifie
      is Outline.Rectangle->addRect(outline.rect)
      is Outline.Generic->addPath(outline.path)
     }}
-   val isi=SkyGlass.brushWorkspaceGlass(gelap,hasil)
    val refleksi=Brush.radialGradient(
-    colors=listOf(Color.White.copy(alpha=if(gelap).12f else .42f),Color.Transparent),
-    center=Offset(size.width*.06f,size.height*.02f),radius=maxOf(size.width*.82f,size.height*.85f,1f))
+    colors=listOf(Color.White.copy(alpha=if(gelap).23f else .58f),Color.Transparent),
+    center=Offset(size.width*.06f,size.height*.02f),radius=maxOf(size.width*.62f,size.height*.72f,1f))
    val pantulan=Brush.radialGradient(
-    colors=listOf((if(gelap)Color(0xFF9D8AF5) else Color(0xFFA6DDF8)).copy(alpha=if(hasil).15f else .07f),Color.Transparent),
-    center=Offset(size.width*.94f,size.height*.98f),radius=maxOf(size.width*.65f,size.height*.75f,1f))
+    colors=listOf((if(gelap)Color(0xFFB6A3FF) else Color(0xFF9BDCF7)).copy(alpha=.20f),Color.Transparent),
+    center=Offset(size.width*.94f,size.height*.98f),radius=maxOf(size.width*.70f,size.height*.81f,1f))
+   val film=Brush.linearGradient(
+    colors=listOf(Color.White.copy(alpha=if(gelap).10f else .30f),Color.Transparent,Color.Transparent),
+    start=Offset.Zero,end=Offset(size.width*.65f,size.height*.40f+1f))
    val rim=Brush.linearGradient(
-    colors=if(gelap)listOf(Color(0xFFAFDEF0).copy(alpha=.43f),Color(0xFFB8C8FF).copy(alpha=.06f),Color(0xFFAE9BFA).copy(alpha=.28f))
-     else listOf(Color.White.copy(alpha=.94f),Color.White.copy(alpha=.30f),Color(0xFF9AB9E4).copy(alpha=.42f)),
+    colors=if(gelap)listOf(Color(0xFFDAF7FF).copy(alpha=.78f),Color(0xFF91B1D9).copy(alpha=.28f),Color(0xFFC1AEFF).copy(alpha=.52f))
+     else listOf(Color.White.copy(alpha=.97f),Color(0xFFDAE6FF).copy(alpha=.70f),Color(0xFF789BD1).copy(alpha=.58f)),
     start=Offset.Zero,end=Offset(size.width,size.height))
    onDrawBehind{
     drawPath(jalur,isi)
     drawPath(jalur,refleksi)
     drawPath(jalur,pantulan)
-    drawPath(jalur,rim,style=Stroke(width=1.45.dp.toPx()))
-
+    if(!flat)drawPath(jalur,film)
+    drawPath(jalur,rim,style=Stroke(width=1.7.dp.toPx()))
    }
   }
 }
@@ -1233,29 +1233,11 @@ fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifie
 /** Anchored Facet console: one satin surface and a single optical edge,
  * not a rounded enclosing card or a second overlay. */
 fun Modifier.facetConsoleGlass(gelap:Boolean):Modifier=
- background(SkyGlass.studioPanel(gelap)).drawWithContent{
-  drawContent()
-  val y=.55.dp.toPx()
-  drawLine(SkyGlass.studioEdge(gelap),Offset(0f,y),Offset(size.width,y),strokeWidth=1.dp.toPx())
-  drawLine(Brush.horizontalGradient(listOf(Color.Transparent,
-   Color.White.copy(alpha=if(gelap).14f else .75f),Color.Transparent)),
-   Offset(0f,y),Offset(size.width,y),strokeWidth=.65.dp.toPx())
- }
+ opticalGlass(gelap,0.dp,SkyGlass.studioPanel(gelap),flat=true)
 
-/** Studio panel: one static reflective top edge, no repeating sweep. */
+/** Satu material Crystal Aurora untuk panel studio. */
 fun Modifier.studioGlass(gelap:Boolean,radius:Dp):Modifier=
- permukaanRata(RoundedCornerShape(radius),SkyGlass.studioPanel(gelap),SkyGlass.studioEdge(gelap))
-  .drawWithContent{
-   drawContent()
-   val r=radius.toPx().coerceAtMost(size.width/2f)
-   if(size.width>2*r){
-    val y=1.dp.toPx()
-    drawLine(Brush.horizontalGradient(listOf(Color.Transparent,
-     Color.White.copy(alpha=if(gelap).19f else .85f),Color.Transparent),
-     startX=r,endX=size.width-r),Offset(r,y),Offset(size.width-r,y),
-     strokeWidth=0.8.dp.toPx(),cap=StrokeCap.Round)
-   }
-  }
+ opticalGlass(gelap,radius,SkyGlass.studioPanel(gelap))
 
 fun Modifier.permukaanInputWorkspace(gelap:Boolean,tepi:Color,aktif:Boolean=false,otomatis:Boolean=false):Modifier{
  val bentuk=RoundedCornerShape(11.dp)
@@ -1527,7 +1509,7 @@ fun Modifier.telanSeret():Modifier=this
  // Tema C v0.21: pemanggil boleh meminta warna angka dan
  // alas khusus (Toleransi Flexlink putih dominan) tanpa
  // mengubah perilaku bidang lain yang tidak memintanya.
- warnaTeks:Color?=null,warnaAlas:Color?=null){
+ warnaTeks:Color?=null,warnaAlas:Color?=null,warnaTepi:Color?=null){
  var fokus by remember{mutableStateOf(false)}
  val bentuk=remember(radius){RoundedCornerShape(radius)}
  val alas=warnaAlas?:if(gelap)SkyGlass.PermukaanGelap
@@ -1536,8 +1518,9 @@ fun Modifier.telanSeret():Modifier=this
   .permukaanRata(bentuk,SolidColor(alas),
    // Alas khusus Tema C tanpa garis tepi saat tidak fokus;
    // garis aksen sangat tipis hanya saat fokus.
-   if(fokus)SkyGlass.aksen(gelap)
-   else if(warnaAlas!=null)null else SkyGlass.tepi(gelap))
+   if(fokus)warnaTepi?:SkyGlass.aksen(gelap)
+   else warnaTepi?:if(warnaAlas!=null)null else SkyGlass.tepi(gelap),
+   if(fokus&&warnaTepi!=null)1.6.dp else 1.dp)
   .padding(horizontal=12.dp)
   .semantics{if(deskripsi.isNotEmpty())contentDescription=deskripsi},
   contentAlignment=if(rataTengah)Alignment.Center else Alignment.CenterStart){

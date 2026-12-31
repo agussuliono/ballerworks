@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Latar dasar aurora gelap -->
-    <color name="splash_background">#081525</color>
+    <!-- Latar dasar splash v5.12 gelap -->
+    <color name="splash_background">#0B1628</color>
 </resources>

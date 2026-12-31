@@ -8,15 +8,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import id.ballerworks.coredata.Pengaturan
-import id.ballerworks.coredesignsystem.IkonPembaruan
+import id.ballerworks.coredesignsystem.IkonFacet
 import id.ballerworks.coredesignsystem.SaklarBallerWorks
 import id.ballerworks.coredesignsystem.SkyGlass
 import id.ballerworks.coredesignsystem.permukaanRata
@@ -42,10 +39,6 @@ import java.net.URL
 import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.concurrent.Executors
-
-// Bentuk tetap dipakai bersama supaya tidak dialokasikan ulang
-// tiap rekomposisi; tampilannya sama persis dengan bentuk lama.
-private val BentukRadiusKartu=RoundedCornerShape(SkyGlass.RadiusKartu)
 
 // Auto update: cek GitHub Releases agussuliono/ballerworks,
 // unduh APK, verifikasi SHA-256 + paket + versionCode + tanda tangan,
@@ -298,10 +291,9 @@ object UpdateApp{
   catch(e:Exception){}}
 }
 
-// Baris Pembaruan Tema C v0.21 di dalam satu kartu kaca
-// Pengaturan (tanpa kartu dan garis tepi sendiri): ikon
-// satu keluarga, versi sekarang, saklar mint cek otomatis
-// tersimpan, dan tombol Cek Update tanpa garis tepi.
+// Baris Pembaruan Lumen B di dalam kartu Aplikasi: ikon
+// satu bahasa visual, versi sekarang, saklar cek otomatis
+// tersimpan, tombol cek penuh dan aksi tambahan setara.
 // Logika update tidak berubah: cek otomatis diam-diam,
 // pemberitahuan hanya bila versi baru, Unduh dan Instal
 // tombol terpisah, persen unduh kecil, galat singkat
@@ -347,18 +339,17 @@ object UpdateApp{
     else->Unit}}}
  LaunchedEffect(pengaturan.autoUpdate){
   if(pengaturan.autoUpdate)cek(false)}
- Column(Modifier.padding(vertical=0.dp)){
-  Row(verticalAlignment=Alignment.CenterVertically,
+ Column(Modifier.fillMaxWidth()){
+  Row(Modifier.fillMaxWidth().heightIn(min=48.dp),
+   verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   Box(Modifier.size(34.dp).clip(BentukRadiusKartu)
-    .background(SkyGlass.pengaturanIkonBg(gelap)),
-    contentAlignment=Alignment.Center){
-    IkonPembaruan(SkyGlass.pengaturanIkon(gelap),20.dp)}
-   Column(Modifier.weight(1f)){
+   Box(Modifier.size(24.dp),contentAlignment=Alignment.Center){
+    IkonFacet("refresh",SkyGlass.pengaturanIkon(gelap),22.dp)}
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
     Text("Pembaruan",color=SkyGlass.teks(gelap),fontSize=(14f*skalaKartu).sp,
-     lineHeight=(20f*skalaKartu).sp,fontWeight=FontWeight.Bold)
+     lineHeight=(19f*skalaKartu).sp,fontWeight=FontWeight.Bold)
     Text("Versi ${UpdateApp.versiTerpasang(ctx)} · Cek otomatis",
-     color=SkyGlass.redup(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp)
+     color=SkyGlass.redup(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp)
     if(statusTerbaru!=null)
      Text(statusTerbaru?:"",
       color=SkyGlass.redup(gelap),fontSize=(12.5f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp,
@@ -374,40 +365,36 @@ object UpdateApp{
    SaklarBallerWorks(pengaturan.autoUpdate,gelap,
     "Cek update otomatis",pengaturan.getar,
     ubah={ubah(pengaturan.copy(autoUpdate=it))},mint=true)}
-  Spacer(Modifier.height(12.dp))
-  // Tombol mulai tepi isi kartu supaya Cek Update dan
-  // Unduh/Instal tetap muat berdampingan di layar sempit.
-  Row(
+  Spacer(Modifier.height(10.dp))
+  // Satu tombol memenuhi baris, dua aksi tetap berdampingan.
+  // Status, cek, unduh dan instal menggunakan callback semula.
+  Row(Modifier.fillMaxWidth(),
    verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(8.dp)){
    @Composable fun TombolUpdate(label:String,utama:Boolean,
-    aktif:Boolean,aksi:()->Unit){
+    aktif:Boolean,modifier:Modifier,aksi:()->Unit){
     val sumber=remember(label){MutableInteractionSource()}
-    Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
-     .alpha(if(aktif)1f else 0.45f)
-     // Pil tanpa garis tepi Tema C: alas cekung untuk
-     // Cek Update, aksen untuk Unduh/Instal.
-     // Cek Update aktif wajib terlihat aktif: alas trek
-     // plus tepi aksen, bukan abu pucat seperti mati
-     // di tema Terang (audit CI 152).
-     .permukaanRata(999.dp,if(utama)SkyGlass.aksen(gelap)
-      else SkyGlass.temaTrek(gelap),
-      if(utama)null else SkyGlass.aksen(gelap))
+    Box(modifier.heightIn(min=48.dp).widthIn(min=48.dp)
+     .alpha(if(aktif)1f else .45f)
+     .permukaanRata(12.dp,if(utama)SkyGlass.aksen(gelap)
+      else SkyGlass.pilTemaAktif(gelap),
+      if(utama)null else SkyGlass.pengaturanIkon(gelap))
      .tekanSkala(sumber)
      .clickable(sumber,indication=null,enabled=aktif){aksi()}
-     .padding(horizontal=18.dp,vertical=10.dp)
+     .padding(horizontal=8.dp,vertical=10.dp)
      .semantics{contentDescription=label},
      contentAlignment=Alignment.Center){
-     Text(label,fontSize=(13f*skalaKartu).sp,lineHeight=(19.5f*skalaKartu).sp,
+     Text(label,fontSize=(14f*skalaKartu).sp,lineHeight=(19f*skalaKartu).sp,
       fontWeight=FontWeight.Bold,maxLines=2,softWrap=true,
       overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       textAlign=androidx.compose.ui.text.style.TextAlign.Center,
       color=if(utama)SkyGlass.diAksen(gelap)
-       else SkyGlass.aksen(gelap))}}
-   TombolUpdate(if(sibukCek)"Memeriksa…" else "Cek Update",false,!sibukCek&&persen==null){cek(true)}
-   if(apkSiap!=null)TombolUpdate("Instal",true,true){instal()}
+       else SkyGlass.pengaturanIkon(gelap))}}
+   TombolUpdate(if(sibukCek)"Memeriksa…" else "Cek Update",false,
+    !sibukCek&&persen==null,Modifier.weight(1f)){cek(true)}
+   if(apkSiap!=null)TombolUpdate("Instal",true,true,Modifier.weight(1f)){instal()}
    else if(info!=null)
-    TombolUpdate("Unduh",true,persen==null&&!sibukCek){unduh()}
+    TombolUpdate("Unduh",true,persen==null&&!sibukCek,Modifier.weight(1f)){unduh()}
    }
   persen?.let{nilai->
    Spacer(Modifier.height(8.dp))

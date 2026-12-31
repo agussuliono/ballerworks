@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#062A4D</color>
-    <!-- Latar dasar aurora terang -->
-    <color name="splash_background">#D0E5F9</color>
+    <!-- Latar dasar splash v5.12 terang -->
+    <color name="splash_background">#FFFFFF</color>
 </resources>

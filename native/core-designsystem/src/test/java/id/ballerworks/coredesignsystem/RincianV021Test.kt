@@ -80,8 +80,7 @@ class RincianV021Test{
   // v0.24 Counter Case sama Netto Pres dan Output
   // Palet dan Konversi ke Pack sama Counter Case:
   // Gelap violet cyan mint, Terang violet cyan mint.
-  assertEquals(listOf(Color(0xFF90E4F6),Color(0xFF90E4F6),
-   Color(0xFFCCF888)),SkyGlass.RincianNettoPresGelap)
+  assertEquals(listOf(Color(0xFFBEF279)),SkyGlass.RincianNettoPresGelap)
   assertEquals(listOf(Color(0xFF7C3AED),Color(0xFF0284C7),
    Color(0xFF5036A3)),SkyGlass.RincianNettoPresTerang)
   // Pack satu brush untuk kolom Pack dan Netto Hasil
@@ -95,8 +94,7 @@ class RincianV021Test{
    SkyGlass.brushRincianPack(true))
   assertSame(SkyGlass.brushAngkaHasil(false),
    SkyGlass.brushRincianPack(false))
-  assertTrue(SkyGlass.brushAngkaHasil(true)!=
-   SkyGlass.brushRincianNettoPres(true))
+  assertSame(SkyGlass.brushAngkaHasil(true),SkyGlass.brushRincianNettoPres(true))
   // Flexlink dalam mint tenang, luar oranye, Sisa mint
   // tenang yang sama dengan dalam toleransi.
   assertEquals(Color(0xFF72E8BF),

@@ -1,72 +1,85 @@
-"""Rebuild original launcher assets from splash_logo.png and original alpha mask. Requires Pillow, NumPy, SciPy. Run python tools/refine_launcher.py from native or any directory."""
+"""Regenerate v5.12 identity launcher resources from the exact original APK asset.
+
+Requires Pillow and NumPy only. Usage: python native/tools/refine_launcher.py.
+Original provenance: BallerWorks-v5.12.apk, res/mipmap-xxxhdpi-v4/
+ic_launcher_foreground.png (432²). The original B silhouette matte was already
+registered in launcher_original_mask.png. res/drawable-nodpi/splash_logo.png
+is an exact copy of res/drawable-nodpi-v4/splash_logo.png (1340²), not generated.
+"""
 from pathlib import Path
-from PIL import Image,ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-base=Path(__file__).resolve().parents[1]/"app/src/main/res"
-out=base/"mipmap-xxxhdpi"
-splash=Image.open(base/'drawable-nodpi/splash_logo.png').convert('RGBA')
-mask=Image.open(Path(__file__).with_name("launcher_original_mask.png")).convert("L")
-# Existing alpha defines the original silhouette. The 1024px splash supplies
-# the original high-resolution color and fold highlights, not a redrawn logo.
-# Registration from the matching source image's bounding rectangle.
-crop=splash.crop((178,185,845,862))
-matte=Image.new('L',crop.size,0)
-matte.paste(mask.resize((643,653),Image.Resampling.LANCZOS),(12,12))
-# Recover the exact high-res antialias from source pixels in a narrow band
-# around the known silhouette, projecting against nearby original foreground
-# and background colors. This keeps the original geometry and removes navy fringes.
-from scipy.ndimage import binary_erosion,binary_dilation,distance_transform_edt
-src=np.asarray(crop,dtype=np.float32)[...,:3]
-seed=np.asarray(matte)>127
-inner=binary_erosion(seed,iterations=6)
-outer=~binary_dilation(seed,iterations=7)
-fidx=distance_transform_edt(~inner,return_distances=False,return_indices=True)
-bidx=distance_transform_edt(~outer,return_distances=False,return_indices=True)
-fg=src[fidx[0],fidx[1]]
-bg=src[bidx[0],bidx[1]]
-diff=fg-bg
-a=np.sum((src-bg)*diff,axis=2)/np.maximum(np.sum(diff*diff,axis=2),1e-3)
-a=np.clip(a,0,1)
-a[inner]=1;a[outer]=0
-safe=np.maximum(a,.06)[...,None]
-rgb=np.clip((src-bg*(1-a[...,None]))/safe,0,255)
-rgb=np.where((a<.06)[...,None],fg,rgb)
-rgba=np.concatenate([rgb,a[...,None]*255],axis=2).astype('uint8')
-mark=Image.fromarray(rgba,'RGBA')
-mark=mark.crop(mark.getchannel('A').getbbox())
-# Preserve brand shape: uniformly scale only, with safe Android mask bounds.
-size=(180,183)
-mark_hi=mark
-mark=mark.resize(size,Image.Resampling.LANCZOS)
-canvas=Image.new('RGBA',(432,432),(0,0,0,0))
-canvas.alpha_composite(mark,((432-size[0])//2,(432-size[1])//2))
-canvas.save(out/'ic_launcher_foreground.png')
-mono=Image.new('RGBA',canvas.size,'white');mono.putalpha(canvas.getchannel('A'));mono.save(out/'ic_launcher_monochrome.png')
-# Full bleed backdrop: deep navy original family, restrained blue illumination.
-# No pre-rounded frame or double border; Android's actual mask supplies shape.
-N=432;y,x=np.mgrid[0:N,0:N]/(N-1);w=(x+y)/2
-top=np.array([6,33,66]);bot=np.array([5,19,44])
-rgb=top[None,None,:]*(1-w[...,None])+bot[None,None,:]*w[...,None]
-gl1=np.exp(-(((x-.10)/.55)**2+((y-.07)/.56)**2))*0.54
-gl2=np.exp(-(((x-.90)/.68)**2+((y-.98)/.72)**2))*0.36
-rgb=rgb*(1-gl1[...,None])+np.array([12,85,145])*gl1[...,None]
-rgb=rgb*(1-gl2[...,None])+np.array([9,37,78])*gl2[...,None]
-back=Image.fromarray(np.uint8(np.clip(rgb,0,255)),'RGB').convert('RGBA');back.save(out/'ic_launcher_background.png')
-full=Image.alpha_composite(back,canvas)
-def mask_icon(im,sz,r):
- im=im.crop((72,72,360,360)).resize((sz*3,sz*3),Image.Resampling.LANCZOS)
- a=Image.new('L',im.size,0);ImageDraw.Draw(a).rounded_rectangle((0,0,im.width-1,im.height-1),radius=round(im.width*r),fill=255);im.putalpha(a)
- return im.resize((sz,sz),Image.Resampling.LANCZOS)
-mask_icon(full,192,.21).save(out/'ic_launcher.png')
-mask_icon(full,192,.5).save(out/'ic_launcher_round.png')
-# The splash lockup uses the same launcher material at higher resolution,
-# retaining the original high-resolution mark rather than enlarging a PNG icon.
-badge_n=768
-badge=back.crop((72,72,360,360)).resize((badge_n,badge_n),Image.Resampling.LANCZOS)
-badge_size=(round(size[0]*badge_n/288),round(size[1]*badge_n/288))
-badge_mark=mark_hi.resize(badge_size,Image.Resampling.LANCZOS)
-badge.alpha_composite(badge_mark,((badge_n-badge_size[0])//2,(badge_n-badge_size[1])//2))
-badge_mask=Image.new('L',badge.size)
-ImageDraw.Draw(badge_mask).rounded_rectangle((0,0,badge_n-1,badge_n-1),radius=round(badge_n*.21),fill=255)
-badge.putalpha(badge_mask)
-badge.save(base/'drawable-nodpi'/'splash_badge_refined.png')
+import hashlib
+
+TOOLS = Path(__file__).resolve().parent
+OUT = TOOLS.parent / 'app/src/main/res/mipmap-xxxhdpi'
+SOURCE = TOOLS / 'v512_launcher_foreground.png'
+N = 432
+S = 268
+CENTER_Y = 185  # measured centre of v5.12 inner badge, not the artwork bounds
+orig = Image.open(SOURCE).convert('RGB')
+assert orig.size == (N, N)
+print('Original launcher source SHA-256:', hashlib.sha256(SOURCE.read_bytes()).hexdigest())
+
+# User-selected B / Luminous Metal: preserve original hue and geometry,
+# brighten only the registered B silhouette (not the navy field or rim).
+# The tonal curve is the exact one shown in the accepted preview.
+rgb = np.asarray(orig, dtype=float)
+matte = Image.new('L', (N,N))
+matte.paste(Image.open(TOOLS/'launcher_original_mask.png').convert('L')
+            .resize((204,202),Image.Resampling.LANCZOS),(115,85))
+mask = np.asarray(matte.filter(ImageFilter.GaussianBlur(.75)),dtype=float)/255
+lum = rgb[...,0]*.2126 + rgb[...,1]*.7152 + rgb[...,2]*.0722
+desired = 255*np.power(lum/255,.44)
+gain = np.clip(desired/np.maximum(lum,1),1,2.5)
+refined = Image.fromarray(np.uint8(np.clip(rgb*(1+(gain-1)*mask)[...,None],0,255)))
+refined = refined.filter(ImageFilter.UnsharpMask(1.0,25,3))
+
+# An independent matte foreground holds the original glass badge and restrained
+# surrounding blue glow. The independent full-bleed background prevents mask
+# corners / transition parallax from exposing empty or mismatched pixels.
+art = refined.resize((S, S), Image.Resampling.LANCZOS)
+Y,X = np.mgrid[0:S,0:S]
+edge = np.maximum(abs(X-(S-1)/2), abs(Y-(S-1)/2))
+alpha = np.clip((S/2-edge)/18, 0, 1)
+art.putalpha(Image.fromarray(np.uint8(alpha*255)))
+off_x = (N-S)//2
+# The logo's actual centre was 31px above its bitmap centre; fix optic balance.
+off_y = round(N/2-CENTER_Y*S/N)
+fore = Image.new('RGBA', (N,N))
+fore.alpha_composite(art,(off_x,off_y))
+fore.save(OUT/'ic_launcher_foreground.png')
+
+back = Image.new('RGBA', (N,N), '#041326')
+back.save(OUT/'ic_launcher_background.png')
+full = Image.alpha_composite(back,fore)
+
+# System themed icon: standalone B silhouette, no baked badge/glow.
+# Original registered mark bbox = x115..319 / y85..287 (432px source).
+mono = Image.new('RGBA',(N,N),'white')
+mono_alpha = Image.new('L',(N,N))
+mark = Image.open(TOOLS/'launcher_original_mask.png').convert('L')
+mark = mark.resize((round(204*S/N),round(202*S/N)),Image.Resampling.LANCZOS)
+mono_alpha.paste(mark,(off_x+round(115*S/N),off_y+round(85*S/N)))
+mono.putalpha(mono_alpha)
+mono.save(OUT/'ic_launcher_monochrome.png')
+
+# Legacy fallback uses same adaptive art viewed at its 72dp centre crop.
+def legacy(shape):
+    im=full.crop((72,72,360,360)).resize((576,576),Image.Resampling.LANCZOS)
+    a=Image.new('L',im.size);d=ImageDraw.Draw(a)
+    d.rounded_rectangle((0,0,575,575), radius=288 if shape=='round' else 124,fill=255)
+    im.putalpha(a)
+    return im.resize((192,192),Image.Resampling.LANCZOS)
+
+legacy('square').save(OUT/'ic_launcher.png')
+legacy('round').save(OUT/'ic_launcher_round.png')
+
+# The actual original mark must stay in the central 66dp safe circle.
+for label, image in [('themed', mono_alpha), ('original badge', Image.new('L',(N,N)))]:
+    if label=='original badge':
+        d=ImageDraw.Draw(image)
+        sx=off_x+round(58*S/N); sy=off_y+round(20*S/N)
+        d.rounded_rectangle((sx,sy,off_x+round(374*S/N),off_y+round(350*S/N)),radius=round(80*S/N),fill=255)
+    yy,xx=np.where(np.asarray(image)>127)
+    assert np.max(np.hypot(xx-(N-1)/2,yy-(N-1)/2))<=132, label

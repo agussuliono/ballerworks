@@ -183,12 +183,10 @@ class TemaV022Test{
   // Pack dan Output Palet dan Konversi ke Pack tetap
   // memakai brushAngkaHasil yang sama persis.
   listOf(true,false).forEach{gelap->
-   if(gelap)assertNotEquals(SkyGlass.brushAngkaHasil(true),SkyGlass.brushRincianNettoPres(true))
-   else assertSame(SkyGlass.brushAngkaHasil(false),SkyGlass.brushRincianNettoPres(false))
+   assertSame(SkyGlass.brushAngkaHasil(gelap),SkyGlass.brushRincianNettoPres(gelap))
    assertSame(SkyGlass.brushAngkaHasil(gelap),
     SkyGlass.brushRincianPack(gelap))}
-  assertEquals(listOf(Color(0xFF90E4F6),
-   Color(0xFF90E4F6),Color(0xFFCCF888)),
+  assertEquals(listOf(Color(0xFFBEF279)),
    SkyGlass.RincianNettoPresGelap)
   assertEquals(angkaTerang,SkyGlass.RincianNettoPresTerang)
   assertEquals(SkyGlass.RincianNettoPresGelap,
