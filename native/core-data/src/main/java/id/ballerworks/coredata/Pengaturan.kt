@@ -349,6 +349,8 @@ object PenyimpananDraft{
  private val kunciAntre=Any()
  @Volatile private var terakhirDiterima:DraftLaporan?=null
  @Volatile private var urutanTertulisDraft=0L
+ private var pembersihBerjalan=false
+ private var callbackTerbaru:((Boolean)->Unit)?=null
  private val pelaksana=Executors.newSingleThreadExecutor{runnable->
   Thread(runnable,"ballerworks-draft").apply{isDaemon=true}}
  fun muat(ctx:Context):DraftLaporan?{
@@ -388,11 +390,29 @@ object PenyimpananDraft{
   synchronized(kunciAntre){
    val lama=terakhirDiterima
    if(lama!=null&&!bolehTulisDraft(d.urutan,lama.urutan))return
-   terakhirDiterima=d
+   terakhirDiterima=d;callbackTerbaru=onHasil
+   if(pembersihBerjalan)return
+   pembersihBerjalan=true
+   // At most one worker; coalesce a burst of rapid taps to the newest
+   // snapshot instead of committing an old disk entry for every keystroke.
    pelaksana.execute{
-    val hasil=try{flush(app,d)}catch(e:Exception){false}
-    if(hasil)urutanTertulisDraft=maxOf(urutanTertulisDraft,d.urutan)
-    if(terakhirDiterima===d)try{onHasil(hasil)}catch(_:Exception){}
+    while(true){
+     val snapshot=synchronized(kunciAntre){terakhirDiterima}
+     if(snapshot==null){synchronized(kunciAntre){pembersihBerjalan=false};break}
+     val hasil=try{flush(app,snapshot)}catch(e:Exception){false}
+     if(hasil)urutanTertulisDraft=maxOf(urutanTertulisDraft,snapshot.urutan)
+     val selesai=synchronized(kunciAntre){
+      if(terakhirDiterima===snapshot){
+       val callback=callbackTerbaru
+       callbackTerbaru=null;pembersihBerjalan=false
+       true to callback
+      }else false to null
+     }
+     if(selesai.first){
+      if(terakhirDiterima===snapshot)try{selesai.second?.invoke(hasil)}catch(_:Exception){}
+      return@execute
+     }
+    }
    }
   }
  }

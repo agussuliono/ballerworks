@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import id.ballerworks.coredata.DraftLaporan
+import id.ballerworks.coredata.EntriRiwayat
+import id.ballerworks.coredata.PenyimpananRiwayat
 import id.ballerworks.coredata.PenyimpananDraft
 import id.ballerworks.coredomain.*
 import id.ballerworks.coredesignsystem.*
@@ -111,7 +113,7 @@ internal fun lantaiDonorDp(satuanDp:Float,isiDonor:String,
   minOf(satuanDp,isiDonor.length*14f*skalaFont+10f)))
 /** Draft wajib flush saat aplikasi berhenti, bukan menunggu debounce. */
 internal fun perluFlushDraft(peristiwa:String):Boolean=
- peristiwa=="ON_STOP"
+ peristiwa=="ON_STOP"||peristiwa=="ON_PAUSE"
 
 /**
  * Baris berbobot yang membaca bobot animasi hanya di fase layout.
@@ -168,7 +170,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
  tanggalOtomatis:Boolean=true,panelTerbuka:Boolean=false,
  // Hasil autosave draft dilaporkan ke induk supaya kegagalan
  // diberitahukan pengguna, bukan diam (audit v0.20).
- onAutosaveDraft:(Boolean)->Unit={},onBukaGrid:(()->Unit)?=null){
+ onAutosaveDraft:(Boolean)->Unit={},onBukaGrid:(()->Unit)?=null,
+ permintaanRiwayat:Int=0){
  val ctx=LocalContext.current
  val kunciNilai=listOf("sisaCase","sisaBal","sisaPres","totalCase",
   "totalBal","totalPres","printing","flex","balAktual","presAktual")
@@ -234,6 +237,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
   mutableStateOf<Pair<String,String>?>(null)}
  var aktualBekuBobot by remember{mutableFloatStateOf(1f)}
  var rincian by remember{mutableStateOf(false)}
+ var riwayatTerbuka by rememberSaveable{mutableStateOf(false)}
+ var pesanRiwayat by remember{mutableStateOf<String?>(null)}
+ var menyimpanRiwayat by remember{mutableStateOf(false)}
+ val scopeRiwayat=rememberCoroutineScope()
  // Detail peringatan Case beda: teks ringkas di entry,
  // detail lengkap hanya dialog ini atau Rincian.
  var detailCaseBeda by remember{mutableStateOf(false)}
@@ -260,6 +267,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
  var tutupShiftSama by remember{mutableStateOf(false)}
  var sesiBand by remember{mutableIntStateOf(0)}
  var tokenJadwalShift by remember{mutableIntStateOf(-1)}
+ var permintaanRiwayatTerakhir by rememberSaveable{mutableIntStateOf(0)}
+ LaunchedEffect(permintaanRiwayat){
+  if(permintaanRiwayat>0&&permintaanRiwayat!=permintaanRiwayatTerakhir){
+   permintaanRiwayatTerakhir=permintaanRiwayat
+   aktif=null;band=null;rincian=false;riwayatTerbuka=true
+  }
+ }
  // Satu pintu perubahan band: sesi naik pada tiap buka tutup dan
  // ganti jenis supaya timer tutup Shift sesi lama gugur. Jenis
  // terakhir dipertahankan selama exit agar isi tidak bermorfologi.
@@ -267,7 +281,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   if(band==jenisBaru)return
   band=jenisBaru;sesiBand++
   if(jenisBaru!=null)bandTerakhir=jenisBaru}
- // Simpan draft debounce di IO supaya ketikan tidak menunggu
+ // Antre draft terbaru di IO supaya ketikan tidak menunggu
  // commit SharedPreferences di utas utama. Flush onDispose di IO
  // tetap pengaman dan urutan simpan menolak tulisan lama yang
  // terlambat selesai sesudah flush.
@@ -280,12 +294,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
  var draftPertama by remember{mutableStateOf(true)}
  LaunchedEffect(draftKini){
   if(draftPertama){draftPertama=false;return@LaunchedEffect}
+  pesanRiwayat=null
   val urutan=urutanDraft.incrementAndGet()
-  delay(400)
+  // Enqueue immediately; the background writer coalesces rapid changes.
   PenyimpananDraft.simpanAsync(ctx.applicationContext,
    draftKini.copy(urutan=urutan),onAutosaveDraft)}
  // ON_STOP mengantre snapshot terbaru tanpa blocking UI.
- // Debounce lama ditolak oleh antrean dan gerbang nomor urutan.
+ // Snapshot usang ditolak oleh antrean dan gerbang nomor urutan.
  DisposableEffect(ctx){
   val pemilik=ctx as? androidx.lifecycle.LifecycleOwner
   val pengamat=androidx.lifecycle.LifecycleEventObserver{_,e->
@@ -706,16 +721,52 @@ private fun millisDariTanggal(t:LocalDate):Long=
     galatTampil(kolom.kunci)?.let{GalatKolom(it)}}}
  // Back berjenjang lapisan teratas; panel laci ditangani MainActivity.
  BackHandler(!panelTerbuka&&(pilihTanggal||konfirmasiReset||
-  konfirmasiWA||rincian||detailCaseBeda||band!=null||
+  konfirmasiWA||rincian||riwayatTerbuka||detailCaseBeda||band!=null||
   aktif!=null)){
   when{detailCaseBeda->detailCaseBeda=false
    pilihTanggal->pilihTanggal=false
    konfirmasiReset||konfirmasiWA->{konfirmasiReset=false;konfirmasiWA=false}
+   riwayatTerbuka->riwayatTerbuka=false
    rincian->rincian=false
    band!=null->ubahBand(null)
    else->aktif=null}}
  val adaIsi=nilai.values.any{it.isNotBlank()}||catatan.isNotBlank()
  val bisaKirim=hasil.status=="valid"&&mesin.isNotBlank()
+ fun buatSnapshotRiwayat():EntriRiwayat?{
+  if(!bisaKirim)return null
+  val isi=HitungProduksi.teksSalin(mesin,hasil,catatan,
+   if(akhirPekan)n("balAktual") to n("presAktual") else null)
+  return EntriRiwayat(draftKini.copy(urutan=0),hasil.nettoPresTampil,
+   hasil.counterCase,hasil.nettoPresTampil*10,hasil.statusFlexlink,isi,tolBawah,tolAtas)
+ }
+ fun simpanKeRiwayat(){
+  if(menyimpanRiwayat)return
+  val arsip=buatSnapshotRiwayat()?:return
+  getarHalus(ctx,getar);menyimpanRiwayat=true;pesanRiwayat=null
+  scopeRiwayat.launch{
+   try{
+    val baru=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+     PenyimpananRiwayat.dari(ctx).simpan(arsip)
+    }
+    pesanRiwayat=if(baru)"Laporan tersimpan di perangkat." else "Laporan ini sudah tersimpan."
+   }catch(e:kotlinx.coroutines.CancellationException){throw e}
+   catch(e:Exception){pesanRiwayat="Laporan gagal disimpan. Coba lagi."}
+   finally{menyimpanRiwayat=false}
+  }
+ }
+ fun muatRiwayat(r:EntriRiwayat){
+  val d=r.draft
+  val bagian=d.nilai.split("|")
+  aktif=null;ubahBand(null);riwayatTerbuka=false;rincian=false
+  nilai.keys.toList().forEach{k->nilai[k]=""}
+  kunciNilai.forEachIndexed{i,k->nilai[k]=bagian.getOrElse(i){""}}
+  akhirPekan=d.akhirPekan;tanggal=d.tanggalMillis;tanggalManual=true
+  mesin=d.mesin;shift=normalisasiShift(d.shift);catatan=d.catatan;caseSigRef=d.caseSig
+  aktualBeku=null;teksSisaBeku=null;ujungPekan=null
+  val urutan=urutanDraft.incrementAndGet()
+  PenyimpananDraft.simpanAsync(ctx.applicationContext,d.copy(tanggalManual=true,urutan=urutan),onAutosaveDraft)
+ }
+
  fun mintaKirim(){
    if(!bisaKirim){aktif=null;sesiDialog++;konfirmasiWA=true;return}
   if(hasil.status=="valid"&&mesin.isNotBlank()){
@@ -724,7 +775,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
  // TalkBack: semantik latar dibersihkan selama overlay terbuka
  // dan tiap overlay membawa paneTitle-nya sendiri di bawah.
  val overlayTerbuka=pilihTanggal||konfirmasiReset||
-  konfirmasiWA||rincian||detailCaseBeda
+  konfirmasiWA||rincian||riwayatTerbuka||detailCaseBeda
  // Kelengkapan aktual dari nilai kolom di pasangan mana pun
  // nilai Bal dan Pres sedang berada. Toggle hanya memindah
  // nilai antar pasangan, jadi kelengkapan ini tidak berubah
@@ -2567,7 +2618,25 @@ private fun millisDariTanggal(t:LocalDate):Long=
         fontSize=14.sp,lineHeight=20.sp,
         fontWeight=FontWeight.Bold,
         fontFamily=FontPlusJakartaSans))}}}
-   }}}}}}
+    Spacer(Modifier.height(16.dp))
+    Button(onClick={simpanKeRiwayat()},enabled=bisaKirim&&!menyimpanRiwayat,
+     modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("simpan-riwayat"),
+     shape=RoundedCornerShape(14.dp),
+     colors=ButtonDefaults.buttonColors(containerColor=SkyGlass.aksen(gelap),contentColor=SkyGlass.diAksen(gelap))){
+      Text(if(menyimpanRiwayat)"Menyimpan..." else "Simpan ke Riwayat",fontWeight=FontWeight.Bold)
+    }
+    pesanRiwayat?.let{pesan->Text(pesan,color=if(pesan.contains("gagal"))SkyGlass.warn(gelap) else SkyGlass.aksen(gelap),
+     fontSize=12.sp,modifier=Modifier.fillMaxWidth().padding(top=8.dp).semantics{liveRegion=LiveRegionMode.Polite})}
+    TextButton(onClick={rincian=false;riwayatTerbuka=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
+      Text("Lihat Riwayat",color=SkyGlass.aksen(gelap))}
+   }}}}}
+ // History is a separate, read-only modal; the current draft remains live behind it.
+ Box(Modifier.fillMaxSize()){
+  LapisanGeser(riwayatTerbuka,geserY=10.dp,durasiMasuk=240,durasiKeluar=200,penuh=true){
+   RiwayatScreen(gelap,adaIsi,onTutup={riwayatTerbuka=false},onMuat={muatRiwayat(it)})
+  }
+ }
+}
 
 /** Angka hero hitung naik/turun 300ms easeOutCubic v5.12, tnum. */
 @Composable private fun AngkaHero(nilai:Int,ukuran:TextUnit,gelap:Boolean,

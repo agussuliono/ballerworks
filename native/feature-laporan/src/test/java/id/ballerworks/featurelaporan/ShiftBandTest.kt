@@ -56,7 +56,7 @@ class ShiftBandTest{
 
  @Test fun flushDraftHanyaOnStop(){
   assertTrue(perluFlushDraft("ON_STOP"))
-  assertFalse(perluFlushDraft("ON_PAUSE"))
+  assertTrue(perluFlushDraft("ON_PAUSE"))
   assertFalse(perluFlushDraft("ON_START"))}
 
  @Test fun jedaTutupShift(){

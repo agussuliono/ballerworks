@@ -69,3 +69,8 @@ Remove the moving specular sweep after visual review. Preserve the soft aurora d
 - Native keypad has a wide zero, explicit Tutup and at least 48dp key height. The complete report output folds away during entry; the same compact live summary adapts to available report space or stays pinned to the keypad on short displays. The keypad surface floats on the original aurora without a separate backdrop layer.
 - Floating keypad retains one glass card. Its surrounding margin is transparent, without a full-width backdrop or scrim. The adaptive summary on a short viewport stays within that glass card.
 - Refined splash shares the new original-brand badge and aurora palette. 740ms one-pass entrance/dissolve (260ms static if reduced motion); no progress simulation, orbit, or repeated flash. Android's system splash stays empty to avoid duplicate icons.
+
+## 1.0.23 preview — daily workflow and reliability
+- Private SQLite report archive. Save a valid report explicitly from Rincian; exact snapshot duplicates are idempotent, distinct revisions remain separate. Search by date, machine or shift; inspect stored output and message read-only, copy, or confirm replacing the current draft. No report is marked as WhatsApp-sent.
+- Draft writer enqueues each changed snapshot promptly, coalesces bursts on one background worker, guards against stale sequence writes, and flushes on pause/stop. No main-thread disk commit.
+- Grid Foto gives short selection feedback, preserves existing edits if re-selection fails, supports cancellation and explicit retry of the HD export, and keeps preview/export local.

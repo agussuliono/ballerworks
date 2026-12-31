@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.*
@@ -757,6 +758,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  var keluarDiminta by remember{mutableStateOf(false)}
  var memuatFoto by remember{mutableStateOf(false)}
  var pesanGalat by remember{mutableStateOf<String?>(null)}
+ var galatEkspor by remember{mutableStateOf(false)}
+ var pesanFoto by remember{mutableStateOf<String?>(null)}
+ LaunchedEffect(pesanFoto){if(pesanFoto!=null){delay(2200);pesanFoto=null}}
  // Satu foto terpilih untuk bar Ganti dan Pas dan Penuh dan Hapus.
  var terpilih by remember{mutableIntStateOf(-1)}
  // Perintah Pas atau Penuh dari bar aksi ke sel terpilih. Nomor
@@ -896,6 +900,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   berkasEksporPath.takeIf{it.isNotEmpty()}
    ?.let{File(it)}?.takeIf{it.exists()})}
  var eksporBerjalan by remember{mutableStateOf(false)}
+ var jobEkspor by remember{mutableStateOf<Job?>(null)}
+ var membatalkanEkspor by remember{mutableStateOf(false)}
  var progresEkspor by remember{mutableIntStateOf(0)}
  var menyimpanPerangkat by remember{mutableStateOf(false)}
  var pesanSimpan by remember{mutableStateOf<String?>(null)}
@@ -941,7 +947,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   pratinjauBitmap?.let{if(!it.isRecycled)it.recycle()}
   pratinjauBitmap=null}
  val sibuk=eksporBerjalan||memuatFoto||menyimpanPerangkat
- fun invalidasiEkspor(){berkasEkspor=null;pesanSimpan=null;bebasPratinjau()
+ fun invalidasiEkspor(){berkasEkspor=null;pesanSimpan=null;galatEkspor=false;bebasPratinjau()
   generasiEdit++;editKotor=true}
  // Setup sinkron dua arah tanpa menimpa perubahan luar (tema dll).
  var setup by remember{mutableStateOf(pengaturan)}
@@ -1086,7 +1092,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    langkah="editor";return}
   jobMuat?.cancel()
   val generasi=++generasiMuat
-  memuatFoto=true;pesanGalat=null
+  memuatFoto=true;pesanGalat=null;galatEkspor=false;pesanFoto=null
   jobMuat=scope.launch{
    val terkumpul=mutableListOf<Pair<Uri,Bitmap>>()
    var gagal=0
@@ -1102,6 +1108,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      bebaskanBitmaps(terkumpul.map{it.second});return@launch}
     if(terkumpul.isEmpty()){
      pesanGalat="Foto gagal dimuat. Coba pilih foto lain."
+     return@launch}
+    // A failed re-selection must not silently delete an existing collage.
+    if(mode==ModeGaleri.EDITOR&&gagal>0&&bitmaps.isNotEmpty()){
+     bebaskanBitmaps(terkumpul.map{it.second},bitmaps)
+     pesanGalat="Sebagian foto tidak bisa dibuka. Kolase sebelumnya dipertahankan; pilih ulang foto yang tersedia."
      return@launch}
     if(mode==ModeGaleri.GANTI_SATU&&
      targetSnapshot in bitmaps.indices){
@@ -1156,7 +1167,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     // Pilihan foto awal saja bukan edit belum disimpan.
     if(mode==ModeGaleri.AWAL)editKotor=false
     if(gagal>0)pesanGalat=
-     "$gagal foto gagal dimuat dan dilewati."}
+     "$gagal foto gagal dimuat dan dilewati."
+    else pesanFoto=when(mode){
+     ModeGaleri.GANTI_SATU->"Foto diganti"
+     ModeGaleri.TAMBAH->"${terkumpul.size} foto ditambahkan"
+     else->"${bitmaps.size} foto siap diedit"
+    }}
    catch(e:CancellationException){
     bebaskanBitmaps(terkumpul.map{it.second});throw e}
    catch(e:OutOfMemoryError){
@@ -1209,14 +1225,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   sheetTerbuka=false;sheetExpanded=false
   // Cache thumbnail galeri tidak ikut menanggung puncak ekspor.
   bersihkanCacheThumb();bebasPratinjau()
-  eksporBerjalan=true;progresEkspor=0;pesanSimpan=null;pesanGalat=null
+  eksporBerjalan=true;membatalkanEkspor=false;galatEkspor=false;progresEkspor=0;pesanSimpan=null;pesanGalat=null
   val generasiEkspor=generasiMuat
   val generasiEditEkspor=generasiEdit
   // Snapshot: ubah setup/foto selama ekspor tidak ikut terbawa.
   val uriSnap=urisFoto;val selsSnap=sels.map{it.copy()}
   val polaSnap=pola;val setupSnap=setup
   val tx=teksX;val ty=teksY
-  scope.launch{
+  jobEkspor=scope.launch{
    var belumDiambil:HasilEkspor?=null
    try{val dir=File(ctx.cacheDir,"ekspor").apply{mkdirs()}
     val hasil=withContext(Dispatchers.Default){
@@ -1234,16 +1250,18 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      langkah="pratinjau";editKotor=false}
     else{hasil.berkas.delete()
      hasil.pratinjau?.let{if(!it.isRecycled)it.recycle()}}}
-   catch(e:CancellationException){throw e}
+   catch(e:CancellationException){
+    if(membatalkanEkspor)pesanFoto="Ekspor dibatalkan. Edit tetap aman."
+    throw e}
    catch(e:OutOfMemoryError){
-    pesanGalat="Memori tidak cukup untuk ekspor HD. "+
+    galatEkspor=true;pesanGalat="Memori tidak cukup untuk ekspor HD. "+
      "Kurangi jumlah foto lalu coba lagi."}
    catch(e:Exception){
-    pesanGalat="Ekspor gagal. Periksa foto lalu coba lagi."}
+    galatEkspor=true;pesanGalat="Ekspor gagal. Periksa foto lalu coba lagi."}
    finally{
     belumDiambil?.let{hasil->hasil.berkas.delete()
      hasil.pratinjau?.let{if(!it.isRecycled)it.recycle()}}
-    eksporBerjalan=false}}}
+    eksporBerjalan=false;membatalkanEkspor=false;jobEkspor=null}}}
  fun kirimWa(){val f=berkasEkspor
   if(f==null||!f.isFile||f.length()<=0L){
    pesanGalat="Berkas hasil akhir tidak ditemukan. "+
@@ -1359,7 +1377,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       fontWeight=FontWeight.Bold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.semantics{heading()})
-     if(langkah=="editor"&&bitmaps.isNotEmpty())Text("${bitmaps.size} foto  ·  4096 × 4096",color=SkyGlass.redup(gelap),fontSize=11.sp,lineHeight=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+     if(langkah=="editor"&&bitmaps.isNotEmpty())Text(pesanFoto?:"${bitmaps.size} foto  ·  4096 × 4096",color=SkyGlass.redup(gelap),fontSize=11.sp,lineHeight=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
     }
     if(langkah=="editor"){
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
@@ -1389,7 +1407,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    Text(pesanGalat!!,color=SkyGlass.galatTeks(gelap),fontSize=13.sp,lineHeight=18.sp,
     fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f)
      .semantics{liveRegion=LiveRegionMode.Polite})
-   TextButton(onClick={pesanGalat=null},
+   if(galatEkspor&&!sibuk&&langkah=="editor")
+    TextButton(onClick={ekspor()},modifier=Modifier.heightIn(min=48.dp).testTag("ulang-ekspor")){
+     Text("Coba lagi",fontWeight=FontWeight.Bold)}
+   else TextButton(onClick={pesanGalat=null;galatEkspor=false},
     modifier=Modifier.heightIn(min=48.dp)){
     Text("Tutup",fontWeight=FontWeight.ExtraBold)}}
   if(memuatFoto)Row(Modifier.fillMaxWidth()
@@ -1407,10 +1428,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    LinearProgressIndicator(progress={progresEkspor.coerceIn(0,semua).toFloat()/semua},
     color=SkyGlass.aksen(gelap),trackColor=SkyGlass.permukaanDalam(gelap),
     modifier=Modifier.fillMaxWidth().semantics{contentDescription="Progres ekspor HD"})
-   Text(if(progresEkspor>=semua)"Menyelesaikan JPEG HD…"
-    else "Menyiapkan foto ${progresEkspor.coerceIn(0,semua)} dari $semua",
-    color=warnaTeks,fontSize=13.sp,lineHeight=18.sp,
-    modifier=Modifier.padding(top=6.dp).semantics{liveRegion=LiveRegionMode.Polite})
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+    Text(if(membatalkanEkspor)"Membatalkan ekspor…"
+     else if(progresEkspor>=semua)"Menyelesaikan JPEG HD…"
+     else "Menyiapkan foto ${progresEkspor.coerceIn(0,semua)} dari $semua",
+     color=warnaTeks,fontSize=13.sp,lineHeight=18.sp,
+     modifier=Modifier.weight(1f).padding(top=6.dp).semantics{liveRegion=LiveRegionMode.Polite})
+    TextButton(onClick={membatalkanEkspor=true;jobEkspor?.cancel()},
+     enabled=!membatalkanEkspor,modifier=Modifier.heightIn(min=48.dp).testTag("batal-ekspor")){
+     Text("Batal")}
+   }
   }
   when(langkah){
   "pratinjau"->{
