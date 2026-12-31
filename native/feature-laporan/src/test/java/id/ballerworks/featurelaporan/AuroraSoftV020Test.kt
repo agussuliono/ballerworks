@@ -65,7 +65,7 @@ class AuroraSoftV020Test{
   // atas stop bawah kartu EDE7FB.
   listOf(SkyGlass.SelCekungTerangAtas,
    SkyGlass.SelCekungTerangBawah).forEach{sel->
-   assertTrue(luminansi(sel.red,sel.green,sel.blue)>
+   assertTrue(luminansi(sel.red,sel.green,sel.blue)<
     luminansi(SkyGlass.KartuAuroraTerangBawah.red,
      SkyGlass.KartuAuroraTerangBawah.green,
      SkyGlass.KartuAuroraTerangBawah.blue))

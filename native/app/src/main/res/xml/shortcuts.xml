@@ -5,7 +5,7 @@
   android:shortcutShortLabel="@string/pintasan_laporan"
   android:shortcutLongLabel="@string/pintasan_laporan_panjang">
   <intent android:action="android.intent.action.VIEW"
-   android:targetPackage="id.ballerworks.native"
+   android:targetPackage="@string/pintasan_target_package"
    android:targetClass="id.ballerworks.app.MainActivity">
    <extra android:name="layar" android:value="0"/>
   </intent>
@@ -16,7 +16,7 @@
   android:shortcutShortLabel="@string/pintasan_grid_foto"
   android:shortcutLongLabel="@string/pintasan_grid_foto_panjang">
   <intent android:action="android.intent.action.VIEW"
-   android:targetPackage="id.ballerworks.native"
+   android:targetPackage="@string/pintasan_target_package"
    android:targetClass="id.ballerworks.app.MainActivity">
    <extra android:name="layar" android:value="1"/>
   </intent>

@@ -34,17 +34,13 @@ class V021AppCoreTest{
   assertEquals(1f,pecahanTransisiSplash(0f,true),0.0001f)}
  // Font besar: panel melebar sebanding porsi label, font
  // normal persis geometri lama, tidak pernah keluar layar.
- @Test fun lebarPanelFontBesarTidakMemecahLabel(){
-  assertEquals(204f,lebarPanelDp(360f,1f),0.01f)
-  assertEquals(288f,lebarPanelDp(800f,1f),0.01f)
-  // 84 tetap + 120 label x skala font.
-  assertEquals(240f,lebarPanelDp(360f,1.3f),0.01f)
-  // Audit CI 152: skala efektif panel dibatasi 1,3x, panel
-  // font besar tidak lagi 324dp mendominasi layar.
-  assertEquals(240f,lebarPanelDp(360f,2f),0.01f)
-  assertEquals(240f,lebarPanelDp(360f,3f),0.01f)
+ @Test fun lebarPanelStudioMengikutiLayarDanFont(){
+  assertEquals(259.2f,lebarPanelDp(360f,1f),0.02f)
+  assertEquals(320f,lebarPanelDp(800f,1f),0.02f)
+  assertTrue(lebarPanelDp(360f,1.3f)>lebarPanelDp(360f,1f))
+  assertEquals(lebarPanelDp(360f,1.3f),lebarPanelDp(360f,2f),0.01f)
   assertTrue(lebarPanelDp(320f,2f)<=304f)
-  assertEquals(204f,lebarPanelDp(360f,Float.NaN),0.01f)}
+  assertEquals(lebarPanelDp(360f,1f),lebarPanelDp(360f,Float.NaN),0.01f)}
  // Panel v0.237: blur dinamis dihapus, gelap scrim tetap
  // mengikuti satu progres panel yang sama, termasuk saat
  // menutup sampai normal lagi.

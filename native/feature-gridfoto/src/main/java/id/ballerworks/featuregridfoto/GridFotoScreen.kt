@@ -22,6 +22,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.alpha
@@ -527,6 +529,13 @@ fun aksiKembaliEditor(sibuk:Boolean,dialogTerbuka:Boolean,
   else->AksiKembali.KELUAR_GRIDFOTO}
 /** Batal galeri: galeri awal dan galeri dari editor keluar
  * Grid Foto; tambah/ganti kembali editor. */
+/** Aksi foto langsung dari dock tanpa mengganggu edit yang ada. */
+internal fun bilaFotoDock(jumlah:Int,terpilih:Int):ModeGaleri?=when{
+ jumlah<=0->ModeGaleri.AWAL
+ jumlah<10->ModeGaleri.TAMBAH
+ terpilih in 0 until jumlah->ModeGaleri.GANTI_SATU
+ else->null
+}
 fun batalGaleriKeluar(mode:ModeGaleri):Boolean=
  mode==ModeGaleri.AWAL||mode==ModeGaleri.EDITOR
 enum class AksiKeluarX{ABAIKAN_SIBUK,TUTUP_DIALOG,
@@ -759,6 +768,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // Langkah dan galeri tidak saveable: sesudah proses mati foto
  // kosong dan editor mulai bersih tanpa dialog atau preview basi.
  var langkah by remember{mutableStateOf("editor")}
+ val kurangiMotion=LocalGerakKurangi.current
+ val progresLangkah=remember{Animatable(1f)}
+ LaunchedEffect(langkah,kurangiMotion){
+  if(kurangiMotion)progresLangkah.snapTo(1f)
+  else{
+   progresLangkah.snapTo(0f)
+   progresLangkah.animateTo(1f,pegasKritis(MotionBallerWorks.PREVIEW_MS))
+  }
+ }
  var galeriTerbuka by remember{mutableStateOf(false)}
  var modeGaleri by remember{mutableStateOf(ModeGaleri.AWAL)}
  // Keadaan tukar foto: sumber/target untuk sorotan, geser dibaca di
@@ -878,6 +896,39 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   berkasEksporPath.takeIf{it.isNotEmpty()}
    ?.let{File(it)}?.takeIf{it.exists()})}
  var eksporBerjalan by remember{mutableStateOf(false)}
+ var progresEkspor by remember{mutableIntStateOf(0)}
+ var menyimpanPerangkat by remember{mutableStateOf(false)}
+ var pesanSimpan by remember{mutableStateOf<String?>(null)}
+ var berkasSimpan by remember{mutableStateOf<File?>(null)}
+ val simpanDokumen=rememberLauncherForActivityResult(
+  ActivityResultContracts.CreateDocument("image/jpeg")){tujuan->
+  val sumber=berkasSimpan
+  berkasSimpan=null
+  if(tujuan==null||sumber==null){menyimpanPerangkat=false}
+  else scope.launch{
+   try{
+    withContext(Dispatchers.IO){
+     ctx.contentResolver.openOutputStream(tujuan,"wt")?.use{keluar->
+      sumber.inputStream().use{it.copyTo(keluar)}
+     }?:throw IOException("Penyimpanan tujuan tidak tersedia")
+    }
+    pesanSimpan="Foto HD tersimpan di perangkat.";pesanGalat=null
+   }catch(e:CancellationException){throw e}
+   catch(e:Exception){pesanGalat="Foto belum tersimpan. Coba pilih lokasi lain."}
+   finally{menyimpanPerangkat=false}
+  }
+ }
+ fun simpanKePerangkat(){
+  if(menyimpanPerangkat)return
+  val f=berkasEkspor
+  if(f==null||!f.isFile||f.length()==0L){
+   pesanGalat="Berkas hasil akhir tidak ditemukan. Buat ulang foto.";return}
+  berkasSimpan=f;menyimpanPerangkat=true;pesanSimpan=null
+  try{ simpanDokumen.launch("BallerWorks-GridFoto-"+System.currentTimeMillis()+".jpg") }
+  catch(e:Exception){berkasSimpan=null;menyimpanPerangkat=false
+   pesanGalat="Pemilih lokasi penyimpanan tidak tersedia."}
+ }
+
  LaunchedEffect(berkasEkspor){
   berkasEksporPath=berkasEkspor?.absolutePath?:""}
  var kirimTerakhir by remember{mutableLongStateOf(0L)}
@@ -889,8 +940,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  fun bebasPratinjau(){
   pratinjauBitmap?.let{if(!it.isRecycled)it.recycle()}
   pratinjauBitmap=null}
- val sibuk=eksporBerjalan||memuatFoto
- fun invalidasiEkspor(){berkasEkspor=null;bebasPratinjau()
+ val sibuk=eksporBerjalan||memuatFoto||menyimpanPerangkat
+ fun invalidasiEkspor(){berkasEkspor=null;pesanSimpan=null;bebasPratinjau()
   generasiEdit++;editKotor=true}
  // Setup sinkron dua arah tanpa menimpa perubahan luar (tema dll).
  var setup by remember{mutableStateOf(pengaturan)}
@@ -1158,7 +1209,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   sheetTerbuka=false;sheetExpanded=false
   // Cache thumbnail galeri tidak ikut menanggung puncak ekspor.
   bersihkanCacheThumb();bebasPratinjau()
-  eksporBerjalan=true;pesanGalat=null
+  eksporBerjalan=true;progresEkspor=0;pesanSimpan=null;pesanGalat=null
   val generasiEkspor=generasiMuat
   val generasiEditEkspor=generasiEdit
   // Snapshot: ubah setup/foto selama ekspor tidak ikut terbawa.
@@ -1166,9 +1217,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   val polaSnap=pola;val setupSnap=setup
   val tx=teksX;val ty=teksY
   scope.launch{
+   var belumDiambil:HasilEkspor?=null
    try{val dir=File(ctx.cacheDir,"ekspor").apply{mkdirs()}
     val hasil=withContext(Dispatchers.Default){
-     exportDariUri(dir,uriSnap,selsSnap,polaSnap,setupSnap,tx,ty,ctx)}
+     exportDariUri(dir,uriSnap,selsSnap,polaSnap,setupSnap,tx,ty,ctx){jumlah->
+      withContext(Dispatchers.Main.immediate){progresEkspor=jumlah}
+     }.also{belumDiambil=it}}
+    belumDiambil=null
     // Hasil hanya dipakai bila tidak ada edit selama ekspor;
     // kontrol nonaktif selama ekspor, penjaga ini untuk edit
     // dari jalur lain supaya berkas basi tidak tampil.
@@ -1179,12 +1234,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      langkah="pratinjau";editKotor=false}
     else{hasil.berkas.delete()
      hasil.pratinjau?.let{if(!it.isRecycled)it.recycle()}}}
+   catch(e:CancellationException){throw e}
    catch(e:OutOfMemoryError){
     pesanGalat="Memori tidak cukup untuk ekspor HD. "+
      "Kurangi jumlah foto lalu coba lagi."}
    catch(e:Exception){
     pesanGalat="Ekspor gagal. Periksa foto lalu coba lagi."}
-   finally{eksporBerjalan=false}}}
+   finally{
+    belumDiambil?.let{hasil->hasil.berkas.delete()
+     hasil.pratinjau?.let{if(!it.isRecycled)it.recycle()}}
+    eksporBerjalan=false}}}
  fun kirimWa(){val f=berkasEkspor
   if(f==null||!f.isFile||f.length()<=0L){
    pesanGalat="Berkas hasil akhir tidak ditemukan. "+
@@ -1261,7 +1320,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Box(modifierSimpan.heightIn(min=48.dp)
      .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(if(gelap)SolidColor(SkyGlass.Lime) else SkyGlass.brushTombolUtama(gelap))
+     .background(if(gelap)SolidColor(SkyGlass.Cyan) else SkyGlass.brushTombolUtama(gelap))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
@@ -1269,8 +1328,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      .semantics{contentDescription="Selesai, ekspor HD 4096"
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
-     Text("SIMPAN",
-      color=if(gelap)Color(0xFF10240A) else Color.White,
+     Text("Ekspor HD",
+      color=if(gelap)SkyGlass.diAksen(gelap) else Color.White,
       fontSize=13.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
@@ -1298,10 +1357,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
       color=SkyGlass.teks(gelap),
-      fontSize=16.sp,lineHeight=25.sp,
-      fontWeight=FontWeight.Bold,maxLines=1,
+      fontSize=21.sp,lineHeight=27.sp,
+      fontWeight=FontWeight.ExtraBold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
-      modifier=Modifier.semantics{heading()})}
+      modifier=Modifier.semantics{heading()})
+     Text(if(langkah=="pratinjau")"JPEG · 4096 × 4096" else "${bitmaps.size} foto · Studio kolase",
+      color=SkyGlass.redup(gelap),fontSize=11.5.sp,lineHeight=16.sp,
+      maxLines=1,overflow=TextOverflow.Ellipsis)
+    }
     if(langkah=="editor"){
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
     if(langkah=="pratinjau"){
@@ -1342,6 +1405,17 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    Spacer(Modifier.width(10.dp))
    Text("Memuat foto…",color=warnaTeks,fontSize=13.sp,
     fontWeight=FontWeight.Bold)}
+  if(eksporBerjalan)Column(Modifier.fillMaxWidth()
+   .padding(horizontal=16.dp,vertical=8.dp)){
+   val semua=urisFoto.size.coerceAtLeast(1)
+   LinearProgressIndicator(progress={progresEkspor.coerceIn(0,semua).toFloat()/semua},
+    color=SkyGlass.aksen(gelap),trackColor=SkyGlass.permukaanDalam(gelap),
+    modifier=Modifier.fillMaxWidth().semantics{contentDescription="Progres ekspor HD"})
+   Text(if(progresEkspor>=semua)"Menyelesaikan JPEG HD…"
+    else "Menyiapkan foto ${progresEkspor.coerceIn(0,semua)} dari $semua",
+    color=warnaTeks,fontSize=13.sp,lineHeight=18.sp,
+    modifier=Modifier.padding(top=6.dp).semantics{liveRegion=LiveRegionMode.Polite})
+  }
   when(langkah){
   "pratinjau"->{
    val f=berkasEkspor
@@ -1411,8 +1485,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     .navigationBarsPadding().padding(horizontal=12.dp,vertical=4.dp),
     contentAlignment=Alignment.Center){
    val papanPreview=minOf(maxWidth,
-    (maxHeight-172.dp).coerceAtLeast(0.dp))
-   Column(horizontalAlignment=Alignment.CenterHorizontally,
+    (maxHeight-236.dp).coerceAtLeast(96.dp).coerceAtMost(maxHeight))
+   Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+    .graphicsLayer{
+     val f=if(kurangiMotion)1f else progresLangkah.value
+     alpha=MotionBallerWorks.alphaMasuk(f)
+     translationY=MotionBallerWorks.geserMasuk(f).dp.toPx()
+    },horizontalAlignment=Alignment.CenterHorizontally,
     verticalArrangement=Arrangement.Center){
     Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
@@ -1461,7 +1540,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       modifier=Modifier.size(36.dp)
        .semantics{contentDescription="Memuat pratinjau"},
       strokeWidth=3.dp)}
-    Spacer(Modifier.height(16.dp));Text(bitmaps.size.toString()+" foto • Siap dikirim",color=SkyGlass.redup(gelap),fontSize=13.sp);Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
+    Text("${bitmaps.size} foto · JPEG HD 4096 × 4096",
+     color=SkyGlass.redup(gelap),fontSize=13.sp,
+     fontWeight=FontWeight.SemiBold,
+     textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+    pesanSimpan?.let{Text(it,color=SkyGlass.aksen(gelap),fontSize=13.sp,
+     modifier=Modifier.padding(top=4.dp).semantics{liveRegion=LiveRegionMode.Polite})}
+    Spacer(Modifier.height(12.dp))
     // Susunan Hasil Akhir v5.12: Kirim WA hijau selebar
     // penuh 48dp radius 14 teks putih, Kembali Mengedit
     // selebar penuh di bawahnya (audit CI 152 P0 teks
@@ -1474,7 +1560,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .clip(RoundedCornerShape(14.dp))
       .background(SkyGlass.HijauWA)
       .tekanSkala(sumberWa,0.985f)
-      .clickable(sumberWa,indication=null){kirimWa()}
+      .clickable(sumberWa,indication=null,enabled=!menyimpanPerangkat){kirimWa()}
       .semantics{contentDescription="Kirim WA"},
       contentAlignment=Alignment.Center){
       Text("Kirim WA",color=Color.White,
@@ -1482,6 +1568,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        overflow=TextOverflow.Ellipsis,
        fontWeight=FontWeight.ExtraBold,
        modifier=Modifier.padding(horizontal=8.dp))}
+     OutlinedButton(onClick={simpanKePerangkat()},
+      enabled=!menyimpanPerangkat&&f!=null,
+      modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),
+      shape=RoundedCornerShape(14.dp),
+      colors=ButtonDefaults.outlinedButtonColors(contentColor=SkyGlass.aksen(gelap))){
+      Text(if(menyimpanPerangkat)"Menyimpan…" else "Simpan ke Perangkat",
+       fontSize=14.sp,fontWeight=FontWeight.ExtraBold,
+       textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+     }
      val sumberEdit=remember{MutableInteractionSource()}
      Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
       .clip(RoundedCornerShape(14.dp))
@@ -1489,7 +1584,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .border(1.dp,SkyGlass.tepiKartu(gelap),
        RoundedCornerShape(14.dp))
       .tekanSkala(sumberEdit,0.985f)
-      .clickable(sumberEdit,indication=null){
+      .clickable(sumberEdit,indication=null,enabled=!menyimpanPerangkat){
        bebasPratinjau();langkah="editor"}
       .semantics{contentDescription="Edit lagi"},
       contentAlignment=Alignment.Center){
@@ -1507,7 +1602,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // graphicsLayer saja sehingga gerak sheet tidak merekomposisi
    // papan dan tidak menganimasikan ukuran layout.
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-    .padding(horizontal=8.dp,vertical=8.dp),
+    .padding(horizontal=12.dp,vertical=10.dp),
     // Papan persegi dibatasi lebar: sisa vertikal layar
     // tinggi dibagi sama atas-bawah (tengah panggung,
     // render CI 151 kosong bawah jauh lebih besar) dan
@@ -2060,6 +2155,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        val warnaTab=if(aktifTab)SkyGlass.aksen(gelap) else SkyGlass.redup(gelap)
        Column(Modifier.weight(1f).fillMaxHeight()
         .clip(RoundedCornerShape(14.dp))
+        .background(if(aktifTab)SkyGlass.pilihanWorkspace(gelap) else Color.Transparent)
         .graphicsLayer{alpha=if(sibuk)0.72f else 1f}
         .tekanSkala(sumberTab,0.96f)
         .selectable(aktifTab,sumberTab,indication=null,role=Role.Tab,enabled=!sibuk){
@@ -2077,7 +2173,26 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
          fontWeight=if(aktifTab)FontWeight.SemiBold else FontWeight.Medium)
         Spacer(Modifier.height(3.dp))
         Box(Modifier.width(24.dp).height(2.dp).clip(RoundedCornerShape(99.dp))
-         .background(if(aktifTab)SkyGlass.aksen(gelap) else Color.Transparent))}}}}
+         .background(if(aktifTab)SkyGlass.aksen(gelap) else Color.Transparent))}}
+     val sumberTambahDock=remember{MutableInteractionSource()}
+     val dapatFoto=!sibuk&&(bitmaps.size<10||terpilih in bitmaps.indices)
+     Column(Modifier.weight(1f).fillMaxHeight()
+      .clip(RoundedCornerShape(14.dp)).alpha(if(dapatFoto)1f else 0.55f)
+      .tekanSkala(sumberTambahDock,0.96f)
+      .clickable(sumberTambahDock,indication=null,enabled=dapatFoto){
+       manajerFokus.clearFocus()
+       bilaFotoDock(bitmaps.size,terpilih)?.let{bukaGaleri(it)}
+      }
+      .semantics{role=Role.Button;contentDescription=if(bitmaps.size<10)"Tambah foto" else "Ganti foto aktif"},
+      horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+      IkonGF(if(bitmaps.size<10)JenisIkonGF.TAMBAH else JenisIkonGF.GANTI,
+       SkyGlass.aksen(gelap),24.dp)
+      Text(if(bitmaps.size<10)"Tambah Foto" else "Ganti Foto",
+       color=SkyGlass.aksen(gelap),fontSize=12.sp,lineHeight=16.sp,
+       maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
+      Spacer(Modifier.height(5.dp))
+     }
+    }}
   }
  }
  }
@@ -4546,7 +4661,7 @@ private fun tulisEkspor(dir:File,out:Bitmap,
     if(!out.compress(Bitmap.CompressFormat.JPEG,90,it))
      throw IOException("Kompresi JPEG ekspor gagal")}
    if(!part.renameTo(f))throw IOException("Gagal menyimpan ekspor")
-  }catch(e:Exception){part.delete();throw e}
+  }finally{if(part.exists())part.delete()}
   dir.listFiles{berkas->berkas.name.startsWith("grid-foto-4096-")&&
     berkas.name.endsWith(".jpg")}
    ?.sortedByDescending{it.lastModified()}
@@ -4595,14 +4710,15 @@ fun export(dir:File,bitmaps:List<Bitmap>,sels:List<Sel>,pola:Pola,
  * dan di-decode satu per satu per sel lalu langsung dibebaskan,
  * sehingga memori puncak hanya bitmap hasil dan satu foto sumber.
  */
-fun exportDariUri(dir:File,uris:List<Uri>,sels:List<Sel>,pola:Pola,
+suspend fun exportDariUri(dir:File,uris:List<Uri>,sels:List<Sel>,pola:Pola,
  setup:Pengaturan,teksX:Float=0.5f,teksY:Float=0.85f,
- ctx:android.content.Context):HasilEkspor{
+ ctx:android.content.Context,onProgress:suspend (Int)->Unit={}):HasilEkspor{
  val (out,c)=kanvasEkspor(setup)
  try{
   selPola(pola,setup.gfKolomKustom,setup.gfBarisKustom,
    setup.gfGap,setup.gfPad).forEachIndexed{i,sel->
    if(i>=uris.size)return@forEachIndexed
+   currentCoroutineContext().ensureActive()
    val amanSel=sels[i].aman()
    val hasil=decodeEkspor(ctx,uris[i],
     (sel.w*4096f).roundToInt().coerceAtLeast(1),
@@ -4612,7 +4728,10 @@ fun exportDariUri(dir:File,uris:List<Uri>,sels:List<Sel>,pola:Pola,
    try{gambarSelEkspor(c,hasil.bitmap,sel,sels[i],4096,
     radiusEkspor(setup),hasil.koreksi)}
    finally{if(!hasil.bitmap.isRecycled)
-    hasil.bitmap.recycle()}}
+    hasil.bitmap.recycle()}
+   onProgress(i+1)
+  }
+  currentCoroutineContext().ensureActive()
   gambarTeksEkspor(c,setup,teksX,teksY,4096,ctx)
  }catch(e:OutOfMemoryError){
   if(!out.isRecycled)out.recycle();throw e}
@@ -4634,4 +4753,8 @@ fun exportDariUri(dir:File,uris:List<Uri>,sels:List<Sel>,pola:Pola,
   catch(e:OutOfMemoryError){null}
   catch(e:Exception){null}
  if(!out.isRecycled)out.recycle()
+ if(!currentCoroutineContext().isActive){
+  berkas.delete();pratinjau?.let{if(!it.isRecycled)it.recycle()}
+  currentCoroutineContext().ensureActive()
+ }
  return HasilEkspor(berkas,pratinjau)}

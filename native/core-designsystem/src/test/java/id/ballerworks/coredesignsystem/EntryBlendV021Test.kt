@@ -43,7 +43,7 @@ class EntryBlendV021Test{
   SkyGlass.SelCekungTerangBawah)
 
  @Test fun radiusSelHampirKotak(){
-  assertEquals(8f,SkyGlass.RadiusSel.value)}
+  assertEquals(10f,SkyGlass.RadiusSel.value)}
 
  @Test fun selBlendSedikitLebihGelapDariKartu(){
   // Sedikit lebih gelap: luminansi di bawah semua stop
@@ -54,12 +54,10 @@ class EntryBlendV021Test{
    // v0.32 input preview sedikit lebih terang kartu.
    assertTrue(kartuGelap.minOf{kontras(sel,it)}<2.2,
     "blend Gelap ${kartuGelap.minOf{kontras(sel,it)}}")}
-  // v5.12 asli Terang Putih Bersih sedikit timbul:
-  // sel putih lebih terang dari stop bawah kartu
-  // EDE7FB dan sama stop tengah kartu putih.
+  // Studio: bidang input sedikit lebih gelap dari semua stop kartu terang.
   assertEquals(Color(0xFFE8EFF8),SkyGlass.SelCekungTerangAtas)
   selTerang.forEach{sel->
-   assertTrue(luminansi(sel)>
+   assertTrue(luminansi(sel)<
     luminansi(campur(SkyGlass.KartuAuroraTerangBawah,SkyGlass.LatarTerang)))
    // Sel tint E8EFF8 sedikit lebih gelap dari kartu putih
    // supaya terlihat; border input menegaskannya.

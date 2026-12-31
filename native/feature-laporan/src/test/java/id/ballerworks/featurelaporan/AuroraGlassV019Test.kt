@@ -42,10 +42,10 @@ class AuroraGlassV019Test{
 
  @Test fun radiusKartuV512Gelap14Terang24(){
   // v5.12 asli: radius kartu Gelap 14 dan Terang 24.
-  assertEquals(14f,SkyGlass.RadiusKartu.value)
-  assertEquals(8f,SkyGlass.RadiusSel.value)
-  assertEquals(14f,SkyGlass.radius(true).value)
-  assertEquals(24f,SkyGlass.radius(false).value)}
+  assertEquals(18f,SkyGlass.RadiusKartu.value)
+  assertEquals(10f,SkyGlass.RadiusSel.value)
+  assertEquals(18f,SkyGlass.radius(true).value)
+  assertEquals(18f,SkyGlass.radius(false).value)}
 
  @Test fun kontrasTeksDiAtasKartuAurora(){
   val kartuGelap=listOf(SkyGlass.KartuAuroraGelapAtas,

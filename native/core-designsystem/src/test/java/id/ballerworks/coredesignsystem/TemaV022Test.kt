@@ -52,18 +52,18 @@ class TemaV022Test{
  private val angkaTerang=listOf(SkyGlass.AngkaHasilVioletTerang,
   SkyGlass.AngkaHasilCyanTerang,SkyGlass.AngkaHasilMintTerang)
 
- @Test fun sapphireGelapDanPearlTerangPersis(){
+ @Test fun sapphireStudioGelapDanTerangKontras(){
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
-  assertEquals(Color(0xFF04121F),SkyGlass.LatarGelap)
-  assertEquals(Color(0xFF0B2A3D),SkyGlass.KartuAuroraGelapAtas)
+  assertEquals(Color(0xFF0B1220),SkyGlass.LatarGelap)
+  assertEquals(Color(0xFF18263A),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    // Kontrak material baru: permukaan kartu terpisah lembut
    // dari latar charcoal, tanpa mengunci hue ke Sapphire lama.
    assertTrue(kontras(it,SkyGlass.LatarGelap)>1.0,
     "kartu Gelap vs latar ${kontras(it,SkyGlass.LatarGelap)}")}
   // Tema terang: latar ivory, kartu off-white dengan pemisahan halus.
-  assertEquals(Color(0xFFEAF2FE),SkyGlass.LatarTerang)
+  assertEquals(Color(0xFFF0F4F8),SkyGlass.LatarTerang)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.KartuAuroraTerangAtas)
   kartuTerang.forEach{
    // Stop bawah E4EFF5 sengaja sedikit lebih gelap dari
@@ -95,19 +95,19 @@ class TemaV022Test{
    SkyGlass.KartuHasilTerangBawah).forEach{
    assertTrue(it.alpha ==1f,
     "alpha kaca halus ${it.alpha}")}
-  assertEquals(Color(0xFF164E63),SkyGlass.SekatKilatGelap)
+  assertEquals(Color(0xFF33465F),SkyGlass.SekatKilatGelap)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.SekatKilatTerang)
   (angkaGelap+angkaTerang).forEach{
    assertEquals(1f,it.alpha)}}
 
  @Test fun sudutLengkungKecilSeragam(){
-  assertEquals(14f,SkyGlass.RadiusKartu.value)
-  assertEquals(8f,SkyGlass.RadiusSel.value)
-  assertEquals(8f,SkyGlass.RadiusTombol.value)
-  assertEquals(14f,SkyGlass.radius(true).value)
-  assertEquals(24f,SkyGlass.radius(false).value)
-  assertTrue(SkyGlass.RadiusKartu.value<=14f)
-  assertTrue(SkyGlass.RadiusSel.value<=8f)}
+  assertEquals(18f,SkyGlass.RadiusKartu.value)
+  assertEquals(10f,SkyGlass.RadiusSel.value)
+  assertEquals(14f,SkyGlass.RadiusTombol.value)
+  assertEquals(18f,SkyGlass.radius(true).value)
+  assertEquals(18f,SkyGlass.radius(false).value)
+  assertTrue(SkyGlass.RadiusKartu.value<=18f)
+  assertTrue(SkyGlass.RadiusSel.value<=10f)}
 
  @Test fun entryGelapCekungMenyatuKartuRamping(){
   listOf(SkyGlass.SelCekungGelapAtas,
@@ -131,7 +131,7 @@ class TemaV022Test{
   // kartu EDE7FB sehingga terbaca timbul.
   assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)<
    luminansi(SkyGlass.KartuAuroraTerangTengah))
-  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>
+  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)<
    luminansi(SkyGlass.KartuAuroraTerangBawah))
   listOf(SkyGlass.SelCekungTerangAtas,
    SkyGlass.SelCekungTerangBawah).forEach{sel->
@@ -148,19 +148,19 @@ class TemaV022Test{
   // v5.12 asli: hasil Gelap lime A3E635 dengan stop
   // cyan 22D3EE dan lime muda D9F99D. Hasil Terang
   // gradasi ungu 7C3AED ke biru 0284C7 dan 0369A1.
-  assertEquals(listOf(Color(0xFFA3E635),
-   Color(0xFF22D3EE),Color(0xFFD9F99D)),angkaGelap)
-  assertEquals(listOf(Color(0xFF7C3AED),
-   Color(0xFF0284C7),Color(0xFF0369A1)),angkaTerang)
+  assertEquals(listOf(Color(0xFF7DD3FC),
+   Color(0xFF22D3EE),Color(0xFFBAE6FD)),angkaGelap)
+  assertEquals(listOf(Color(0xFF1D4ED8),
+   Color(0xFF0369A1),Color(0xFF075985)),angkaTerang)
   // Jaga tiga stop berbeda dan opak di kedua tema.
   assertEquals(3,angkaGelap.distinct().size)
   assertEquals(3,angkaTerang.distinct().size)
   (angkaGelap+angkaTerang).forEach{assertEquals(1f,it.alpha)}
   angkaGelap.forEach{depan->(hasilGelap+kartuGelap).forEach{bg->
-   assertTrue(kontras(depan,bg)>=1.5,
+   assertTrue(kontras(depan,bg)>=4.5,
     "angka Gelap ${kontras(depan,bg)}")}}
   angkaTerang.forEach{depan->(hasilTerang+kartuTerang).forEach{bg->
-   assertTrue(kontras(depan,bg)>=1.5,
+   assertTrue(kontras(depan,bg)>=4.5,
     "angka Terang ${kontras(depan,bg)}")}}
   // Setara terang: tidak ada sisi gradasi lebih terang.
   val lumGelap=angkaGelap.map{luminansi(it)}
@@ -188,7 +188,7 @@ class TemaV022Test{
    assertSame(SkyGlass.brushAngkaHasil(gelap),
     SkyGlass.brushRincianPack(gelap))}
   assertEquals(listOf(Color(0xFF22D3EE),
-   Color(0xFF22D3EE),Color(0xFFD9F99D)),
+   Color(0xFF22D3EE),Color(0xFFBAE6FD)),
    SkyGlass.RincianNettoPresGelap)
   assertEquals(angkaTerang,SkyGlass.RincianNettoPresTerang)
   assertEquals(SkyGlass.RincianNettoPresGelap,

@@ -20,15 +20,19 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Sampel pangkat dua terkecil yang menjamin sisi terpanjang hasil decode <= maks. */
+/** Pembulatan dimensi tanpa overflow Int pada metadata foto rusak. */
+private fun bagiAtas(ukuran:Int,sampel:Int):Int=
+ ((ukuran.coerceAtLeast(1).toLong()+sampel-1L)/sampel).toInt()
+private const val SAMPEL_MAKS=1 shl 30
+
+/** Sampel pangkat dua terkecil yang menjamin sisi terpanjang hasil decode <= maks.
+ * Untuk dimensi ekstrem Int, sampel terbesar yang dapat direpresentasikan
+ * dipakai dan batas akhir tetap ditegakkan oleh resize. */
 fun hitungSampelDecode(lebar:Int,tinggi:Int,maks:Int=1600):Int{
  require(maks>0)
- val terpanjang=max(lebar,tinggi)
- if(terpanjang<=maks)return 1
+ val terpanjang=max(lebar,tinggi).coerceAtLeast(1)
  var sampel=1
- while(ceil(terpanjang.toDouble()/(sampel*2))>maks)sampel*=2
- // Naikkan satu tingkat bila pembulatan decoder masih bisa melewati batas.
- if(ceil(terpanjang.toDouble()/sampel)>maks)sampel*=2
+ while(sampel<SAMPEL_MAKS&&bagiAtas(terpanjang,sampel)>maks)sampel*=2
  return sampel
 }
 
@@ -165,10 +169,10 @@ fun kebutuhanDecodeEkspor(lebarSumber:Int,tinggiSumber:Int,
   perluH=floor(perluH*faktor).coerceAtLeast(1.0)}
  val perluWi=perluW.toInt();val perluHi=perluH.toInt()
  fun hasil(sampel:Int):Pair<Int,Int> =
-  (w+sampel-1)/sampel to (h+sampel-1)/sampel
+  bagiAtas(w,sampel) to bagiAtas(h,sampel)
  // Sampel terbesar yang hasil decode-nya masih menutup kebutuhan.
  var sampel=1
- while(sampel<max(w,h)){
+ while(sampel<SAMPEL_MAKS&&sampel<max(w,h)){
   val (hw,hh)=hasil(sampel*2)
   if(hw>=perluWi&&hh>=perluHi)sampel*=2 else break}
  val (sampelW,sampelH)=hasil(sampel)
@@ -245,6 +249,21 @@ fun targetDecodePresisi(lebarDibutuhkan:Int,
  else lebarDibutuhkan.coerceAtLeast(1) to
   tinggiDibutuhkan.coerceAtLeast(1)
 
+/** Ukuran pita target adaptif: satu strip tidak meminta lebih dari
+ * anggaran piksel sementara, termasuk overlap dan pembulatan sampel. */
+internal fun tinggiStripTargetAman(lebarSumber:Int,tinggiSumber:Int,
+ targetH:Int,sampel:Int,maksPiksel:Long=2_000_000L):Int{
+ if(lebarSumber<=0||tinggiSumber<=0||targetH<=0||sampel<=0)return 0
+ val lebarDecode=bagiAtas(lebarSumber,sampel)
+ val barisDecode=maksPiksel/lebarDecode
+ // Empat baris overlap + pembulatan sisi strip.
+ if(barisDecode<=6L)return 0
+ val tinggiSumberAman=(barisDecode-6L).coerceAtMost(tinggiSumber.toLong())*
+  min(sampel.toLong(),tinggiSumber.toLong())
+ val target=(tinggiSumberAman.toDouble()*targetH/tinggiSumber)
+ return floor(target).coerceIn(0.0,384.0).toInt()
+}
+
 /**
  * Decode presisi per strip mendatar dengan BitmapRegionDecoder:
  * tiap strip sumber di-decode pada sampel cover lalu digambar
@@ -263,12 +282,13 @@ private fun decodePresisiStrip(ctx:Context,uri:Uri,
   val decoder=ctx.contentResolver.openInputStream(uri)?.use{
    BitmapRegionDecoder.newInstance(it,false)}?:return null
   try{
-   if(decoder.width<=0||decoder.height<=0)return null
+   if(decoder.width!=lebarSumber||decoder.height!=tinggiSumber)return null
    val hasil=Bitmap.createBitmap(targetW,targetH,config)
    target=hasil
    val kanvas=Canvas(hasil)
    val cat=Paint(Paint.FILTER_BITMAP_FLAG)
-   val bandTarget=384
+   val bandTarget=tinggiStripTargetAman(lebarSumber,tinggiSumber,targetH,sampel)
+   if(bandTarget<=0){hasil.recycle();return null}
    var dstY=0
    while(dstY<targetH){
     val dstY1=min(targetH,dstY+bandTarget)
@@ -276,9 +296,9 @@ private fun decodePresisiStrip(ctx:Context,uri:Uri,
      .toInt().coerceIn(0,tinggiSumber-1)
     val srcY1=ceil(dstY1.toDouble()*tinggiSumber/targetH)
      .toInt().coerceIn(srcY0+1,tinggiSumber)
-    val overlap=max(1,sampel*2)
+    val overlap=(sampel.toLong()*2L).coerceAtMost(tinggiSumber.toLong()).toInt().coerceAtLeast(1)
     val stripY0=max(0,srcY0-overlap)
-    val stripY1=min(tinggiSumber,srcY1+overlap)
+    val stripY1=min(tinggiSumber.toLong(),srcY1.toLong()+overlap).toInt()
     val opsi=BitmapFactory.Options().apply{
      inSampleSize=sampel;inPreferredConfig=config}
     val strip=decoder.decodeRegion(
@@ -344,9 +364,9 @@ fun decodeEkspor(ctx:Context,uri:Uri,lebarSelPx:Int,tinggiSelPx:Int,
  // Jalur sampel biasa, juga cadangan bila strip tidak bisa:
  // sampel dinaikkan sampai hasil masuk anggaran memori.
  var sampel=kebutuhan.sampel
- while(sampel<(1 shl 30)){
-  val hw=(batas.outWidth+sampel-1)/sampel
-  val hh=(batas.outHeight+sampel-1)/sampel
+ while(sampel<SAMPEL_MAKS){
+  val hw=bagiAtas(batas.outWidth,sampel)
+  val hh=bagiAtas(batas.outHeight,sampel)
   if(hw.toLong()*hh>anggaran||
    max(hw,hh)>maksSisi.coerceAtLeast(1))sampel*=2
   else break}

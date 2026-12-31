@@ -83,8 +83,6 @@ internal class GabunganCekUpdate<T>{
 object UpdateApp{
  private const val API=
   "https://api.github.com/repos/agussuliono/ballerworks/releases?per_page=10"
- private const val AWALAN=
-  "https://github.com/agussuliono/ballerworks/releases/download/"
  private const val MAKS=150L*1024*1024
  private val io=Executors.newSingleThreadExecutor()
  // Cek otomatis dipicu level App dan SeksiUpdate; pemanggil
@@ -101,19 +99,30 @@ object UpdateApp{
  private fun kodeVersi(p:PackageInfo):Long=
   if(Build.VERSION.SDK_INT>=28)p.longVersionCode else p.versionCode.toLong()
  fun versiTerpasang(ctx:Context):String=infoTerpasang(ctx).versionName?:"?"
- private fun angkaVersi(s:String)=Regex("\\d+").findAll(s).map{it.value.toInt()}.toList()
- private fun lebihBaru(tag:String,terpasang:String):Boolean{
-  val a=angkaVersi(tag);val b=angkaVersi(terpasang)
-  for(i in 0 until maxOf(a.size,b.size)){
-   val x=a.getOrElse(i){0};val y=b.getOrElse(i){0}
-   if(x!=y)return x>y}
-  return false}
  private fun buka(url:String):HttpURLConnection=
   (URL(url).openConnection() as HttpURLConnection).apply{
-   connectTimeout=10_000;readTimeout=30_000;instanceFollowRedirects=true
+   connectTimeout=10_000;readTimeout=30_000;instanceFollowRedirects=false
    setRequestProperty("Accept","application/vnd.github+json")
    setRequestProperty("X-GitHub-Api-Version","2022-11-28")
    setRequestProperty("User-Agent","BallerWorks-Android")}
+ private fun bukaAset(url:String,tag:String,nama:String):HttpURLConnection{
+  if(!KebijakanUpdate.urlRilisSah(url,tag,nama))
+   throw IOException("Alamat aset rilis tidak sah")
+  var alamat=url
+  repeat(6){
+   if(!KebijakanUpdate.hostUnduhanSah(alamat))
+    throw IOException("Alamat unduhan tidak dikenal")
+   val c=buka(alamat)
+   try{
+    val kode=c.responseCode
+    if(kode !in setOf(301,302,303,307,308))return c
+    val lokasi=c.getHeaderField("Location")?:throw IOException("Redirect tanpa alamat")
+    alamat=URL(URL(alamat),lokasi).toString()
+   }catch(e:Exception){c.disconnect();throw e}
+   c.disconnect()
+  }
+  throw IOException("Terlalu banyak redirect")
+ }
  private fun wajib200(c:HttpURLConnection){
   val kode=c.responseCode
   if(kode==403||kode==429)
@@ -131,6 +140,10 @@ object UpdateApp{
   else->e.message?:"Terjadi kesalahan"}
 
  fun cek(ctx:Context,paksa:Boolean,cb:(HasilCek?)->Unit){
+  if(ctx.packageName.endsWith(".preview")){
+   cb(if(paksa)HasilCek.Gagal("Preview tidak memakai pembaruan otomatis") else null)
+   return
+  }
   val prefs=ctx.getSharedPreferences("update",Context.MODE_PRIVATE)
   // Cek yang sedang berjalan selalu diikuti hasilnya, termasuk
   // pemanggil otomatis yang sebenarnya kena throttle: hasilnya
@@ -155,42 +168,33 @@ object UpdateApp{
      // Aset tepat saja. Nama berkas dan tag wajib menyebut versi
      // yang sama persis supaya APK lain di rilis yang sama dan
      // aset debug atau arsitektur lain tidak pernah terpilih.
-          // Versi dua atau tiga bagian: native-v0.19 dan
-     // native-v0.19.1 sama-sama diterima, nama aset mengikuti.
-     val versiTag=Regex("(\\d+\\.\\d+(?:\\.\\d+)?)").find(tag)
-      ?.groupValues?.get(1)?:continue
+     val namaSah=KebijakanUpdate.namaApk(tag)
+     if(namaSah.isEmpty())continue
      val aset=r.optJSONArray("assets")?:continue
-     val namaTepat="BallerWorks-$versiTag.apk"
-     val namaLama="BallerWorks-native-v$versiTag.apk"
-     var apk:org.json.JSONObject?=null;var urlSha:String?=null
-     for(j in 0 until aset.length()){
-      val a=aset.getJSONObject(j);val nama=a.optString("name")
-      if(nama==namaTepat||nama==namaLama)apk=a
-      if(nama=="$namaTepat.sha256"||nama=="$namaLama.sha256")
-       urlSha=a.optString("browser_download_url")}
-     val a=apk?:continue
+     val peta=(0 until aset.length()).mapNotNull{
+      aset.optJSONObject(it)}.associateBy{it.optString("name")}
+     val a=namaSah.firstNotNullOfOrNull{peta[it]}?:continue
      adaRilisNative=true
+     val namaApk=a.optString("name")
      val urlApk=a.optString("browser_download_url")
-     if(!urlApk.startsWith(AWALAN))continue
-     if(urlSha!=null&&!urlSha.startsWith(AWALAN))continue
-     val digest=a.optString("digest").removePrefix("sha256:")
-      .lowercase().takeIf{it.matches(Regex("[0-9a-f]{64}"))}
-     // SHA wajib. Rilis tanpa digest GitHub dan tanpa berkas
-     // sha256 pendamping tidak ditawarkan untuk diunduh.
+     if(!KebijakanUpdate.urlRilisSah(urlApk,tag,namaApk))continue
+     val urlSha=peta["$namaApk.sha256"]?.optString("browser_download_url")
+     if(urlSha!=null&&!KebijakanUpdate.urlRilisSah(urlSha,tag,"$namaApk.sha256"))continue
+     val digest=KebijakanUpdate.digestGitHub(a.optString("digest"))
      if(digest==null&&urlSha==null)continue
      if(a.optLong("size")<=0L||a.optLong("size")>MAKS)continue
      val calon=InfoUpdate(tag,a.optString("name"),urlApk,a.optLong("size"),
       urlSha,digest)
      // Hasil terbaru dipilih dari versi tertinggi di semua rilis
      // yang diperiksa bukan sekadar rilis pertama dari GitHub.
-     if(terbaik==null||lebihBaru(calon.tag,terbaik!!.tag))
+     if(terbaik==null||KebijakanUpdate.lebihBaru(calon.tag,terbaik!!.tag))
       terbaik=calon}
     val pilih=terbaik
     when{
      pilih==null&&adaRilisNative->
       HasilCek.Gagal("Rilis native belum punya SHA-256 wajib")
      pilih==null->HasilCek.Gagal("Belum ada rilis native di GitHub")
-     !lebihBaru(pilih.tag,terpasang)->HasilCek.Terbaru(terpasang)
+     !KebijakanUpdate.lebihBaru(pilih.tag,terpasang)->HasilCek.Terbaru(terpasang)
      else->HasilCek.Tersedia(pilih)}
    }catch(e:Exception){HasilCek.Gagal(pesanGagal(e))}
    finally{koneksiCek?.disconnect()}
@@ -212,15 +216,9 @@ object UpdateApp{
     // GitHub dan berkas pendamping sama-sama ada keduanya wajib
     // sama persis dan salah satunya tidak boleh kosong atau rusak.
     val shaBerkas:String?=info.urlSha?.let{u->
-     val c=buka(u)
-     // Validasi host akhir tetap sesudah wajib200 karena redirect
-     // akhir baru terbukti sesudah responseCode dibaca.
+     val c=bukaAset(u,info.tag,"${info.namaApk}.sha256")
      try{wajib200(c)
-      if(c.url.host !in setOf("github.com",
-        "objects.githubusercontent.com",
-        "release-assets.githubusercontent.com"))
-       throw IOException("Alamat SHA tidak dikenal")
-      Regex("[0-9a-fA-F]{64}").find(bacaTeks(c,4096))?.value?.lowercase()
+      KebijakanUpdate.shaPendamping(bacaTeks(c,4096),info.namaApk)
        ?:throw IOException("Berkas SHA-256 tidak sah")}
      finally{c.disconnect()}}
     val shaDigest=info.digest?.lowercase()
@@ -236,16 +234,13 @@ object UpdateApp{
     require(namaAman.endsWith(".apk",true)){"Nama APK tidak sah"}
     part=File(dir,namaAman+".part")
     val tujuan=File(dir,namaAman)
-    val conn=buka(info.urlApk);koneksiApk=conn;wajib200(conn)
-    if(conn.url.host !in setOf("github.com",
-      "objects.githubusercontent.com","release-assets.githubusercontent.com"))
-     throw IOException("Alamat unduhan tidak dikenal")
+    val conn=bukaAset(info.urlApk,info.tag,info.namaApk);koneksiApk=conn;wajib200(conn)
     val md=MessageDigest.getInstance("SHA-256")
     var total=0L;var persenTerakhir=-1
     conn.inputStream.use{s->part.outputStream().use{o->
      val buf=ByteArray(64*1024)
      while(true){val n=s.read(buf);if(n<0)break
-      total+=n;if(total>MAKS)throw IOException("APK terlalu besar")
+      total+=n;if(total>MAKS||total>info.ukuran)throw IOException("APK melebihi ukuran rilis")
       md.update(buf,0,n);o.write(buf,0,n)
       if(info.ukuran>0){val p=(total*100/info.ukuran).toInt().coerceIn(0,100)
        if(p!=persenTerakhir){persenTerakhir=p;main.post{progres(p)}}}}}}
@@ -270,7 +265,7 @@ object UpdateApp{
   if(kodeVersi(arsip)<=kodeVersi(infoTerpasang(ctx)))
    throw IOException("APK bukan versi lebih baru")
   val milik=tandaTangan(infoTerpasang(ctx))
-  if(milik.isEmpty()||tandaTangan(arsip).intersect(milik).isEmpty())
+  if(!KebijakanUpdate.penandaSama(milik,tandaTangan(arsip)))
    throw IOException("Tanda tangan APK berbeda dari yang terpasang")}
  @Suppress("DEPRECATION")
  private fun flagTandaTangan():Int=
@@ -327,8 +322,10 @@ object UpdateApp{
    // Berkas cache hilang bukan soal izin: minta unduh lagi.
    apkSiap=null;galat="Berkas update hilang. Unduh lagi.";return}
   if(!UpdateApp.instal(ctx,apk)){
-   galat="Izinkan instal aplikasi"
-   UpdateApp.bukaIzinInstal(ctx)}}
+   if(!ctx.packageManager.canRequestPackageInstalls()){
+    galat="Izinkan instal aplikasi"
+    UpdateApp.bukaIzinInstal(ctx)
+   }else galat="Tidak bisa membuka pemasang APK. Coba lagi."}}
  fun unduh(){
   val i=info?:return
   if(persen!=null)return
@@ -407,13 +404,19 @@ object UpdateApp{
       textAlign=androidx.compose.ui.text.style.TextAlign.Center,
       color=if(utama)SkyGlass.diAksen(gelap)
        else SkyGlass.aksen(gelap))}}
-   TombolUpdate("Cek Update",false,!sibukCek&&persen==null){cek(true)}
+   TombolUpdate(if(sibukCek)"Memeriksa…" else "Cek Update",false,!sibukCek&&persen==null){cek(true)}
    if(apkSiap!=null)TombolUpdate("Instal",true,true){instal()}
    else if(info!=null)
-    TombolUpdate("Unduh",true,persen==null){unduh()}
-   if(persen!=null)Text("$persen%",
-    color=SkyGlass.redup(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(16f*skalaKartu).sp)
+    TombolUpdate("Unduh",true,persen==null&&!sibukCek){unduh()}
    }
+  persen?.let{nilai->
+   Spacer(Modifier.height(8.dp))
+   LinearProgressIndicator(progress={nilai.coerceIn(0,100)/100f},
+    modifier=Modifier.fillMaxWidth().semantics{contentDescription="Mengunduh pembaruan"},
+    color=SkyGlass.aksen(gelap),trackColor=SkyGlass.permukaanDalam(gelap))
+   Text("Mengunduh $nilai%",color=SkyGlass.redup(gelap),
+    fontSize=(12f*skalaKartu).sp,lineHeight=(18f*skalaKartu).sp)
+  }
   if(galat!=null)Text(galat?:"",
    color=SkyGlass.warn(gelap),fontSize=(12f*skalaKartu).sp,lineHeight=(16f*skalaKartu).sp,
    fontWeight=FontWeight.SemiBold,

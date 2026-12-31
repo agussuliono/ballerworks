@@ -234,7 +234,7 @@ object HitungProduksi{
  }
 
  fun fmt(n:Int):String{
-  val neg=n<0; val d=abs(n).toString(); val sb=StringBuilder()
+  val neg=n<0; val d=abs(n.toLong()).toString(); val sb=StringBuilder()
   for((i,c) in d.withIndex()){if(i>0&&(d.length-i)%3==0)sb.append('.');sb.append(c)}
   return (if(neg)"-" else "")+sb.toString()
  }

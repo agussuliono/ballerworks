@@ -1,9 +1,10 @@
 plugins{alias(libs.plugins.android.application);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
 android{namespace="id.ballerworks.app";compileSdk=34
- defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=252;versionName="1.0.18"}
+ defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=253;versionName="1.0.19";manifestPlaceholders["appLabel"]="BallerWorks";resValue("string","pintasan_target_package","id.ballerworks.native")}
  buildFeatures{compose=true}
- // Tanda tangan tetap dari secret CI supaya auto update tidak
- // ditolak Android. Tanpa secret build lokal tetap debug bawaan.
+ // Kunci produksi hanya untuk release, tidak pernah untuk debug.
+ // Preview dipasang berdampingan dengan versi terpasang.
+ val preview=providers.gradleProperty("ballerworksPreview").orNull=="true"
  val berkasKunci=System.getenv("BALLERWORKS_KEYSTORE_FILE")
  signingConfigs{
   if(!berkasKunci.isNullOrBlank())create("tetap"){
@@ -16,8 +17,13 @@ android{namespace="id.ballerworks.app";compileSdk=34
   if(!berkasKunci.isNullOrBlank())signingConfig=signingConfigs.getByName("tetap")
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")}
  debug{isMinifyEnabled=true;isShrinkResources=true
-  if(!berkasKunci.isNullOrBlank())
-   signingConfig=signingConfigs.getByName("tetap")
+  if(preview){
+   // Preview untuk QA cepat. Release tetap dioptimasi R8.
+   isMinifyEnabled=false;isShrinkResources=false
+   applicationIdSuffix=".preview";versionNameSuffix="-preview"
+   manifestPlaceholders["appLabel"]="BallerWorks Preview"
+   resValue("string","pintasan_target_package","id.ballerworks.native.preview")
+  }
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),
    "proguard-rules.pro")}}
  compileOptions{sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17}

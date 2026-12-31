@@ -81,9 +81,9 @@ class RincianV021Test{
   // Palet dan Konversi ke Pack sama Counter Case:
   // Gelap violet cyan mint, Terang violet cyan mint.
   assertEquals(listOf(Color(0xFF22D3EE),Color(0xFF22D3EE),
-   Color(0xFFD9F99D)),SkyGlass.RincianNettoPresGelap)
-  assertEquals(listOf(Color(0xFF7C3AED),Color(0xFF0284C7),
-   Color(0xFF0369A1)),SkyGlass.RincianNettoPresTerang)
+   Color(0xFFBAE6FD)),SkyGlass.RincianNettoPresGelap)
+  assertEquals(listOf(Color(0xFF1D4ED8),Color(0xFF0369A1),
+   Color(0xFF075985)),SkyGlass.RincianNettoPresTerang)
   // Pack satu brush untuk kolom Pack dan Netto Hasil
   // Produksi: stopnya sama di kedua pemanggil karena
   // keduanya membaca brushRincianPack yang sama.

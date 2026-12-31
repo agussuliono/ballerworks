@@ -346,7 +346,13 @@ fun bolehTulisDraft(urutan:Long,urutanTerakhir:Long):Boolean=
 object PenyimpananDraft{
  private const val BERKAS="ballerworks"
  private var urutanTerakhir=0L
+ private val kunciAntre=Any()
+ @Volatile private var terakhirDiterima:DraftLaporan?=null
+ @Volatile private var urutanTertulisDraft=0L
+ private val pelaksana=Executors.newSingleThreadExecutor{runnable->
+  Thread(runnable,"ballerworks-draft").apply{isDaemon=true}}
  fun muat(ctx:Context):DraftLaporan?{
+  terakhirDiterima?.takeIf{it.urutan>urutanTertulisDraft}?.let{return it}
   val p=ctx.getSharedPreferences(BERKAS,Context.MODE_PRIVATE)
   if(!p.contains("draftNilai"))return null
   fun teks(k:String,d:String)=try{p.getString(k,d)?:d}catch(e:Exception){d}
@@ -372,16 +378,29 @@ object PenyimpananDraft{
    if(d.urutan>urutanTerakhir)urutanTerakhir=d.urutan
    return simpanTerkunci(ctx,d)}}
  /**
-  * Flush sinkron untuk ON_STOP. Pemanggil memberi nomor urutan baru
-  * dari penghitung bersama, sehingga debounce lama yang selesai
-  * sesudahnya ditolak oleh bolehTulisDraft.
+  * Antre snapshot terbaru, tanpa menunggu disk atau kunci commit di
+  * thread UI. Urutan yang terlambat tidak dapat menimpa snapshot baru.
+  * Disk gagal dicoba ulang; hasil dikirim hanya untuk snapshot yang
+  * masih terbaru supaya sukses lama tidak menyembunyikan kegagalan baru.
   */
+ fun simpanAsync(ctx:Context,d:DraftLaporan,onHasil:(Boolean)->Unit){
+  val app=ctx.applicationContext
+  synchronized(kunciAntre){
+   val lama=terakhirDiterima
+   if(lama!=null&&!bolehTulisDraft(d.urutan,lama.urutan))return
+   terakhirDiterima=d
+   pelaksana.execute{
+    val hasil=try{flush(app,d)}catch(e:Exception){false}
+    if(hasil)urutanTertulisDraft=maxOf(urutanTertulisDraft,d.urutan)
+    if(terakhirDiterima===d)try{onHasil(hasil)}catch(_:Exception){}
+   }
+  }
+ }
+ /** Flush sinkron hanya untuk pemanggil background. */
  fun flush(ctx:Context,d:DraftLaporan):Boolean{
   synchronized(this){
    if(!bolehTulisDraft(d.urutan,urutanTerakhir))return true
    if(d.urutan>urutanTerakhir)urutanTerakhir=d.urutan
-   // Commit gagal dicoba sekali lagi sinkron di dalam kunci yang
-   // sama; gerbang urutan tetap menolak debounce lama sesudahnya.
    return tulisDenganRetry(2){simpanTerkunci(ctx,d)}}}
  private fun simpanTerkunci(ctx:Context,d:DraftLaporan):Boolean=
 

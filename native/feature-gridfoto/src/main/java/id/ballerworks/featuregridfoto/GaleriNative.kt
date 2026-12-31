@@ -12,6 +12,7 @@ import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -52,7 +53,7 @@ import kotlinx.coroutines.sync.withPermit
 // Bentuk tetap dipakai bersama supaya tidak dialokasikan ulang
 // tiap rekomposisi; tampilannya sama persis dengan bentuk lama.
 private val BentukRadiusKartu=RoundedCornerShape(SkyGlass.RadiusKartu)
-private val BentukRadius4=RoundedCornerShape(4.dp)
+private val BentukRadius4=RoundedCornerShape(10.dp)
 private val BentukKapsul=RoundedCornerShape(999.dp)
 
 /**
@@ -60,7 +61,7 @@ private val BentukKapsul=RoundedCornerShape(999.dp)
  * izin media (termasuk izin terbatas Android 14), album/folder + cari,
  * urutan 6 macam, grid 4 kolom, pilihan maks 10 berlencana urutan,
  * keadaan memuat/kosong/error/izin ditolak, thumbnail ter-cache.
- * Bukan Photo Picker sistem.
+ * Photo Picker sistem tersedia sebagai alternatif tanpa izin galeri penuh.
  */
 val NAMA_URUTAN_GALERI=listOf("Terbaru","Terlama","Nama A–Z","Nama Z–A","Terbesar","Terkecil")
 const val MAKS_PILIH_FOTO=10
@@ -318,6 +319,7 @@ private val izinThumb=Semaphore(4)
  var cariFolder by remember{mutableStateOf("")}
  var generasi by remember{mutableIntStateOf(0)}
  var adaHalamanLagi by remember{mutableStateOf(false)}
+ var offsetGaleri by remember{mutableIntStateOf(0)}
  var memuatHalaman by remember{mutableStateOf(false)}
  var pesanMentok by remember{mutableStateOf(false)}
  val fokusPanelFolder=remember{FocusRequester()}
@@ -354,14 +356,32 @@ private val izinThumb=Semaphore(4)
     izinUtama)}}
  LaunchedEffect(Unit){if(!berizin){
   pernahMinta=true;mintaIzin.launch(izinGaleriDiminta())}}
+ // Pemilih foto Android hanya memberi akses ke foto yang dipilih.
+ // Hasil fallback ACTION_OPEN_DOCUMENT juga dibatasi secara lokal:
+ // beberapa penyedia tidak menghormati batas pilihan Photo Picker.
+ val pilihSatuSistem=rememberLauncherForActivityResult(
+  ActivityResultContracts.PickVisualMedia()){uri->
+  if(uri!=null)onSelesai(listOf(uri))}
+ val pilihBanyakKontrak=remember(maksPilih){
+  ActivityResultContracts.PickMultipleVisualMedia(maksPilih.coerceIn(2,10))}
+ val pilihBanyakSistem=rememberLauncherForActivityResult(pilihBanyakKontrak){uris->
+  val pilihan=uris.distinct().take(maksPilih.coerceIn(1,10))
+  if(pilihan.isNotEmpty())onSelesai(pilihan)}
+ fun bukaPemilihSistem(){
+  val request=PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+  if(maksPilih<=1)pilihSatuSistem.launch(request)
+  else pilihBanyakSistem.launch(request)
+ }
+
 
  suspend fun bukaAlbum(a:AlbumGaleri,urut:Int){
   albumAktif=a;val gen=++generasi;keadaan="memuat"
-  adaHalamanLagi=false;memuatHalaman=false
+  adaHalamanLagi=false;memuatHalaman=false;offsetGaleri=0
   try{
    val hasil=withContext(Dispatchers.IO){muatFoto(ctx,a,urut)}
    if(gen!=generasi)return
-   foto=hasil;keadaan=if(hasil.isEmpty())"kosong" else "terisi"
+   offsetGaleri=hasil.size
+   foto=hasil.distinctBy{it.uri};keadaan=if(hasil.isEmpty())"kosong" else "terisi"
    adaHalamanLagi=hasil.size>=UKURAN_HALAMAN_GALERI
   }catch(e:CancellationException){throw e}
   catch(e:Exception){if(gen==generasi)keadaan="error"}}
@@ -371,12 +391,15 @@ private val izinThumb=Semaphore(4)
   val gen=generasi;memuatHalaman=true
   try{
    val hasil=withContext(Dispatchers.IO){
-    muatFoto(ctx,a,urutan,offset=foto.size)}
+    muatFoto(ctx,a,urutan,offset=offsetGaleri)}
    if(gen!=generasi)return
    // Dedupe identitas Uri bila MediaStore berubah di tengah paging.
    val sudahAda=foto.map{it.uri}.toHashSet()
-   foto=foto+hasil.filter{it.uri !in sudahAda}
-   adaHalamanLagi=hasil.size>=UKURAN_HALAMAN_GALERI
+   offsetGaleri+=hasil.size
+   val fotoBaru=hasil.distinctBy{it.uri}.filter{it.uri !in sudahAda}
+   foto=foto+fotoBaru
+   // Penyedia MediaStore yang mengabaikan OFFSET tidak menyebabkan loop.
+   adaHalamanLagi=hasil.size>=UKURAN_HALAMAN_GALERI&&fotoBaru.isNotEmpty()
   }catch(e:CancellationException){throw e}
   catch(e:Exception){if(gen==generasi)adaHalamanLagi=false}
   finally{if(gen==generasi)memuatHalaman=false}}
@@ -391,7 +414,12 @@ private val izinThumb=Semaphore(4)
     if(adaHalamanLagi&&foto.isNotEmpty()&&
      terakhir>=foto.size-24)muatHalamanBerikut()}}
  LaunchedEffect(berizin,muatUlangGaleri){
-  if(!berizin)return@LaunchedEffect
+  if(!berizin){
+   generasi++;album=emptyList();albumAktif=null;foto=emptyList()
+   offsetGaleri=0;adaHalamanLagi=false;memuatHalaman=false
+   bersihkanCacheThumb()
+   return@LaunchedEffect
+  }
   keadaan="memuat"
   try{
    val daftar=withContext(Dispatchers.IO){muatAlbum(ctx)}
@@ -435,12 +463,19 @@ private val izinThumb=Semaphore(4)
     .clickable(enabled=!panelTerbuka){onBatal()}
     .semantics{contentDescription=labelKembali},
     contentAlignment=Alignment.Center){IkonChevron(teks,22.dp,kiri=true)}
-   Text("Pilih Foto",color=teks,fontSize=16.sp,lineHeight=27.sp,fontWeight=FontWeight.Bold,
-    modifier=Modifier.weight(1f).padding(start=12.dp).semantics{heading()})
-   Text("${dipilih.size}/$maksPilih",color=aksen,fontSize=13.sp,
-    fontWeight=FontWeight.ExtraBold,
-    style=TextStyle(fontFeatureSettings="tnum",
-     fontFamily=FontPlusJakartaSans))}
+   Column(Modifier.weight(1f).padding(start=6.dp)){
+    Text("Pilih Foto",color=teks,fontSize=22.sp,lineHeight=29.sp,
+     fontWeight=FontWeight.ExtraBold,modifier=Modifier.semantics{heading()})
+    Text("Susun kolase HD",color=redup,fontSize=12.sp,lineHeight=17.sp)
+   }
+   Box(Modifier.clip(BentukRadiusKartu).background(SkyGlass.pilihanWorkspace(gelap))
+    .padding(horizontal=12.dp,vertical=8.dp)
+    .semantics{contentDescription="${dipilih.size} dari $maksPilih foto dipilih"},
+    contentAlignment=Alignment.Center){
+    Text("${dipilih.size}/$maksPilih",color=SkyGlass.aksen(gelap),fontSize=14.sp,
+     fontWeight=FontWeight.ExtraBold,
+     style=TextStyle(fontFeatureSettings="tnum",fontFamily=FontPlusJakartaSans))
+   }}
   Row(Modifier.fillMaxWidth().then(latarSemantik)
    .padding(horizontal=16.dp,vertical=8.dp),
    horizontalArrangement=Arrangement.spacedBy(8.dp),
@@ -526,11 +561,13 @@ private val izinThumb=Semaphore(4)
    Box(Modifier.fillMaxSize().then(latarSemantik)){
    when{
     !berizin->KeadaanGaleri(gelap,teks,redup,soft,
-     if(izinDitolak)"Izin galeri diperlukan" else "Memuat foto…",
-     null,
+     if(izinDitolak)"Pilih foto dengan aman" else "Memuat foto…",
+     if(izinDitolak)"Gunakan pemilih sistem tanpa akses ke seluruh galeri, atau beri izin galeri." else null,
      if(izinPermanen)"Buka Pengaturan"
-      else if(izinDitolak)"Izinkan" else null,
-     memuat=!izinDitolak){
+      else if(izinDitolak)"Izinkan Galeri" else null,
+     memuat=!izinDitolak,
+     aksiSekunder=if(izinDitolak)"Pilih Foto Saja" else null,
+     onSekunder={bukaPemilihSistem()}){
       if(izinPermanen){
        try{ctx.startActivity(android.content.Intent(
         android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -560,10 +597,10 @@ private val izinThumb=Semaphore(4)
         if(awal==null)keadaan="kosong" else bukaAlbum(awal,urutan)
        }catch(e:CancellationException){throw e}
        catch(e:Exception){keadaan="error"}}}}
-    else->LazyVerticalGrid(GridCells.Fixed(4),
-     Modifier.fillMaxSize().padding(start=8.dp,top=10.dp,end=14.dp,bottom=10.dp),state=keadaanGrid, // Layout115 napas scrollbar-x
-     horizontalArrangement=Arrangement.spacedBy(6.dp),
-     verticalArrangement=Arrangement.spacedBy(6.dp)){
+    else->LazyVerticalGrid(GridCells.Adaptive(minSize=92.dp),
+     Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=10.dp),state=keadaanGrid,
+     horizontalArrangement=Arrangement.spacedBy(8.dp),
+     verticalArrangement=Arrangement.spacedBy(8.dp)){
      itemsIndexed(foto,key={_,f->f.uri.toString()}){i,f->
       val urutanPilih=petaPilihan[f.uri]?:-1
       Box(Modifier.aspectRatio(1f)
@@ -766,7 +803,6 @@ private val izinThumb=Semaphore(4)
          contentAlignment=Alignment.Center){
          Text("${i+1}",color=diAksen,fontSize=10.sp,
           fontWeight=FontWeight.ExtraBold)}}}}}}
-   Box(Modifier.width(36.dp).align(Alignment.Bottom).padding(horizontal=2.dp,vertical=8.dp).height(8.dp).clip(BentukKapsul).background(Color.Gray.copy(alpha=0.35f))){Box(Modifier.fillMaxWidth(if(dipilih.size<=1)1f else ((keadaanTray.firstVisibleItemIndex+1).toFloat()/dipilih.size).coerceIn(0.15f,1f)).height(8.dp).clip(BentukKapsul).background(Color.Gray))}
 val aktif=dipilih.isNotEmpty()
    Box(Modifier.heightIn(min=52.dp)
     .alpha(if(aktif)1f else 0.72f)
@@ -788,7 +824,7 @@ val aktif=dipilih.isNotEmpty()
     .clickable(enabled=aktif&&!panelTerbuka){onSelesai(dipilih)}
     .padding(horizontal=22.dp,vertical=11.dp),
     contentAlignment=Alignment.Center){
-     Text(if(aktif)"Selesai · ${dipilih.size}" else "Selesai",
+     Text(if(aktif)"Lanjut · ${dipilih.size}" else "Lanjut",
      color=if(aktif)diAksen else redup,
      fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,
      overflow=TextOverflow.Ellipsis)}}}
@@ -797,7 +833,7 @@ val aktif=dipilih.isNotEmpty()
 
 @Composable private fun KeadaanGaleri(gelap:Boolean,teks:Color,redup:Color,
  soft:Color,judul:String,sub:String?,aksi:String?,memuat:Boolean=false,
- onAksi:()->Unit){
+ aksiSekunder:String?=null,onSekunder:()->Unit={},onAksi:()->Unit){
  Column(Modifier.fillMaxSize().padding(24.dp),
   horizontalAlignment=Alignment.CenterHorizontally,
   verticalArrangement=Arrangement.Center){
@@ -813,7 +849,11 @@ val aktif=dipilih.isNotEmpty()
     .background(soft).clickable{onAksi()}
     .padding(horizontal=22.dp,vertical=11.dp)
     .semantics{contentDescription=aksi},contentAlignment=Alignment.Center){
-    Text(aksi,color=teks,fontSize=14.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold)}}}
+    Text(aksi,color=teks,fontSize=14.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold)}}
+  if(aksiSekunder!=null){Spacer(Modifier.height(8.dp))
+   Button(onClick=onSekunder,modifier=Modifier.heightIn(min=48.dp),
+    colors=ButtonDefaults.buttonColors(containerColor=SkyGlass.aksen(gelap),
+     contentColor=SkyGlass.diAksen(gelap))){Text(aksiSekunder,fontWeight=FontWeight.Bold)}}}
 }
 
 

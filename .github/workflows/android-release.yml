@@ -2,32 +2,38 @@ name: BallerWorks Android CI & Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'patch/**', 'premium/**']
     tags:
       - 'native-v*'
     paths:
       - 'native/**'
       - '.github/workflows/android-release.yml'
   pull_request:
-    branches: [main]
+    branches: [main, 'patch/**']
     paths:
       - 'native/**'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ballerworks-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-test-release:
+  build-test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            .github/workflows
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -41,78 +47,139 @@ jobs:
           gradle-version: '8.7'
           cache-disabled: true
 
-      - name: Setup keystore from Secrets (fallback off if unset)
-        env:
-          KEYSTORE_B64: ${{ secrets.BALLERWORKS_KEYSTORE_BASE64 }}
-        run: |
-          set -eo pipefail
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ballerworks.keystore"
-            echo "BALLERWORKS_KEYSTORE_FILE=$RUNNER_TEMP/ballerworks.keystore" >> "$GITHUB_ENV"
-            echo "KEYSTORE_FROM_SECRET=OK"
-          elif [ -s ".github/signing/ballerworks.keystore" ]; then
-            cp .github/signing/ballerworks.keystore "$RUNNER_TEMP/ballerworks.keystore"
-            echo "BALLERWORKS_KEYSTORE_FILE=$RUNNER_TEMP/ballerworks.keystore" >> "$GITHUB_ENV"
-            echo "KEYSTORE_FROM_REPO_FALLBACK=OK (segera migrasi ke BALLERWORKS_KEYSTORE_BASE64)"
-          else
-            echo "Tidak ada keystore dikonfigurasi; build memakai debug default."
-          fi
-
-      - name: Jalankan unit test
+      - name: Unit test
         working-directory: native
-        run: gradle testDebugUnitTest --no-daemon
+        run: gradle :core-domain:test testDebugUnitTest --no-daemon
 
-      - name: Build APK
+      - name: Upload unit test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests-${{ github.run_number }}
+          path: native/**/build/test-results/test*/**
+          if-no-files-found: warn
+
+      - name: Build preview without production credentials
+        if: "!startsWith(github.ref, 'refs/tags/native-v')"
         working-directory: native
-        env:
-          BALLERWORKS_KEYSTORE_PASSWORD: ${{ secrets.BALLERWORKS_KEYSTORE_PASSWORD }}
-          BALLERWORKS_KEY_ALIAS: ${{ secrets.BALLERWORKS_KEY_ALIAS }}
-          BALLERWORKS_KEY_PASSWORD: ${{ secrets.BALLERWORKS_KEY_PASSWORD }}
         run: |
-          set -eo pipefail
-          gradle :app:assembleRelease --no-daemon
-          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
-          test -f "$APK"
-          TAG_NAME="${GITHUB_REF_NAME:-dev}"; TAG_NAME="${TAG_NAME//\//-}"
-          OUT="BallerWorks-${TAG_NAME}.apk"
-          cp "$APK" "../$OUT"
-          sha256sum "../$OUT" > "../$OUT.sha256"; echo "SHA_OUT=$OUT.sha256" >> "$GITHUB_ENV"
-          echo "APK_OUT=$OUT" >> "$GITHUB_ENV"
+          set -euo pipefail
+          gradle :app:assembleDebug -PballerworksPreview=true --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../BallerWorks-Preview.apk
+          cd ..
+          sha256sum BallerWorks-Preview.apk > BallerWorks-Preview.apk.sha256
+
+      - name: Upload preview (side-by-side installation)
+        if: "!startsWith(github.ref, 'refs/tags/native-v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ballerworks-preview-${{ github.run_number }}
+          path: |
+            BallerWorks-Preview.apk
+            BallerWorks-Preview.apk.sha256
+          if-no-files-found: error
 
       - name: Render Roborazzi
         env:
           RENDER_OUT: ${{ github.workspace }}/render-out
         run: |
+          set -euo pipefail
           mkdir -p render-out
           python3 native/ci/render-patch.py
           gradle --project-dir native :app:testDebugUnitTest --tests "id.ballerworks.app.RenderV020Test" --no-daemon
-          ls render-out | head -100
-      - name: Upload artifact render
+
+      - name: Upload render evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ballerworks-render-${{ github.run_number }}
           path: render-out/**
-          if-no-files-found: ignore
-      - name: Upload artifact build
-        uses: actions/upload-artifact@v4
-        with:
-          name: ballerworks-${{ github.run_number }}
-          path: |
-            ${{ env.APK_OUT }}
-            ${{ env.SHA_OUT }}
-            render-out/**
-            native/app/build/test-results/testDebugUnitTest/**
           if-no-files-found: warn
 
-      - name: Publish GitHub Release (khusus tag native-v*)
-        if: startsWith(github.ref, 'refs/tags/native-v')
+  signed-release:
+    if: startsWith(github.ref, 'refs/tags/native-v')
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            .github/workflows
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+      - name: Build and verify signed production APK
+        working-directory: native
+        env:
+          KEYSTORE_B64: ${{ secrets.BALLERWORKS_KEYSTORE_BASE64 }}
+          BALLERWORKS_KEYSTORE_PASSWORD: ${{ secrets.BALLERWORKS_KEYSTORE_PASSWORD }}
+          BALLERWORKS_KEY_ALIAS: ${{ secrets.BALLERWORKS_KEY_ALIAS }}
+          BALLERWORKS_KEY_PASSWORD: ${{ secrets.BALLERWORKS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for key in KEYSTORE_B64 BALLERWORKS_KEYSTORE_PASSWORD BALLERWORKS_KEY_ALIAS BALLERWORKS_KEY_PASSWORD; do
+            if [ -z "${!key}" ]; then echo "::error::Missing release signing secret: $key"; exit 1; fi
+          done
+          export BALLERWORKS_KEYSTORE_FILE="$RUNNER_TEMP/ballerworks.keystore"
+          trap 'rm -f "$BALLERWORKS_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$BALLERWORKS_KEYSTORE_FILE"
+          unset KEYSTORE_B64
+          gradle :app:assembleRelease --no-daemon
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER="$SDK/build-tools/34.0.0/apksigner"
+          AAPT="$SDK/build-tools/34.0.0/aapt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/cert.txt"
+          # Fingerprint of the installed 1.0.18 signing identity.
+          # Rotating the key intentionally requires a reviewed change here.
+          grep -Fq 'certificate SHA-256 digest: 87f17cd7a1f20b85a05458ae3fca5618f4219aeaf73d3b3dbb73c7dccfd9ae7c' "$RUNNER_TEMP/cert.txt"
+          VERSION="${GITHUB_REF_NAME#native-v}"
+          [[ "$VERSION" =~ ^[0-9]{1,6}(\.[0-9]{1,6}){1,2}$ ]]
+          BADGE=$("$AAPT" dump badging "$APK" | sed -n '1p')
+          [[ "$BADGE" == *"name='id.ballerworks.native'"* ]]
+          [[ "$BADGE" == *"versionName='$VERSION'"* ]]
+          OUT="BallerWorks-$VERSION.apk"
+          cp "$APK" "../$OUT"
+          cd ..
+          sha256sum "$OUT" > "$OUT.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: |
+            BallerWorks-*.apk
+            BallerWorks-*.apk.sha256
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/native-v')
+    needs: signed-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+      - name: Verify and publish tagged artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eo pipefail
+          set -euo pipefail
           TAG="$GITHUB_REF_NAME"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            "$APK_OUT" "$SHA_OUT" \
-            --title "BallerWorks ${TAG#native-v}" \
-            --generate-notes
+          VERSION="${TAG#native-v}"
+          OUT="BallerWorks-$VERSION.apk"
+          sha256sum -c "$OUT.sha256"
+          # A published release is immutable in this workflow: never overwrite.
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" \
+            "$OUT" "$OUT.sha256" --repo "$GITHUB_REPOSITORY" \
+            --title "BallerWorks $VERSION" --generate-notes
