@@ -43,3 +43,19 @@ Native Jetpack Compose port of the approved Sky Glass / Heritage preview, not a 
 Build/install as a separate preview: `gradle :app:assembleDebug -PballerworksPreview=true` (application ID `id.ballerworks.native.preview`; version 1.0.20-preview; debug signature; does not replace production). GaleriNative, Android system photo-picker fallback, export 4096, draft storage, and production formula logic remain native and use the existing implementation. The preview app is a test build, not a production release.
 
 Before release: verify real Android permission re-selection and photo access after background/process recreation; report draft persistence after process kill/rotation; cancel/retry a 10-image export at 4096 x 4096 on a low-memory device; check actual gallery, Save As and WA share on target devices; verify the production signing certificate.
+
+## Workspace 1.0.21 preview
+
+- Replace viewport-proportional report card height with intrinsic content layout. Report header has no card; form uses one quiet surface with focus/error-only field outlines; result uses one distinct glass surface with existing output palette.
+- Measure scroll viewport above the dock/keypad; on short displays with standard font size use compact horizontal action row. Keep accessible status, draft, calculations, reset and WhatsApp confirmation unchanged.
+- Rincian uses intrinsic table rows, muted dividers and a visually distinct Netto summary. Keep full detail and weekend logic.
+- Menu sizes to content. Settings use grouped, consistent surfaces. Native photo gallery reduces thumbnail decoration, retains selection ordering and tray. Editor keeps the square native canvas and 4096 export, with contextual count and straightforward toolbar.
+- Verify with native screenshots, short display scrolling, large fonts, keypad, native gallery/export and full unit tests. This is an independent debug preview, not a production release.
+- Reflected glass adds one translucent surface, diffuse reflection and a single fine light rim. A restrained 900ms sheen runs once when a valid result appears or its summary opens; no repeated flash while typing, and system reduced motion disables the sheen.
+
+### Aurora Glass Signature
+- Floating glass action dock with one primary CTA, accessible secondary actions and 48dp touch targets. Compact layout remains a single row on short screens; natural scroll viewport avoids the dock and keypad.
+- Netto Pres is the dominant typographic result, with tabular numbers and the same violet–blue light gradient; secondary results and labels are quieter. Status uses a restrained dot.
+- The 900ms one-shot light sweep also illuminates the single glass edge in motion. No repeating highlight; no change to computed values.
+- Photo editor prioritizes the native square canvas, context count and native export, with compact floating controls; sheet, tab and gallery navigation remain accessible.
+- Editorial result layout follows reading order: Netto Pres and Counter Case labels aligned on one baseline, primary value followed by secondary metric, then the four unit counts. Tall display spacing is distributed between sections rather than creating empty card interiors.

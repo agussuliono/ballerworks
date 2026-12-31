@@ -354,7 +354,7 @@ class MainActivity:ComponentActivity(){
     // panel pendek dan garis pemisah mengambang (screenshot HP
     // Mas v0.20). Grid Foto di atas, Pengaturan menempel di
     // bawah dengan satu garis tipis tepat di atas barisnya.
-    val tinggiPanel=minOf(360.dp,tinggiMaks)
+    val tinggiPanel=tinggiMaks
     val faktorBayangan=LocalFaktorBayangan.current
     val densitasPanel=LocalDensity.current
     Column(Modifier.offset(
@@ -362,7 +362,7 @@ class MainActivity:ComponentActivity(){
         .calculateLeftPadding(
          androidx.compose.ui.unit.LayoutDirection.Ltr),
        y=atasPanel).width(lebarPanel)
-      .height(tinggiPanel)
+      .heightIn(max=tinggiPanel)
       .graphicsLayer{
        val f=faktorBayangan.value.coerceIn(0f,1f)
        translationX=min(0f,geserPanelPx)
@@ -375,8 +375,7 @@ class MainActivity:ComponentActivity(){
        shape=RoundedCornerShape(18.dp);clip=false}
       .clip(RoundedCornerShape(18.dp))
       .background(SkyGlass.permukaanPanel(gelap))
-      .border(1.dp,remember(gelap){SolidColor(if(gelap)SkyGlass.TepiKacaGelapA else SkyGlass.TepiKacaTerangB)},
-       RoundedCornerShape(18.dp))
+
       // Geser panel ke kiri untuk menutup. Seretan mengikuti jari
       // dan pegas kritis mengembalikan panel bila belum melewati
       // ambang. Ketukan baris tetap bekerja.
@@ -413,13 +412,13 @@ class MainActivity:ComponentActivity(){
       // tinggi, jadi tidak ada garis mengambang dan tidak ada
       // isi terpotong. Samping 10 membuat baris 184 pada lebar
       // panel 204.
-      Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+      Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
        .padding(horizontal=12.dp)){
        Spacer(Modifier.height(16.dp))
        Text("BALLERWORKS",color=SkyGlass.aksen(gelap),fontSize=10.sp,
         fontWeight=FontWeight.ExtraBold,letterSpacing=1.6.sp,
         modifier=Modifier.padding(horizontal=8.dp))
-       Text("Workspace",color=teksPanel,fontSize=23.sp,
+       Text("Menu",color=teksPanel,fontSize=21.sp,
         fontWeight=FontWeight.ExtraBold,
         modifier=Modifier.padding(horizontal=8.dp,vertical=5.dp).semantics{heading()})
        Spacer(Modifier.height(16.dp))
@@ -922,8 +921,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      lineHeight=(21f*skalaKartu).sp)}
    Kelompok("TAMPILAN")
    Spacer(Modifier.height(6.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(14.dp)){
+   Column(Modifier.fillMaxWidth().workspaceGlass(gelap,20.dp,false).padding(16.dp)){
     JudulKartu("Tema")
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -955,8 +953,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
     Keterangan("Sesuai Sistem mengikuti mode gelap/terang HP.")}
    Kelompok("ALUR KERJA")
    Spacer(Modifier.height(6.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(14.dp)){
+   Column(Modifier.fillMaxWidth().workspaceGlass(gelap,20.dp,false).padding(16.dp)){
     JudulKartu("Tanggal Otomatis")
     Row(Modifier.padding(top=8.dp),
      verticalAlignment=Alignment.CenterVertically,
@@ -965,10 +962,10 @@ private class PemilikSiklusLayar:LifecycleOwner{
       Keterangan("Tanggal entry mengikuti hari ini dan berganti sendiri saat hari berganti.")}
      SaklarBallerWorks(pengaturan.tanggalOtomatis,gelap,
       "Tanggal otomatis",pengaturan.getar,
-      ubah={ubah(pengaturan.copy(tanggalOtomatis=it))})}}
-   Spacer(Modifier.height(10.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(12.dp)){
+      ubah={ubah(pengaturan.copy(tanggalOtomatis=it))})}
+    Spacer(Modifier.height(12.dp))
+    HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
+    Spacer(Modifier.height(12.dp))
     JudulKartu("Getar")
     Row(Modifier.padding(top=8.dp),
      verticalAlignment=Alignment.CenterVertically,
@@ -976,10 +973,10 @@ private class PemilikSiklusLayar:LifecycleOwner{
      Box(Modifier.weight(1f)){
       Keterangan("Getar halus saat tekan numpad dan simpan.")}
      SaklarBallerWorks(pengaturan.getar,gelap,"Getar halus",
-      pengaturan.getar,ubah={ubah(pengaturan.copy(getar=it))})}}
-   Spacer(Modifier.height(10.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(12.dp)){
+      pengaturan.getar,ubah={ubah(pengaturan.copy(getar=it))})}
+    Spacer(Modifier.height(12.dp))
+    HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
+    Spacer(Modifier.height(12.dp))
     JudulKartu("Toleransi Flexlink")
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -1003,12 +1000,11 @@ private class PemilikSiklusLayar:LifecycleOwner{
       warnaAlas=SkyGlass.toleransiAlas(gelap))}}
    Kelompok("APLIKASI")
    Spacer(Modifier.height(6.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(14.dp)){
-    SeksiUpdate(gelap,pengaturan,skalaKartu){ubah(it)}}
-   Spacer(Modifier.height(10.dp))
-   KartuSkyGlass(gelap,Modifier.fillMaxWidth(),
-    padding=PaddingValues(12.dp)){
+   Column(Modifier.fillMaxWidth().workspaceGlass(gelap,20.dp,false).padding(16.dp)){
+    SeksiUpdate(gelap,pengaturan,skalaKartu){ubah(it)}
+    Spacer(Modifier.height(12.dp))
+    HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
+    Spacer(Modifier.height(12.dp))
     JudulKartu("Tentang")
     Spacer(Modifier.height(4.dp))
     val ctxTentang=LocalContext.current

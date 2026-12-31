@@ -899,6 +899,24 @@ Color(0xFF181C22)
  val BahayaGaleriTerang=Color(0xFFBE185D)
  fun bahayaGaleri(gelap:Boolean)=
   if(gelap)BahayaGaleriGelap else BahayaGaleriTerang
+ // Workspace 1.0.21: one frosted surface, quiet seams, focus only.
+ fun workspaceDivider(gelap:Boolean)=if(gelap)Color(0xFFB7D4F1).copy(alpha=.13f) else Color(0xFF425C91).copy(alpha=.12f)
+ fun brushWorkspaceGlass(gelap:Boolean,hasil:Boolean):Brush=Brush.linearGradient(
+  when {
+   gelap&&hasil -> listOf(Color(0xFF244D6B).copy(alpha=.63f),Color(0xFF1C2B49).copy(alpha=.63f),Color(0xFF4D3978).copy(alpha=.50f))
+   gelap -> listOf(Color(0xFF365772).copy(alpha=.51f),Color(0xFF1B304A).copy(alpha=.62f),Color(0xFF333A62).copy(alpha=.54f))
+   hasil -> listOf(Color.White.copy(alpha=.81f),Color(0xFFF1E6FF).copy(alpha=.60f),Color(0xFFDAF5FF).copy(alpha=.66f))
+   else -> listOf(Color.White.copy(alpha=.82f),Color(0xFFF9FCFF).copy(alpha=.61f),Color(0xFFEAF4FF).copy(alpha=.57f))
+  })
+ fun editorWorkspace(gelap:Boolean):Brush=Brush.verticalGradient(
+  if(gelap)listOf(Color(0xFF101E2F),Color(0xFF0A1422),Color(0xFF151D32))
+  else listOf(Color(0xFFF3F7FC),Color(0xFFE4EBF5),Color(0xFFF1F3FA)))
+ fun workspaceField(gelap:Boolean,otomatis:Boolean)=when{
+  otomatis&&gelap->Color(0xFF344456).copy(alpha=.44f)
+  otomatis->Color(0xFFCBD9EA).copy(alpha=.36f)
+  gelap->Color(0xFF091A2D).copy(alpha=.70f)
+  else->Color(0xFFDAE6F4).copy(alpha=.76f)
+ }
  fun permukaanSel(gelap:Boolean)=if(gelap)SelGelap else SelTerang
  fun permukaanKartu(gelap:Boolean,hasil:Boolean=false)=when{
   gelap&&hasil->KartuHasilGelapBrush
@@ -923,6 +941,7 @@ object MotionBallerWorks {
  const val RINCIAN_MASUK_MS=230
  const val RINCIAN_KELUAR_MS=200
  const val NILAI_MS=230
+ const val KILAU_MS=900
  fun alphaMasuk(progres:Float):Float=0.82f+0.18f*progresAman(progres)
  fun geserMasuk(progres:Float):Float=8f*(1f-progresAman(progres))
  fun progresAman(progres:Float):Float=if(progres.isFinite())progres.coerceIn(0f,1f) else 1f
@@ -965,15 +984,15 @@ private val BentukRadiusSel=RoundedCornerShape(SkyGlass.RadiusSel)
      warna.copy(alpha=0f)),center=pusat,radius=radius),radius,pusat)
    }
    if(gelap){
-    glow(-.08f,.00f,Color(0xFF12A9DB),.68f,1.07f)
-    glow(1.10f,.28f,Color(0xFF288BC4),.38f,.90f)
-    glow(-.14f,.78f,Color(0xFF6744C6),.45f,1.02f)
-    glow(1.05f,1.02f,Color(0xFF0C758B),.46f,.92f)
+    glow(-.08f,.00f,Color(0xFF12A9DB),.39f,1.07f)
+    glow(1.10f,.28f,Color(0xFF288BC4),.24f,.90f)
+    glow(-.14f,.78f,Color(0xFF6744C6),.37f,1.02f)
+    glow(1.05f,1.02f,Color(0xFF0C758B),.26f,.92f)
    }else{
-    glow(.08f+.16f*f,.05f+.04f*f,Color(0xFF1A9DEB),.77f,1.02f)
-    glow(.94f-.12f*f,.29f+.04f*f,Color(0xFF31D0E2),.58f,.92f)
-    glow(.03f+.12f*f,.78f-.04f*f,Color(0xFF8D77E9),.52f,1.04f)
-    glow(.99f-.08f*f,.99f,Color(0xFF34A2E5),.64f,.90f)
+    glow(.08f+.16f*f,.05f+.04f*f,Color(0xFF39B6E9),.59f,1.02f)
+    glow(.94f-.12f*f,.29f+.04f*f,Color(0xFF5DD8DF),.49f,.92f)
+    glow(.03f+.12f*f,.78f-.04f*f,Color(0xFF9480EB),.47f,1.04f)
+    glow(.99f-.08f*f,.99f,Color(0xFF8DCDF0),.45f,.90f)
    }
   }
   isi()
@@ -1160,6 +1179,82 @@ fun Modifier.permukaanPanelSkyGlass(gelap:Boolean,radius:Dp,
  * lebih kuat. Galat rim warn. Bayangan sel v0.51
  * dan isi sel dan layout tidak diubah.
  */
+/**
+ * Frosted aurora material. A single rounded path receives translucent tint,
+ * broad reflection and one specular edge. No geometry stacked on the card.
+ * Because the backdrop itself is a soft procedural light field, no costly
+ * capture/backdrop blur is necessary; transparency preserves its motion.
+ */
+@Composable fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false,kilau:Boolean=hasil):Modifier{
+ val reduced=LocalGerakKurangi.current
+ val progress=remember{Animatable(1f)}
+ // One slow reflection when ready/opened. No pulse, blinking, or
+ // repeated sweep during typing. Respect the system motion preference.
+ LaunchedEffect(gelap,kilau,reduced){
+  if(!kilau||reduced)progress.snapTo(1f)
+  else{
+   progress.snapTo(0f)
+   progress.animateTo(1f,tween(MotionBallerWorks.KILAU_MS,easing=CubicBezierEasing(.42f,.05f,.58f,.95f)))
+  }
+ }
+ val bentuk=RoundedCornerShape(radius)
+ val bayangan=if(gelap)Color(0xFF030A16).copy(alpha=.30f) else Color(0xFF49698F).copy(alpha=.24f)
+ return shadow(if(hasil)7.dp else 3.dp,bentuk,clip=false,ambientColor=bayangan,spotColor=bayangan)
+  .clip(bentuk)
+  .drawWithCache{
+   val jalur=Path().apply{
+    when(val outline=bentuk.createOutline(size,layoutDirection,this@drawWithCache)){
+     is Outline.Rounded->addRoundRect(outline.roundRect)
+     is Outline.Rectangle->addRect(outline.rect)
+     is Outline.Generic->addPath(outline.path)
+    }}
+   val isi=SkyGlass.brushWorkspaceGlass(gelap,hasil)
+   val refleksi=Brush.radialGradient(
+    colors=listOf(Color.White.copy(alpha=if(gelap).12f else .42f),Color.Transparent),
+    center=Offset(size.width*.06f,size.height*.02f),radius=maxOf(size.width*.82f,size.height*.85f,1f))
+   val pantulan=Brush.radialGradient(
+    colors=listOf((if(gelap)Color(0xFF9D8AF5) else Color(0xFFA6DDF8)).copy(alpha=if(hasil).15f else .07f),Color.Transparent),
+    center=Offset(size.width*.94f,size.height*.98f),radius=maxOf(size.width*.65f,size.height*.75f,1f))
+   val rim=Brush.linearGradient(
+    colors=if(gelap)listOf(Color(0xFFAFDEF0).copy(alpha=.43f),Color(0xFFB8C8FF).copy(alpha=.06f),Color(0xFFAE9BFA).copy(alpha=.28f))
+     else listOf(Color.White.copy(alpha=.94f),Color.White.copy(alpha=.30f),Color(0xFF9AB9E4).copy(alpha=.42f)),
+    start=Offset.Zero,end=Offset(size.width,size.height))
+   onDrawBehind{
+    drawPath(jalur,isi)
+    drawPath(jalur,refleksi)
+    drawPath(jalur,pantulan)
+    drawPath(jalur,rim,style=Stroke(width=1.45.dp.toPx()))
+    val f=progress.value
+    if(kilau&&!reduced&&f>0f&&f<1f){
+     // Single diagonal sheen travels left to right between two
+     // transparent stops. Soft low-opacity band, not a white flash.
+     val x=-size.width*.45f + size.width*1.9f*f
+     val dx=maxOf(size.width*.28f,1f)
+     val pita=if(gelap)listOf(Color.Transparent,Color.White.copy(alpha=.10f),Color.Transparent)
+      else listOf(Color.Transparent,Color(0xFFB7DAF9).copy(alpha=.48f),Color.White.copy(alpha=.75f),Color(0xFFE8D7FF).copy(alpha=.48f),Color.Transparent)
+     val sweep=Brush.linearGradient(
+      colors=pita,
+      start=Offset(x-dx,0f),end=Offset(x+dx,size.height*.30f))
+     drawPath(jalur,sweep)
+     val edge=Brush.linearGradient(
+      colors=if(gelap)listOf(Color.Transparent,Color.White.copy(alpha=.72f),Color.Transparent)
+       else listOf(Color.Transparent,Color(0xFF5298E6).copy(alpha=.82f),Color.White,Color(0xFF9A72E2).copy(alpha=.76f),Color.Transparent),
+      start=Offset(x-dx*.6f,0f),end=Offset(x+dx*.6f,size.height*.22f))
+     drawPath(jalur,edge,style=Stroke(width=if(gelap)1.6.dp.toPx() else 2.4.dp.toPx()))
+    }
+   }
+  }
+}
+
+fun Modifier.permukaanInputWorkspace(gelap:Boolean,tepi:Color,aktif:Boolean=false,otomatis:Boolean=false):Modifier{
+ val bentuk=RoundedCornerShape(11.dp)
+ val garis=when{
+  tepi==SkyGlass.warn(gelap)->tepi
+  aktif->SkyGlass.aksen(gelap)
+  else->null
+ }
+ return permukaanRata(bentuk,SolidColor(SkyGlass.workspaceField(gelap,otomatis)),garis,1.2.dp)
+}
 fun Modifier.permukaanSelCekung(gelap:Boolean,tepi:Color,
  aktif:Boolean=false):Modifier{
  val galat=tepi==SkyGlass.warn(gelap)

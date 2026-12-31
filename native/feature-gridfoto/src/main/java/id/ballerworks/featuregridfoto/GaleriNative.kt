@@ -464,8 +464,8 @@ private val izinThumb=Semaphore(4)
     .semantics{contentDescription=labelKembali},
     contentAlignment=Alignment.Center){IkonChevron(teks,22.dp,kiri=true)}
    Column(Modifier.weight(1f).padding(start=6.dp)){
-    Text("Pilih Foto",color=teks,fontSize=22.sp,lineHeight=29.sp,
-     fontWeight=FontWeight.ExtraBold,modifier=Modifier.semantics{heading()})
+    Text("Pilih Foto",color=teks,fontSize=19.sp,lineHeight=25.sp,
+     fontWeight=FontWeight.Bold,modifier=Modifier.semantics{heading()})
     Text("Susun kolase HD",color=redup,fontSize=12.sp,lineHeight=17.sp)
    }
    Box(Modifier.clip(BentukRadiusKartu).background(SkyGlass.pilihanWorkspace(gelap))
@@ -598,16 +598,13 @@ private val izinThumb=Semaphore(4)
        }catch(e:CancellationException){throw e}
        catch(e:Exception){keadaan="error"}}}}
     else->LazyVerticalGrid(GridCells.Adaptive(minSize=92.dp),
-     Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=10.dp),state=keadaanGrid,
-     horizontalArrangement=Arrangement.spacedBy(8.dp),
-     verticalArrangement=Arrangement.spacedBy(8.dp)){
+     Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=8.dp),state=keadaanGrid,
+     horizontalArrangement=Arrangement.spacedBy(4.dp),
+     verticalArrangement=Arrangement.spacedBy(4.dp)){
      itemsIndexed(foto,key={_,f->f.uri.toString()}){i,f->
       val urutanPilih=petaPilihan[f.uri]?:-1
       Box(Modifier.aspectRatio(1f)
-       .shadow(if(urutanPilih>=0)6.dp else 1.dp,
-        BentukRadius4)
        .clip(BentukRadius4)
-       .border(1.dp,garis,BentukRadius4)
        .clickable{
         if(panelFolder){panelFolder=false;return@clickable}
         if(panelUrutan){panelUrutan=false;return@clickable}
@@ -750,16 +747,14 @@ private val izinThumb=Semaphore(4)
    .padding(horizontal=12.dp)
    .padding(bottom=WindowInsets.navigationBars
     .asPaddingValues().calculateBottomPadding()+8.dp,top=6.dp)
-   .shadow(10.dp,BentukRadiusKartu)
-   .permukaanRata(SkyGlass.RadiusKartu,panelKaca,garis)
+   .permukaanRata(18.dp,panelKaca,null)
    .then(latarSemantik)
    .padding(horizontal=10.dp,vertical=10.dp),
    horizontalArrangement=Arrangement.spacedBy(10.dp),
    verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.weight(1f).heightIn(min=52.dp)
     .clip(BentukRadiusKartu)
-    .background(SkyGlass.permukaanSel(gelap))
-    .border(1.dp,garis,BentukRadiusKartu)
+    .background(SkyGlass.workspaceField(gelap,false))
     .padding(horizontal=8.dp,vertical=4.dp),
     contentAlignment=Alignment.CenterStart){
     if(dipilih.isEmpty())
@@ -806,8 +801,7 @@ private val izinThumb=Semaphore(4)
 val aktif=dipilih.isNotEmpty()
    Box(Modifier.heightIn(min=52.dp)
     .alpha(if(aktif)1f else 0.72f)
-    .shadow(if(aktif)8.dp else 0.dp,BentukRadiusKartu)
-    .clip(BentukRadiusKartu)
+    .clip(RoundedCornerShape(12.dp))
     // Terang solid GradasiKirimWaAkhir supaya teks putih tidak
     // jatuh ke ujung biru langit berkontras rendah; Gelap tetap
     // aksen mint solid seperti gradasi lama yang kedua ujungnya sama.
