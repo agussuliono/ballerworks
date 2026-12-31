@@ -59,3 +59,13 @@ Before release: verify real Android permission re-selection and photo access aft
 - The 900ms one-shot light sweep also illuminates the single glass edge in motion. No repeating highlight; no change to computed values.
 - Photo editor prioritizes the native square canvas, context count and native export, with compact floating controls; sheet, tab and gallery navigation remain accessible.
 - Editorial result layout follows reading order: Netto Pres and Counter Case labels aligned on one baseline, primary value followed by secondary metric, then the four unit counts. Tall display spacing is distributed between sections rather than creating empty card interiors.
+
+### Refined glass direction
+Remove the moving specular sweep after visual review. Preserve the soft aurora drift, static light reflection, single fine edge, theme palette, and existing interaction motion; no artificial light band on report values.
+
+## 1.0.22 preview
+- Refine the existing BallerWorks launcher mark without changing its design. Use the original high-resolution splash source and original alpha silhouette, full-bleed navy adaptive background, safe-area centered foreground, legacy circle/square fallbacks and Android 13 monochrome. Regenerate with `python tools/refine_launcher.py` (Pillow/NumPy/SciPy), source mask retained.
+- No sweeping light flash. Preserve aurora and reflected glass.
+- Native keypad has a wide zero, explicit Tutup and at least 48dp key height. The complete report output folds away during entry; the same compact live summary adapts to available report space or stays pinned to the keypad on short displays. The keypad surface floats on the original aurora without a separate backdrop layer.
+- Floating keypad retains one glass card. Its surrounding margin is transparent, without a full-width backdrop or scrim. The adaptive summary on a short viewport stays within that glass card.
+- Refined splash shares the new original-brand badge and aurora palette. 740ms one-pass entrance/dissolve (260ms static if reduced motion); no progress simulation, orbit, or repeated flash. Android's system splash stays empty to avoid duplicate icons.

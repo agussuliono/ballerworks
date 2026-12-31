@@ -100,7 +100,7 @@ class MainActivity:ComponentActivity(){
     android.content.res.Configuration.UI_MODE_NIGHT_MASK)==
     android.content.res.Configuration.UI_MODE_NIGHT_YES}
   window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(
-   if(gelapAwal)0xFF071E2E.toInt() else 0xFFD9F0FE.toInt()))
+   if(gelapAwal)0xFF081525.toInt() else 0xFFD0E5F9.toInt()))
   setContent{App(layarPintasan,permintaanPintasan)}}
  override fun onNewIntent(intent:Intent){
   super.onNewIntent(intent);setIntent(intent);bacaPintasan(intent)}}
@@ -497,133 +497,58 @@ internal fun pecahanTransisiSplash(progres:Float,
  return 1f-(1f-x).pow(3f)}
 
 /**
- * Port persis SplashView.java dari sumber WebView lama.
- * Geometri dan warna dan easing dan durasi 1100ms sama.
- * Tema mengikuti pilihan aplikasi bukan mode sistem semata.
- * Satu Animatable linier menggerakkan seluruh gambar di fase
- * gambar saja sehingga tidak ada rekomposisi tiap frame dan
- * tidak ada splash kedua. Hemat gerak menampilkan frame akhir
- * diam sebentar lalu melepas splash.
+ * Single restrained native splash, using the original brand badge and the
+ * same aurora field as the workspace. No fake loading bar, ring, flash or
+ * decorative tagline. Fade in, short hold, then dissolve to the live screen.
  */
 @Composable private fun SplashBallerWorks(gelap:Boolean,
  gelapSistem:Boolean,kurangi:Boolean,selesai:()->Unit){
  val progres=remember{Animatable(0f)}
- // Hemat gerak: frame akhir diam, tetapi latar tetap beralih
- // warna perlahan dari tema sistem ke tema pilihan supaya
- // tidak berkedip; hanya pudar warna, tanpa gerak posisi.
- val latarHematGerak=remember{Animatable(0f)}
  LaunchedEffect(kurangi){
-  if(kurangi){progres.snapTo(1f)
-   if(gelap!=gelapSistem)
-    latarHematGerak.snapTo(1f)
-   else delay(400)}
-  else progres.animateTo(1f,tween(1100,easing=LinearEasing))
-  selesai()}
- val logo=ImageBitmap.imageResource(R.drawable.splash_logo)
- val catTeks=remember{android.graphics.Paint(
-  android.graphics.Paint.ANTI_ALIAS_FLAG)}
- // Typeface tetap dibuat sekali; brush splash tetap dibuat per
- // frame karena bergantung progres dan ukuran dan warna animasi.
- val hurufJudulSplash=remember{android.graphics.Typeface.create(
-  "sans-serif-medium",android.graphics.Typeface.NORMAL)}
- val hurufTaglineSplash=remember{android.graphics.Typeface.create(
-  "sans-serif",android.graphics.Typeface.NORMAL)}
- fun jepit(v:Float)=v.coerceIn(0f,1f)
+  if(kurangi){progres.snapTo(.55f);delay(260)}
+  else progres.animateTo(1f,tween(740,easing=LinearEasing))
+  selesai()
+ }
+ val badge=ImageBitmap.imageResource(R.drawable.splash_badge_refined)
  fun easeOut(v:Float):Float{
-  val x=jepit(v);return 1f-(1f-x).pow(3f)}
- fun easeInOut(v:Float):Float{
-  val x=jepit(v)
-  return if(x<0.5f)4f*x*x*x
-   else 1f-((-2f*x+2f).pow(3f))*0.5f}
- fun alfa(warna:Color,a:Int)=warna.copy(
-  alpha=a.coerceIn(0,255)/255f)
- val violet=SkyGlass.splashViolet(gelap)
- val violetLembut=SkyGlass.splashVioletLembut(gelap)
- val cyan=SkyGlass.Cyan;val teal=SkyGlass.Teal
- Canvas(Modifier.fillMaxSize().telanGestur()
-  .clearAndSetSemantics{}.testTag("splash-ballerworks")){
-  val w=size.width;val h=size.height
-  if(w<=0f||h<=0f)return@Canvas
-  val p=progres.value
-  val cx=w*0.5f;val cy=h*0.44f;val unit=min(w,h)
-  // Latar mulai dari gradasi tema sistem yang sama dengan
-  // splash sistem lalu beralih ke tema pilihan; warna atas
-  // gradasi persis splash_background sumber daya per tema
-  // sistem sehingga frame pertama tidak berkedip.
-  fun gradasiLatar(g:Boolean)=SkyGlass.splashLatar(g)
-  val pecahanLatar=if(kurangi&&gelap!=gelapSistem)
-   latarHematGerak.value
-  else pecahanTransisiSplash(p,gelap==gelapSistem)
-  drawRect(SolidColor(gradasiLatar(gelap).first()))
-  val f=if(gelap)Color(0xFF22D3EE) else Color(0xFF0369A1)
-  val reveal=easeOut(p/0.45f)
-  val radius=unit*(0.42f+0.05f*reveal)
-  drawCircle(SolidColor(Color.Transparent),
-   radius=radius,center=Offset(cx,cy))
-  val ringReveal=easeOut((p-0.08f)/0.55f)
-  if(ringReveal>0f){
-   val rr=unit*0.205f
-   drawCircle(alfa(violetLembut,if(gelap)58 else 42),
-    radius=rr,center=Offset(cx,cy),
-    style=Stroke(max(1.2f,unit*0.0035f),cap=StrokeCap.Round))
-   val sweep=285f*ringReveal
-   val start=-90f+(1f-ringReveal)*35f
-   drawArc(SolidColor(f),
-    startAngle=start,sweepAngle=sweep,useCenter=false,
-    topLeft=Offset(cx-rr,cy-rr),size=Size(rr*2f,rr*2f),
-    style=Stroke(max(2.4f,unit*0.006f),cap=StrokeCap.Round))
-   val ang=Math.toRadians((start+sweep).toDouble())
-   drawCircle(teal,radius=max(3f,unit*0.008f),
-    center=Offset(cx+cos(ang).toFloat()*rr,
-     cy+sin(ang).toFloat()*rr))}
-  val logoReveal=easeOut((p-0.05f)/0.50f)
-  if(logoReveal>0f){
-   val skala=0.94f+0.06f*logoReveal
-   val maks=unit*0.34f
-   val rasio=min(maks/logo.width,maks/logo.height)
-   val dw=logo.width*rasio;val dh=logo.height*rasio
-   withTransform({scale(skala,skala,Offset(cx,cy))}){
-    drawImage(logo,
-     dstOffset=IntOffset((cx-dw/2f).toInt(),(cy-dh/2f).toInt()),
-     dstSize=IntSize(dw.toInt().coerceAtLeast(1),
-      dh.toInt().coerceAtLeast(1)),
-     alpha=logoReveal,
-     filterQuality=androidx.compose.ui.graphics.FilterQuality.High)}}
-  val wordReveal=easeOut((p-0.28f)/0.42f)
-  if(wordReveal>0f){
-   val titleY=cy+unit*0.255f+(1f-wordReveal)*unit*0.018f
-   with(drawContext.canvas.nativeCanvas){
-    catTeks.reset();catTeks.isAntiAlias=true
-    catTeks.textAlign=android.graphics.Paint.Align.CENTER
-    catTeks.typeface=hurufJudulSplash
-    catTeks.textSize=unit*0.062f;catTeks.letterSpacing=0.015f
-    catTeks.color=android.graphics.Color.argb(
-     (255*wordReveal).toInt(),
-     if(gelap)0xF4 else 0x0F,if(gelap)0xF7 else 0x1E,
-     if(gelap)0xFF else 0x35)
-    drawText("BallerWorks",cx,titleY,catTeks)
-    catTeks.typeface=hurufTaglineSplash
-    catTeks.textSize=unit*0.027f;catTeks.letterSpacing=0.22f
-    catTeks.color=android.graphics.Color.argb(
-     (230*wordReveal).toInt(),
-     if(gelap)0x9F else 0x64,if(gelap)0xB0 else 0x74,
-     if(gelap)0xC9 else 0x8B)
-    drawText("PLAY  \u2022  CONNECT  \u2022  GROW",
-     cx,titleY+unit*0.052f,catTeks)}}
-  val progReveal=easeOut((p-0.35f)/0.35f)
-  if(progReveal>0f){
-   val lebar=unit*0.30f
-   val tinggi=max(3f,unit*0.007f)
-   val kiri=cx-lebar/2f;val atas=h-unit*0.115f
-   drawRoundRect(alfa(violetLembut,
-    ((if(gelap)42 else 34)*progReveal).toInt()),
-    topLeft=Offset(kiri,atas),size=Size(lebar,tinggi),
-    cornerRadius=CornerRadius(tinggi/2f,tinggi/2f))
-   val isi=lebar*easeInOut((p-0.18f)/0.72f)
-   if(isi>0f)drawRoundRect(SolidColor(f),
-    topLeft=Offset(kiri,atas),size=Size(isi,tinggi),
-    cornerRadius=CornerRadius(tinggi/2f,tinggi/2f),
-    alpha=progReveal)}}}
+  val x=v.coerceIn(0f,1f);return 1f-(1f-x).pow(3f)
+ }
+ Box(Modifier.fillMaxSize().telanGestur()
+  .clearAndSetSemantics{}.testTag("splash-ballerworks")
+  .graphicsLayer{
+   alpha=if(kurangi)1f else 1f-easeOut((progres.value-.76f)/.24f)
+  }
+  .background(if(gelapSistem)Color(0xFF081525) else SkyGlass.LatarTerang)){
+  LatarSkyGlass(gelap,Modifier.fillMaxSize().graphicsLayer{
+   alpha=if(kurangi)1f else pecahanTransisiSplash(progres.value,gelap==gelapSistem)
+  }){
+   BoxWithConstraints(Modifier.fillMaxSize()){
+    val ukuranBadge=minOf(112.dp,maxWidth*.30f,maxHeight*.25f)
+    val ukuranJudul=minOf(30f,maxWidth.value*.082f).sp
+    Column(Modifier.align(Alignment.Center)
+     .offset(y=-(maxHeight*.045f))
+     .graphicsLayer{
+      val f=if(kurangi)1f else easeOut(progres.value/.34f)
+      alpha=f;scaleX=.98f+.02f*f;scaleY=scaleX
+      translationY=if(kurangi)0f else 5.dp.toPx()*(1f-f)
+     },
+     horizontalAlignment=Alignment.CenterHorizontally){
+     Image(badge,contentDescription=null,modifier=Modifier.size(ukuranBadge),
+      filterQuality=androidx.compose.ui.graphics.FilterQuality.High)
+     Spacer(Modifier.height(22.dp))
+     Text("BallerWorks",fontFamily=FontPlusJakartaSans,
+      color=SkyGlass.teks(gelap),fontSize=ukuranJudul,
+      lineHeight=ukuranJudul*1.22f,fontWeight=FontWeight.ExtraBold,
+      letterSpacing=(-.7).sp,textAlign=TextAlign.Center,maxLines=1)
+     Spacer(Modifier.height(5.dp))
+     Text("Laporan produksi",fontFamily=FontPlusJakartaSans,color=SkyGlass.redup(gelap),
+      fontSize=13.sp,lineHeight=19.sp,fontWeight=FontWeight.Medium,
+      letterSpacing=.25.sp,textAlign=TextAlign.Center,maxLines=2)
+    }
+   }
+  }
+ }
+}
 
 /** Pemilik siklus hidup khusus satu layar di dalam BungkusLayar. */
 private class PemilikSiklusLayar:LifecycleOwner{

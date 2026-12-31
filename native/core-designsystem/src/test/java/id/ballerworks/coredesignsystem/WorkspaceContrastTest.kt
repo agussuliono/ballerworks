@@ -26,9 +26,6 @@ class WorkspaceContrastTest {
    }
   }
  }
- @Test fun oneShotSheenDuration(){
-  assertTrue(MotionBallerWorks.KILAU_MS in 700..1100)
- }
  @Test fun resultMetricsStayLegibleAcrossGlassStops(){
   for(bg in listOf(Color(0xFFF6F4FF),Color(0xFFEDE6FF),Color(0xFFE1F3FA))){
    assertTrue(contrast(SkyGlass.AngkaHasilVioletTerang,bg)>=3.0)

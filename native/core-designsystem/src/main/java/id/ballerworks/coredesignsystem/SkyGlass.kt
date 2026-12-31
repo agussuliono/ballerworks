@@ -941,7 +941,6 @@ object MotionBallerWorks {
  const val RINCIAN_MASUK_MS=230
  const val RINCIAN_KELUAR_MS=200
  const val NILAI_MS=230
- const val KILAU_MS=900
  fun alphaMasuk(progres:Float):Float=0.82f+0.18f*progresAman(progres)
  fun geserMasuk(progres:Float):Float=8f*(1f-progresAman(progres))
  fun progresAman(progres:Float):Float=if(progres.isFinite())progres.coerceIn(0f,1f) else 1f
@@ -1185,18 +1184,9 @@ fun Modifier.permukaanPanelSkyGlass(gelap:Boolean,radius:Dp,
  * Because the backdrop itself is a soft procedural light field, no costly
  * capture/backdrop blur is necessary; transparency preserves its motion.
  */
-@Composable fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false,kilau:Boolean=hasil):Modifier{
- val reduced=LocalGerakKurangi.current
- val progress=remember{Animatable(1f)}
- // One slow reflection when ready/opened. No pulse, blinking, or
- // repeated sweep during typing. Respect the system motion preference.
- LaunchedEffect(gelap,kilau,reduced){
-  if(!kilau||reduced)progress.snapTo(1f)
-  else{
-   progress.snapTo(0f)
-   progress.animateTo(1f,tween(MotionBallerWorks.KILAU_MS,easing=CubicBezierEasing(.42f,.05f,.58f,.95f)))
-  }
- }
+fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifier{
+ // Pantulan statis dan aurora latar cukup: jangan sisipkan kilatan
+ // yang melintasi isi laporan atau berulang ketika angka berubah.
  val bentuk=RoundedCornerShape(radius)
  val bayangan=if(gelap)Color(0xFF030A16).copy(alpha=.30f) else Color(0xFF49698F).copy(alpha=.24f)
  return shadow(if(hasil)7.dp else 3.dp,bentuk,clip=false,ambientColor=bayangan,spotColor=bayangan)
@@ -1224,24 +1214,7 @@ fun Modifier.permukaanPanelSkyGlass(gelap:Boolean,radius:Dp,
     drawPath(jalur,refleksi)
     drawPath(jalur,pantulan)
     drawPath(jalur,rim,style=Stroke(width=1.45.dp.toPx()))
-    val f=progress.value
-    if(kilau&&!reduced&&f>0f&&f<1f){
-     // Single diagonal sheen travels left to right between two
-     // transparent stops. Soft low-opacity band, not a white flash.
-     val x=-size.width*.45f + size.width*1.9f*f
-     val dx=maxOf(size.width*.28f,1f)
-     val pita=if(gelap)listOf(Color.Transparent,Color.White.copy(alpha=.10f),Color.Transparent)
-      else listOf(Color.Transparent,Color(0xFFB7DAF9).copy(alpha=.48f),Color.White.copy(alpha=.75f),Color(0xFFE8D7FF).copy(alpha=.48f),Color.Transparent)
-     val sweep=Brush.linearGradient(
-      colors=pita,
-      start=Offset(x-dx,0f),end=Offset(x+dx,size.height*.30f))
-     drawPath(jalur,sweep)
-     val edge=Brush.linearGradient(
-      colors=if(gelap)listOf(Color.Transparent,Color.White.copy(alpha=.72f),Color.Transparent)
-       else listOf(Color.Transparent,Color(0xFF5298E6).copy(alpha=.82f),Color.White,Color(0xFF9A72E2).copy(alpha=.76f),Color.Transparent),
-      start=Offset(x-dx*.6f,0f),end=Offset(x+dx*.6f,size.height*.22f))
-     drawPath(jalur,edge,style=Stroke(width=if(gelap)1.6.dp.toPx() else 2.4.dp.toPx()))
-    }
+
    }
   }
 }

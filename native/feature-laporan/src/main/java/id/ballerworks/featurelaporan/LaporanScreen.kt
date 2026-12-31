@@ -398,6 +398,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
  // dibuat ulang. Urutan kolom selalu mengikuti Akhir Pekan kini.
  val aksiPadTerbaru by rememberUpdatedState<(String)->Unit>({t->
   when(t){"kiri"->pindahPad(-1);"kanan"->pindahPad(1)
+   "tutup"->{getarHalus(ctx,getar);aktif=null}
    else->ketik(t)}})
  // Tampilan sel: aktif=ekspresi mentah; galat=mentah + tepi warn;
  // kosong counter="Opsional", kosong jumlah="-" redup, nol="-" terang.
@@ -820,7 +821,14 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // supaya isi terbawah tidak tertutup dock atau numpad.
   var tinggiDockDp by remember{mutableFloatStateOf(0f)}
   var tinggiNumpadDp by remember{mutableFloatStateOf(0f)}
+  var akhirInputDp by remember{mutableFloatStateOf(0f)}
   val densitasCadangan=LocalDensity.current
+  // If the report still has room after the input card, keep the mini
+  // result in the report. On short/increased-font displays, pin the
+  // same result to the keypad to prevent clipped output.
+  val ringkasanTerpisah=numpadTerbuka&&akhirInputDp>0f&&skalaFont<=1.15f&&
+   akhirInputDp+jarakKartu.value+72f<=tinggiLayar.value-250f-navBawah.value
+  val minimumPad=if(ringkasanTerpisah)246f else 280f
   // Tanpa baris jangkar di kepala dock/numpad: Counter
   // Case dan Netto Pres tetap di dalam kartu Hasil dan
   // cadangan guliran cukup tinggi dock/numpad aktual
@@ -829,7 +837,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
    padBawah.value,16f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
-   283f+navBawah.value,16f)
+   minimumPad+navBawah.value,8f)
   // Scroll exists only if the measured content plus current dock clearance
   // extends beyond the viewport. Short screens can always reach the result.
   val bisaGulirState=remember{derivedStateOf{
@@ -854,7 +862,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var mengikutiSel by remember{mutableStateOf(true)}
   var animasiGulirOtomatis by remember{mutableStateOf(false)}
   val aktifTerbaru by rememberUpdatedState(aktif)
-  LaunchedEffect(numpadTerbuka,aktif,tinggiLayar){
+  LaunchedEffect(numpadTerbuka,aktif,tinggiLayar,ringkasanTerpisah){
    if(numpadTerbuka){
     pernahGulirOtomatis=true
     mengikutiSel=true
@@ -865,7 +873,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       batas.first==kunciAktif){
       val densitas=densitasCadangan.density
       val penghalangDp=cadanganBawahDp(tinggiPad,
-       283f+navBawah.value,16f)
+       minimumPad+navBawah.value,8f)
       val targetPx=(targetGulirSelAktifDp(
        batas.second/densitas,batas.third/densitas,
        gulir.value/densitas,tinggiLayar.value,
@@ -894,6 +902,35 @@ private fun millisDariTanggal(t:LocalDate):Long=
       (nilai<nilaiSebelumnya-2||nilai>nilaiSebelumnya+2))
       mengikutiSel=false
      nilaiSebelumnya=nilai}}}
+  @Composable fun RingkasanSaatInput(){
+      Row(Modifier.fillMaxWidth().testTag("ringkasan-numpad")
+       .padding(horizontal=6.dp,vertical=2.dp),
+       horizontalArrangement=Arrangement.spacedBy(8.dp),
+       verticalAlignment=Alignment.CenterVertically){
+       listOf("Netto Pres" to hasilTampil.nettoPresTampil,
+        "Counter Case" to hasilTampil.counterCase).forEach{(label,angka)->
+        val format=label=="Netto Pres"
+        val teksRingkas=if(hasilTampil.status=="tidak"||angka==0)"–"
+         else if(format)HitungProduksi.fmt(angka) else "$angka"
+        Column(Modifier.weight(1f).semantics(mergeDescendants=true){
+         contentDescription=if(hasilTampil.status=="tidak")"$label: belum dihitung"
+          else labelAngkaHasil(label,angka,format)},
+         horizontalAlignment=Alignment.CenterHorizontally){
+         Text(label,color=SkyGlass.redup(gelap),fontSize=10.5.sp,
+          lineHeight=14.sp,fontWeight=FontWeight.Medium,
+          textAlign=TextAlign.Center,maxLines=2)
+         BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
+          val ukuran=minOf(18f, maxWidth.value/(.62f*skalaFont*teksRingkas.length.coerceAtLeast(1))).coerceAtLeast(8f)
+          Text(teksRingkas,color=SkyGlass.warnaOutputKecil(gelap),
+           fontSize=ukuran.sp,lineHeight=(ukuran*1.1f).sp,
+           fontWeight=FontWeight.ExtraBold,maxLines=1,softWrap=false,
+           overflow=TextOverflow.Visible,
+           style=TextStyle(fontFeatureSettings="tnum",fontFamily=FontPlusJakartaSans))
+         }
+        }
+       }
+      }
+  }
   Box(Modifier.fillMaxSize()){
    // TANPA detektor ketuk penutup numpad di induk mana pun.
    // Artefak run 48721570022 membuktikan detektor pada wadah
@@ -1250,7 +1287,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
          if(jenis!=bandTerakhir)
           Box(Modifier.fillMaxSize().telanGestur())}
        }}}}
-    Column(Modifier.fillMaxWidth().workspaceGlass(gelap,22.dp,false).padding(16.dp)){
+    Column(Modifier.fillMaxWidth()
+     .onGloballyPositioned{koordinat->
+      val bawah=with(densitasCadangan){(koordinat.positionInRoot().y-atasViewportPx+gulir.value+koordinat.size.height).toDp().value}
+      if(kotlin.math.abs(akhirInputDp-bawah)>.5f)akhirInputDp=bawah
+     }
+     .workspaceGlass(gelap,22.dp,false).padding(16.dp)){
      Text("Input Produksi",color=teks,fontSize=16.sp,lineHeight=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.semantics{heading()})
      Spacer(Modifier.height(14.dp))
      // Sisa tinggi dibagi antar blok (SpaceBetween) agar tidak kosong di bawah Flexlink; celah eksplisit 12, blok Aktual membawa
@@ -1483,8 +1525,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
             isiPaksa=beku?.second?:"-",nonaktif=true)}}
         }}}}
      }
-    // ---- Kartu Hasil Produksi: flex-1, dua mt-auto ----
-    Column(Modifier.fillMaxWidth().workspaceGlass(gelap,24.dp,true,kilau=pesanTampil.status=="valid").padding(16.dp)){
+    // Full result folds out during entry; live compact result is in the keypad.
+    LipatanGeser(!numpadTerbuka,progresDock,Modifier.fillMaxWidth()){
+    Column(Modifier.fillMaxWidth().workspaceGlass(gelap,24.dp,true).padding(16.dp)){
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){
@@ -1663,6 +1706,11 @@ private fun millisDariTanggal(t:LocalDate):Long=
        style=TextStyle(fontFeatureSettings="tnum",
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
+    }}
+    LipatanGeser(ringkasanTerpisah,progresPadState,Modifier.fillMaxWidth()){
+     Column(Modifier.fillMaxWidth().workspaceGlass(gelap,20.dp,true).padding(vertical=9.dp,horizontal=8.dp)){
+      RingkasanSaatInput()
+     }
     }
    }
    // Dock dan numpad satu progres pegas kritis 280ms. Dock
@@ -1734,13 +1782,14 @@ private fun millisDariTanggal(t:LocalDate):Long=
          adaIsi||akhirPekan||tanggalManual,Modifier.weight(1f)){sesiDialog++;konfirmasiReset=true}}
        TombolDock("Kirim ke WA",48.dp,14.sp,FontWeight.Bold,
         bisaKirim,Modifier.fillMaxWidth()){mintaKirim()}}}}}
-   // ---- Numpad 267 overlay; isi dibekukan saat exit (+ tidak hilang)
+   // Floating keypad: outside margins are transparent; only the inner
+   // rounded glass card has a material. No full-width backdrop or scrim.
    val lingkupPad=rememberCoroutineScope()
    var hapusDitekan by remember{mutableStateOf(false)}
    LapisanGeserProgres(aktif!=null,progresPadState,
     modifier=Modifier.align(Alignment.BottomCenter),
     geserY=28.dp){
-    Column(Modifier.fillMaxWidth().testTag("numpad-laporan")
+    Column(Modifier.fillMaxWidth()
      .onSizeChanged{tinggiNumpadDp=
       with(densitasCadangan){it.height.toDp().value}}
      .navigationBarsPadding().padding(start=12.dp,end=12.dp,bottom=10.dp)){
@@ -1749,14 +1798,19 @@ private fun millisDariTanggal(t:LocalDate):Long=
       .workspaceGlass(gelap,22.dp,false)
       .padding(horizontal=8.dp,vertical=8.dp),
       verticalArrangement=Arrangement.spacedBy(6.dp)){
-      // + tersedia semua kolom (parser sama, P2-19).
-      val tombol=listOf("1","2","3","hapus","4","5","6","+",
-       "7","8","9","kiri","","0","","kanan")
-      tombol.chunked(4).forEach{baris->
-       Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+      if(!ringkasanTerpisah){
+       RingkasanSaatInput()
+       HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
+      }
+      // Four-column grid; wide zero spans two columns in bottom row.
+      // All keys keep at least a 48dp hit target.
+      val barisTombol=listOf(listOf("1","2","3","hapus"),
+       listOf("4","5","6","+"),listOf("7","8","9","kiri"),listOf("tutup","0","kanan"))
+      Column(Modifier.fillMaxWidth().testTag("numpad-laporan"),verticalArrangement=Arrangement.spacedBy(5.dp)){
+      barisTombol.forEachIndexed{indeks,baris->
+       Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
         baris.forEach{t->
-         if(t.isEmpty())Spacer(Modifier.weight(1f))
-         else{
+         run{
           val sumber=remember(t){MutableInteractionSource()}
           val ditekanSumber by sumber.collectIsPressedAsState()
           val ditekan=ditekanSumber||(t=="hapus"&&hapusDitekan)
@@ -1770,7 +1824,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
             ditekan->SkyGlass.pilihanWorkspace(false)
             else->SkyGlass.workspaceField(gelap,false)},
            pegasKritisSpec(220),label="numpad")
-          Box(Modifier.weight(1f).heightIn(min=54.dp)
+          Box(Modifier.weight(if(indeks==3&&t=="0")2f else 1f).heightIn(min=48.dp)
            .tekanSkala(sumber,0.96f)
            .permukaanRata(12.dp,SolidColor(latarTombol),
             if(ditekan)SkyGlass.aksen(gelap) else null,
@@ -1800,6 +1854,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
              "hapus"->"Hapus angka terakhir";"+"->"Tanda tambah"
              "kiri"->"Pindah ke kolom sebelumnya"
              "kanan"->"Pindah ke kolom berikutnya"
+             "tutup"->"Tutup numpad"
              else->"Angka $t"}
             role=Role.Button
             onClick{aksiPadTerbaru(
@@ -1814,11 +1869,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
              drawPath(p,warnaIkon,style=Stroke(1.5f*s,
               cap=StrokeCap.Round))}
             "kiri"->IkonChevron(warnaIkon,30.dp,kiri=true,tebal=2.2f)
-            "kanan"->IkonChevron(warnaIkon,30.dp,tebal=2.2f)
+            "kanan"->IkonChevron(warnaIkon,26.dp,tebal=2.1f)
+            "tutup"->Text("Tutup",color=SkyGlass.aksen(gelap),fontSize=12.sp,lineHeight=16.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
             else->Text(t,color=warnaIkon,fontSize=23.sp,
              lineHeight=32.sp,fontWeight=FontWeight.SemiBold,
              style=TextStyle(fontFeatureSettings="tnum",
-              fontFamily=FontPlusJakartaSans))}}}}}}}}
+              fontFamily=FontPlusJakartaSans))}}}}}}}}}
   }
   }
  }
