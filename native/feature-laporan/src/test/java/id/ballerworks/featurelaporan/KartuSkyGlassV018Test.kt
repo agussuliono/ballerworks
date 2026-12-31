@@ -18,7 +18,7 @@ class KartuSkyGlassV018Test{
   assertEquals(18f,SkyGlass.radius(true).value)
   assertEquals(18f,SkyGlass.radius(false).value)
   assertEquals(18f,SkyGlass.RadiusKartu.value)
-  assertEquals(10f,SkyGlass.RadiusSel.value)}
+  assertEquals(8f,SkyGlass.RadiusSel.value)}
 
  @Test fun tokenPermukaanKartuKacaDanOpak(){
   // v0.28 token Kaca tembus cahaya rentang kaca yang sama
@@ -80,9 +80,9 @@ class KartuSkyGlassV018Test{
   // v5.12 0284C7 hanya 4,09 dengan teks putih, digelapkan
   // satu tangga keluarga sama supaya >=4,5 (CI 152).
   val putih=androidx.compose.ui.graphics.Color.White
-  assertEquals(androidx.compose.ui.graphics.Color(0xFF1D4ED8),
+  assertEquals(androidx.compose.ui.graphics.Color(0xFF1456B2),
    SkyGlass.Ungu)
-  assertEquals(androidx.compose.ui.graphics.Color(0xFF0369A1),
+  assertEquals(androidx.compose.ui.graphics.Color(0xFF1879C2),
    SkyGlass.GradasiKirimWaAkhir)
   assertTrue(kontras(putih,SkyGlass.Ungu)>=4.5)
   assertTrue(kontras(putih,SkyGlass.GradasiKirimWaAkhir)>=4.5)

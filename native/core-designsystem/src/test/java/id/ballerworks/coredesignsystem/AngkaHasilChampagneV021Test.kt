@@ -85,8 +85,8 @@ class AngkaHasilChampagneV021Test{
    assertEquals(Offset.Zero,glow.offset)
    assertEquals(SkyGlass.BlurGlowAngkaHasil,glow.blurRadius)}}
 
- @Test fun angkaEntryTidakBerubah(){
+ @Test fun angkaEntrySkyGlass(){
   // Penjaga cakupan: Violet Cyan hanya angka Hasil,
   // token angka entry persis seperti sebelum perubahan.
-  assertEquals(Color(0xFFF2F6FA),SkyGlass.AngkaEntryGelap)
-  assertEquals(Color(0xFF0F172A),SkyGlass.AngkaEntryTerang)}}
+  assertEquals(Color(0xFF83E6FA),SkyGlass.AngkaEntryGelap)
+  assertEquals(Color(0xFF154B92),SkyGlass.AngkaEntryTerang)}}

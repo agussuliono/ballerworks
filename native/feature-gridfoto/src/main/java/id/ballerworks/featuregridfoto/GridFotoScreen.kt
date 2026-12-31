@@ -867,7 +867,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   if(kurangiGerakSheet||awal==target){
    geserSheetPx=target;sheetBergerak=false;selesai();return}
   sheetBergerak=true
-  val omega=6640f/360f
+  val omega=6640f/MotionBallerWorks.SHEET_MS
   jobSheet=scope.launch{
    try{
     androidx.compose.animation.core.animate(awal,target,
@@ -1303,7 +1303,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // Tema sama dengan seluruh aplikasi. Latar dan permukaan dock dan
  // lembar memakai token SkyGlass yang sama dengan Laporan.
  val barBg=SkyGlass.permukaanDock(gelap)
- Box(Modifier.fillMaxSize().background(if(gelap)SkyGlass.LatarNavyGridFotoBrush else SkyGlass.LatarTerangGridFotoBrush)){
+ Box(Modifier.fillMaxSize()){
  Column(Modifier.fillMaxSize()){
   // Kepala Aurora Glass melayang: kartu kaca membulat di atas
   // latar bersama, permukaan dock SkyGlass yang sama.
@@ -1320,16 +1320,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Box(modifierSimpan.heightIn(min=48.dp)
      .clip(RoundedCornerShape(SkyGlass.radius(gelap)))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(if(gelap)SolidColor(SkyGlass.Cyan) else SkyGlass.brushTombolUtama(gelap))
+     .background(if(gelap)SolidColor(SkyGlass.Lime) else SkyGlass.brushTombolUtama(gelap))
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){ekspor()}
      .padding(horizontal=12.dp)
-     .semantics{contentDescription="Selesai, ekspor HD 4096"
+     .semantics{contentDescription="Selesai, simpan, ekspor HD 4096"
       if(sibuk||bitmaps.isEmpty())disabled()},
      contentAlignment=Alignment.Center){
-     Text("Ekspor HD",
-      color=if(gelap)SkyGlass.diAksen(gelap) else Color.White,
+     Text("SIMPAN",
+      color=if(gelap)Color(0xFF18300B) else Color.White,
       fontSize=13.sp,lineHeight=20.sp,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       fontWeight=FontWeight.ExtraBold)}}
@@ -1361,9 +1361,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       fontWeight=FontWeight.ExtraBold,maxLines=1,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.semantics{heading()})
-     Text(if(langkah=="pratinjau")"JPEG · 4096 × 4096" else "${bitmaps.size} foto · Studio kolase",
-      color=SkyGlass.redup(gelap),fontSize=11.5.sp,lineHeight=16.sp,
-      maxLines=1,overflow=TextOverflow.Ellipsis)
+
     }
     if(langkah=="editor"){
      if(!kepalaDuaBaris)tombolSimpan(Modifier)}
@@ -2174,24 +2172,6 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         Spacer(Modifier.height(3.dp))
         Box(Modifier.width(24.dp).height(2.dp).clip(RoundedCornerShape(99.dp))
          .background(if(aktifTab)SkyGlass.aksen(gelap) else Color.Transparent))}}
-     val sumberTambahDock=remember{MutableInteractionSource()}
-     val dapatFoto=!sibuk&&(bitmaps.size<10||terpilih in bitmaps.indices)
-     Column(Modifier.weight(1f).fillMaxHeight()
-      .clip(RoundedCornerShape(14.dp)).alpha(if(dapatFoto)1f else 0.55f)
-      .tekanSkala(sumberTambahDock,0.96f)
-      .clickable(sumberTambahDock,indication=null,enabled=dapatFoto){
-       manajerFokus.clearFocus()
-       bilaFotoDock(bitmaps.size,terpilih)?.let{bukaGaleri(it)}
-      }
-      .semantics{role=Role.Button;contentDescription=if(bitmaps.size<10)"Tambah foto" else "Ganti foto aktif"},
-      horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-      IkonGF(if(bitmaps.size<10)JenisIkonGF.TAMBAH else JenisIkonGF.GANTI,
-       SkyGlass.aksen(gelap),24.dp)
-      Text(if(bitmaps.size<10)"Tambah Foto" else "Ganti Foto",
-       color=SkyGlass.aksen(gelap),fontSize=12.sp,lineHeight=16.sp,
-       maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
-      Spacer(Modifier.height(5.dp))
-     }
     }}
   }
  }

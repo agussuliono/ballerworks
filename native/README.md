@@ -35,3 +35,11 @@ Rilis resmi tetap ID `id.ballerworks.native`. CI memverifikasi signature, packag
 4. Ekspor JPEG 4096, simpan via pemilih dokumen, periksa dimensi hasil, kirim lewat chooser/WA.
 5. Tema gelap & terang, ukuran 320–393dp, fontScale besar, mode reduced motion, tombol Back dan perangkat RAM rendah.
 6. Uji updater dengan APK asli bertanda tangan yang tepat dan versi naik. Preview tidak boleh mencoba memasang produksi.
+
+## Sky Glass 1.0.20 preview
+
+Native Jetpack Compose port of the approved Sky Glass / Heritage preview, not a WebView wrapper. The report header and dock return to the v5.12 layout (Lihat Rincian above Kirim WA and Reset); two bottom editor tabs match v5.12, and native gallery access remains available from the menu and photo sheet. The shared palette supplies a slowly drifting light aurora, single-path translucent cards with a subtle rim, opaque dock, sapphire inputs and violet-to-blue large output values. The dark theme retains cyan/violet inputs and lime output hierarchy. Small report values remain solid for contrast; the displayed numeric result is never interpolated, only its visual emphasis animates. Reduced-motion setting is honored.
+
+Build/install as a separate preview: `gradle :app:assembleDebug -PballerworksPreview=true` (application ID `id.ballerworks.native.preview`; version 1.0.20-preview; debug signature; does not replace production). GaleriNative, Android system photo-picker fallback, export 4096, draft storage, and production formula logic remain native and use the existing implementation. The preview app is a test build, not a production release.
+
+Before release: verify real Android permission re-selection and photo access after background/process recreation; report draft persistence after process kill/rotation; cancel/retry a 10-image export at 4096 x 4096 on a low-memory device; check actual gallery, Save As and WA share on target devices; verify the production signing certificate.

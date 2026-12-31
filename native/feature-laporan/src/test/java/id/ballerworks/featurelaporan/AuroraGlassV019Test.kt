@@ -18,6 +18,9 @@ class AuroraGlassV019Test{
    return if(x<=0.03928)x/12.92
     else Math.pow((x+0.055)/1.055,2.4)}
   return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b)}
+ private fun campur(depan:androidx.compose.ui.graphics.Color,belakang:androidx.compose.ui.graphics.Color):androidx.compose.ui.graphics.Color{
+  val a=depan.alpha
+  return androidx.compose.ui.graphics.Color(red=a*depan.red+(1-a)*belakang.red,green=a*depan.green+(1-a)*belakang.green,blue=a*depan.blue+(1-a)*belakang.blue)}
  private fun kontras(
   depan:androidx.compose.ui.graphics.Color,
   belakang:androidx.compose.ui.graphics.Color):Double{
@@ -33,7 +36,7 @@ class AuroraGlassV019Test{
    SkyGlass.KartuAuroraGelapAtas,SkyGlass.KartuAuroraGelapTengah,
    SkyGlass.KartuAuroraGelapBawah,SkyGlass.KartuAuroraTerangAtas,
    SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah)
-  gelap.forEach{assertTrue(it.alpha in 0.50f..1f)}
+  gelap.forEach{assertTrue(it.alpha in 0.20f..0.85f)}
   val token=listOf(
    SkyGlass.tepiSel(true),SkyGlass.tepiSel(false),
    SkyGlass.aksen(true),SkyGlass.aksen(false),
@@ -43,13 +46,13 @@ class AuroraGlassV019Test{
  @Test fun radiusKartuV512Gelap14Terang24(){
   // v5.12 asli: radius kartu Gelap 14 dan Terang 24.
   assertEquals(18f,SkyGlass.RadiusKartu.value)
-  assertEquals(10f,SkyGlass.RadiusSel.value)
+  assertEquals(8f,SkyGlass.RadiusSel.value)
   assertEquals(18f,SkyGlass.radius(true).value)
   assertEquals(18f,SkyGlass.radius(false).value)}
 
  @Test fun kontrasTeksDiAtasKartuAurora(){
   val kartuGelap=listOf(SkyGlass.KartuAuroraGelapAtas,
-   SkyGlass.KartuAuroraGelapTengah,SkyGlass.KartuAuroraGelapBawah)
+   SkyGlass.KartuAuroraGelapTengah,SkyGlass.KartuAuroraGelapBawah).map{campur(it,SkyGlass.LatarGelap)}
   kartuGelap.forEach{bg->
    assertTrue(kontras(SkyGlass.teks(true),bg)>=4.5,
     "teks Gelap ${kontras(SkyGlass.teks(true),bg)}")
@@ -58,7 +61,7 @@ class AuroraGlassV019Test{
    assertTrue(kontras(SkyGlass.hasil(true),bg)>=3.0,
     "hasil Gelap ${kontras(SkyGlass.hasil(true),bg)}")}
   val kartuTerang=listOf(SkyGlass.KartuAuroraTerangAtas,
-   SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah)
+   SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah).map{campur(it,SkyGlass.LatarTerang)}
   kartuTerang.forEach{bg->
    assertTrue(kontras(SkyGlass.teks(false),bg)>=4.5,
     "teks Terang ${kontras(SkyGlass.teks(false),bg)}")

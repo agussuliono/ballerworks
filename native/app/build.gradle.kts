@@ -1,6 +1,6 @@
 plugins{alias(libs.plugins.android.application);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
 android{namespace="id.ballerworks.app";compileSdk=34
- defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=253;versionName="1.0.19";manifestPlaceholders["appLabel"]="BallerWorks";resValue("string","pintasan_target_package","id.ballerworks.native")}
+ defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=254;versionName="1.0.20";manifestPlaceholders["appLabel"]="BallerWorks";resValue("string","pintasan_target_package","id.ballerworks.native")}
  buildFeatures{compose=true}
  // Kunci produksi hanya untuk release, tidak pernah untuk debug.
  // Preview dipasang berdampingan dengan versi terpasang.
@@ -21,7 +21,7 @@ android{namespace="id.ballerworks.app";compileSdk=34
    // Preview untuk QA cepat. Release tetap dioptimasi R8.
    isMinifyEnabled=false;isShrinkResources=false
    applicationIdSuffix=".preview";versionNameSuffix="-preview"
-   manifestPlaceholders["appLabel"]="BallerWorks Preview"
+   manifestPlaceholders["appLabel"]="BallerWorks Sky Glass Preview"
    resValue("string","pintasan_target_package","id.ballerworks.native.preview")
   }
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -114,8 +114,8 @@ class GarisKartuV021Test{
   assertTrue(SkyGlass.bayanganKartu(true).alpha==0f)
   assertTrue(SkyGlass.bayanganKartu(false).alpha==0f)
   // Highlight tepi atas ada tetapi tipis dan tidak pekat.
-  assertTrue(SkyGlass.sorotTepiAtas(true).alpha ==0f)
-  assertTrue(SkyGlass.sorotTepiAtas(false).alpha ==0f)}
+  assertTrue(SkyGlass.sorotTepiAtas(true).alpha in 0.20f..0.30f)
+  assertTrue(SkyGlass.sorotTepiAtas(false).alpha in 0.90f..1f)}
 
  @Test fun garisAktifSangatTipisTetapiTerlihat(){
   assertEquals(1f,SkyGlass.LebarGarisAktif.value)

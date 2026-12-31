@@ -17,6 +17,9 @@ class AuroraSoftV020Test{
    return if(x<=0.03928)x/12.92
     else Math.pow((x+0.055)/1.055,2.4)}
   return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b)}
+ private fun campur(depan:androidx.compose.ui.graphics.Color,belakang:androidx.compose.ui.graphics.Color):androidx.compose.ui.graphics.Color{
+  val a=depan.alpha
+  return androidx.compose.ui.graphics.Color(red=a*depan.red+(1-a)*belakang.red,green=a*depan.green+(1-a)*belakang.green,blue=a*depan.blue+(1-a)*belakang.blue)}
  private fun kontras(
   depan:androidx.compose.ui.graphics.Color,
   belakang:androidx.compose.ui.graphics.Color):Double{
@@ -38,14 +41,14 @@ class AuroraSoftV020Test{
 
  @Test fun angkaHasilAuroraSoftKontrasDiKartu(){
   val kartuGelap=listOf(SkyGlass.KartuAuroraGelapAtas,
-   SkyGlass.KartuAuroraGelapTengah,SkyGlass.KartuAuroraGelapBawah)
+   SkyGlass.KartuAuroraGelapTengah,SkyGlass.KartuAuroraGelapBawah).map{campur(it,SkyGlass.LatarGelap)}
   val auroraGelap=listOf(SkyGlass.AuroraSoftCyanGelap,
    SkyGlass.AuroraSoftMintGelap,SkyGlass.AuroraSoftLavenderGelap)
   auroraGelap.forEach{depan->kartuGelap.forEach{bg->
    assertTrue(kontras(depan,bg)>=3.0,
     "aurora Gelap ${kontras(depan,bg)}")}}
   val kartuTerang=listOf(SkyGlass.KartuAuroraTerangAtas,
-   SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah)
+   SkyGlass.KartuAuroraTerangTengah,SkyGlass.KartuAuroraTerangBawah).map{campur(it,SkyGlass.LatarTerang)}
   val auroraTerang=listOf(SkyGlass.AuroraSoftCyanTerang,
    SkyGlass.AuroraSoftMintTerang,SkyGlass.AuroraSoftLavenderTerang)
   auroraTerang.forEach{depan->kartuTerang.forEach{bg->
@@ -65,7 +68,7 @@ class AuroraSoftV020Test{
   // atas stop bawah kartu EDE7FB.
   listOf(SkyGlass.SelCekungTerangAtas,
    SkyGlass.SelCekungTerangBawah).forEach{sel->
-   assertTrue(luminansi(sel.red,sel.green,sel.blue)<
+   assertTrue(luminansi(sel.red,sel.green,sel.blue)>
     luminansi(SkyGlass.KartuAuroraTerangBawah.red,
      SkyGlass.KartuAuroraTerangBawah.green,
      SkyGlass.KartuAuroraTerangBawah.blue))
