@@ -79,3 +79,8 @@ Remove the moving specular sweep after visual review. Preserve the soft aurora d
 - Grid Foto uses one contextual panel in place of the idle dock, with the header action switching between Simpan and Selesai. The existing native gallery, transforms, local export and report workflow remain intact.
 - Studio theme tokens, compact icon tabs, unlabeled geometry thumbnails with accessibility names, grouped text size controls, nine-point alignment and subtle touch-only photo selection. Jarak and Sudut controls are available in their dedicated tabs rather than duplicated under Pola.
 - The canvas follows the panel using the actual panel overlap; small screens retain vertical scrolling and the expanded panel. Reduced-motion preference remains supported.
+
+### 1.0.26-preview — Facet Aurora Glass
+- Grid Foto uses one anchored, measured Facet console with an independently scrollable five-tool rail and contextual editing controls. Canvas stays above, with native gestures, crop/fit, text, and HD export retained.
+- Galeri Native uses two columns, a single horizontal selected-photo tray below the header, direct top action, and full-root folder/sort dialogs. Permission and media paging paths stay intact.
+- Shared original 43 solid Facet glyphs; report calculation, draft persistence, launcher/splash and absence of report history unchanged.

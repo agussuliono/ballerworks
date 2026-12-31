@@ -1862,12 +1862,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
            contentAlignment=Alignment.Center){
            when(t){
             "hapus"->IkonHapusNumpad(warnaIkon)
-            "+"->Canvas(Modifier.size(34.dp)){
-             val s=size.width/24f;val p=Path()
-             p.moveTo(12f*s,5f*s);p.lineTo(12f*s,19f*s)
-             p.moveTo(5f*s,12f*s);p.lineTo(19f*s,12f*s)
-             drawPath(p,warnaIkon,style=Stroke(1.5f*s,
-              cap=StrokeCap.Round))}
+            "+"->IkonFacet("plus",warnaIkon,34.dp)
             "kiri"->IkonChevron(warnaIkon,30.dp,kiri=true,tebal=2.2f)
             "kanan"->IkonChevron(warnaIkon,26.dp,tebal=2.1f)
             "tutup"->Text("Tutup",color=SkyGlass.aksen(gelap),fontSize=12.sp,lineHeight=16.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
@@ -2620,31 +2615,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
    overflow=TextOverflow.Visible)}
 }
 
-@Composable private fun IkonAksiWorkspace(jenis:String,warna:Color){
- Canvas(Modifier.size(18.dp)){
-  val u=size.width/24f;val p=Path()
-  if(jenis=="rincian"){
-   p.moveTo(6f*u,4f*u);p.lineTo(18f*u,4f*u);p.lineTo(18f*u,20f*u);p.lineTo(6f*u,20f*u);p.close()
-   for(y in listOf(8f,12f,16f)){p.moveTo(9f*u,y*u);p.lineTo(15f*u,y*u)}
-  }else{
-   p.moveTo(3f*u,10f*u);p.lineTo(21f*u,3f*u);p.lineTo(14f*u,21f*u);p.lineTo(10f*u,14f*u);p.lineTo(3f*u,10f*u);p.close()
-   p.moveTo(10f*u,14f*u);p.lineTo(21f*u,3f*u)
-  }
-  drawPath(p,warna,style=Stroke(1.6f*u,cap=StrokeCap.Round,join=StrokeJoin.Round))
- }
-}
-
-@Composable private fun IkonHapusNumpad(warna:Color){
- val jalur=remember{PathParser().parsePathString(
-  "M10.6 4.6H19.9a1.6 1.6 0 0 1 1.6 1.6v11.6a1.6 1.6 0 0 1-1.6 1.6h-9.3a2 2 0 0 1-1.62-.84L4.1 13.05a1.5 1.5 0 0 1 0-2.1l4.88-5.51a2 2 0 0 1 1.62-.84Z").toPath()}
- Canvas(Modifier.size(32.dp)){
-  val s=size.width/24f
-  with(drawContext.canvas){save();scale(s,s)
-   drawPath(jalur,warna,style=Stroke(1.7f,cap=StrokeCap.Round,
-    join=StrokeJoin.Round));restore()}
-  val x=Path();x.moveTo(12f*s,9.2f*s);x.lineTo(17.6f*s,14.8f*s)
-  x.moveTo(17.6f*s,9.2f*s);x.lineTo(12f*s,14.8f*s)
-  drawPath(x,warna,style=Stroke(1.7f*s,cap=StrokeCap.Round))}}
+@Composable private fun IkonAksiWorkspace(jenis:String,warna:Color)=
+ IkonFacet(if(jenis=="rincian")"details" else "send",warna,18.dp)
+@Composable private fun IkonHapusNumpad(warna:Color)=IkonFacet("backspace",warna,32.dp)
 
 /** Pemilih tanggal bergaya aplikasi, Bahasa Indonesia. */
 @Composable private fun DialogTanggal(gelap:Boolean,awal:LocalDate,

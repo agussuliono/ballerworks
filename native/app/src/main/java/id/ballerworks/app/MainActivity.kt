@@ -425,13 +425,7 @@ class MainActivity:ComponentActivity(){
        Spacer(Modifier.height(16.dp))
        BarisPanel(gelap,teksPanel,"Laporan",pengaturan.getar,
         {layar=0;panel=false},aktif=layar==0,subjudul="Produksi harian"){
-        Canvas(Modifier.size(20.dp)){
-         val c=if(gelap)SkyGlass.PanelIkonGelap else SkyGlass.PanelIkonTerang
-         val w=size.width;val h=size.height;val tebal=2.dp.toPx()
-         drawLine(c,Offset(w*.22f,h*.80f),Offset(w*.22f,h*.48f),tebal,StrokeCap.Round)
-         drawLine(c,Offset(w*.50f,h*.80f),Offset(w*.50f,h*.26f),tebal,StrokeCap.Round)
-         drawLine(c,Offset(w*.78f,h*.80f),Offset(w*.78f,h*.12f),tebal,StrokeCap.Round)
-        }}
+        IkonFacet("laporan",if(gelap)SkyGlass.PanelIkonGelap else SkyGlass.PanelIkonTerang,20.dp)}
        Spacer(Modifier.height(6.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false},aktif=layar==1,subjudul="Editor kolase HD"){

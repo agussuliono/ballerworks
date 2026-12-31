@@ -1,6 +1,6 @@
 plugins{alias(libs.plugins.android.application);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
 android{namespace="id.ballerworks.app";compileSdk=34
- defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=259;versionName="1.0.25";manifestPlaceholders["appLabel"]="BallerWorks";resValue("string","pintasan_target_package","id.ballerworks.native")}
+ defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=260;versionName="1.0.26";manifestPlaceholders["appLabel"]="BallerWorks";resValue("string","pintasan_target_package","id.ballerworks.native")}
  buildFeatures{compose=true}
  // Kunci produksi hanya untuk release, tidak pernah untuk debug.
  // Preview dipasang berdampingan dengan versi terpasang.

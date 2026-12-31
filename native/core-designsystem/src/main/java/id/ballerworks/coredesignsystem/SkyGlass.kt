@@ -911,16 +911,17 @@ Color(0xFF181C22)
  // Studio Precision: quiet directional aurora, one opaque optical glass
  // surface for the contextual controls, and one accent for the primary action.
  fun editorWorkspace(gelap:Boolean):Brush=Brush.linearGradient(
-  if(gelap)listOf(Color(0xFF152E3C),Color(0xFF0D1725),Color(0xFF25263F))
-  else listOf(Color(0xFFCCEAF6),Color(0xFFEAF1F8),Color(0xFFE1DEF4)))
+  if(gelap)listOf(Color(0xFF101820),Color(0xFF121A23))
+  else listOf(Color(0xFFE3EAF2),Color(0xFFE7EDF4)))
  fun studioPanel(gelap:Boolean):Brush=Brush.linearGradient(
-  if(gelap)listOf(Color(0xFF203C4D),Color(0xFF172736),Color(0xFF252D44))
-  else listOf(Color(0xFFF8FCFF),Color(0xFFEEF4FB),Color(0xFFECECF8)))
- fun studioField(gelap:Boolean)=if(gelap)Color(0xFF111F30) else Color(0xFFE3EBF5)
- fun studioSelected(gelap:Boolean)=if(gelap)Color(0xFF234858) else Color(0xFFD8E6FB)
- fun studioPattern(gelap:Boolean)=if(gelap)Color(0xFF7894AA) else Color(0xFF819BB7)
- fun studioEdge(gelap:Boolean)=if(gelap)Color(0xFF385061) else Color(0xFFB9CCE0)
- fun studioAction(gelap:Boolean)=if(gelap)Color(0xFF76DFE8) else Color(0xFF285EAE)
+  if(gelap)listOf(Color(0xFF1C2D3B),Color(0xFF1D2A38),Color(0xFF232C40))
+  else listOf(Color(0xFFF4FAFC),Color(0xFFEEF4FA),Color(0xFFE6ECFA)))
+ fun studioHeader(gelap:Boolean)=if(gelap)Color(0xFF192632) else Color(0xFFF7FAFE)
+ fun studioField(gelap:Boolean)=if(gelap)Color(0xFF293B4C) else Color(0xFFE1E9F2)
+ fun studioSelected(gelap:Boolean)=if(gelap)Color(0xFF2D4A59) else Color(0xFFD4E4F9)
+ fun studioPattern(gelap:Boolean)=if(gelap)Color(0xFFB4C4D3) else Color(0xFF4F647B)
+ fun studioEdge(gelap:Boolean)=if(gelap)Color(0xFF3C5262) else Color(0xFFC3D1E1)
+ fun studioAction(gelap:Boolean)=if(gelap)Color(0xFF83E4EC) else Color(0xFF275CA7)
  fun workspaceField(gelap:Boolean,otomatis:Boolean)=when{
   otomatis&&gelap->Color(0xFF344456).copy(alpha=.44f)
   otomatis->Color(0xFFCBD9EA).copy(alpha=.36f)
@@ -1228,6 +1229,18 @@ fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifie
    }
   }
 }
+
+/** Anchored Facet console: one satin surface and a single optical edge,
+ * not a rounded enclosing card or a second overlay. */
+fun Modifier.facetConsoleGlass(gelap:Boolean):Modifier=
+ background(SkyGlass.studioPanel(gelap)).drawWithContent{
+  drawContent()
+  val y=.55.dp.toPx()
+  drawLine(SkyGlass.studioEdge(gelap),Offset(0f,y),Offset(size.width,y),strokeWidth=1.dp.toPx())
+  drawLine(Brush.horizontalGradient(listOf(Color.Transparent,
+   Color.White.copy(alpha=if(gelap).14f else .75f),Color.Transparent)),
+   Offset(0f,y),Offset(size.width,y),strokeWidth=.65.dp.toPx())
+ }
 
 /** Studio panel: one static reflective top edge, no repeating sweep. */
 fun Modifier.studioGlass(gelap:Boolean,radius:Dp):Modifier=
@@ -1676,124 +1689,18 @@ fun Modifier.telanSeret():Modifier=this
       cornerRadius=CornerRadius(size.height/2f,size.height/2f))})}}
 }
 
-// Ikon v5.12 digambar ulang persis path SVG aslinya (bukan glyph teks).
-@Composable fun IkonGrid(warna:Color,ukuran:Dp=21.dp){
- Canvas(Modifier.size(ukuran)){
-  val skala=size.width/24f;val garis=1.6f*skala
-  listOf(3.5f to 3.5f,13.5f to 3.5f,3.5f to 13.5f,13.5f to 13.5f).forEach{(x,y)->
-   drawRoundRect(warna,Offset(x*skala,y*skala),Size(7f*skala,7f*skala),
-    CornerRadius(1.8f*skala,1.8f*skala),style=Stroke(garis,cap=StrokeCap.Round,join=StrokeJoin.Round))}}
-}
-@Composable fun IkonGir(warna:Color,ukuran:Dp=22.dp){
- val path=remember{PathParser().parsePathString(
-  "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z").toPath()}
- Canvas(Modifier.size(ukuran)){
-  val skala=size.width/24f
-  with(drawContext.canvas){save();scale(skala,skala);drawPath(path,warna,style=Stroke(1.6f,cap=StrokeCap.Round,join=StrokeJoin.Round));restore()}}
-}
-@Composable fun IkonChevron(warna:Color,ukuran:Dp=18.dp,kiri:Boolean=false,tebal:Float=1.6f){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val p=Path()
-  if(kiri){p.moveTo(15f*s,4.5f*s);p.lineTo(7.5f*s,12f*s);p.lineTo(15f*s,19.5f*s)}
-  else{p.moveTo(9f*s,4.5f*s);p.lineTo(16.5f*s,12f*s);p.lineTo(9f*s,19.5f*s)}
-  drawPath(p,warna,style=Stroke(tebal*s,cap=StrokeCap.Round,join=StrokeJoin.Round))}}
-@Composable fun IkonTutup(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val p=Path()
-  p.moveTo(6f*s,6f*s);p.lineTo(18f*s,18f*s);p.moveTo(18f*s,6f*s);p.lineTo(6f*s,18f*s)
-  drawPath(p,warna,style=Stroke(1.6f*s,cap=StrokeCap.Round))}}
-
-// Ikon baris Pengaturan Tema C v0.21: satu keluarga garis
-// yang sama persis untuk semua baris dan kontrol tema —
-// kisi 24, garis 1,9, ujung dan sambungan membulat, tanpa
-// isian. Bulan matahari ponsel untuk tema; kalender
-// getar toleransi pembaruan info untuk baris lain.
-@Composable fun IkonBulan(warna:Color,ukuran:Dp=34.dp){
- val path=remember{PathParser().parsePathString(
-  "M20.5 15.2A8.7 8.7 0 1 1 8.8 3.5a7.2 7.2 0 0 0 11.7 11.7z").toPath()}
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f
-  with(drawContext.canvas){save();scale(s,s)
-   drawPath(path,warna,style=Stroke(1.6f,
-    cap=StrokeCap.Round,join=StrokeJoin.Round));restore()}}}
-@Composable fun IkonMatahari(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val garis=Stroke(1.6f*s,
-   cap=StrokeCap.Round,join=StrokeJoin.Round)
-  drawCircle(warna,4.1f*s,Offset(12f*s,12f*s),style=garis)
-  listOf(12f to 2.8f,12f to 21.2f,2.8f to 12f,21.2f to 12f,
-   5.5f to 5.5f,18.5f to 18.5f,18.5f to 5.5f,5.5f to 18.5f)
-   .forEach{(x,y)->
-    val dx=x-12f;val dy=y-12f
-    val jauh=kotlin.math.sqrt(dx*dx+dy*dy)
-    drawLine(warna,
-     Offset((12f+dx/jauh*6.4f)*s,(12f+dy/jauh*6.4f)*s),
-     Offset(x*s,y*s),strokeWidth=1.6f*s,cap=StrokeCap.Round)}}}
-@Composable fun IkonPonsel(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val garis=Stroke(1.6f*s,
-   cap=StrokeCap.Round,join=StrokeJoin.Round)
-  drawRoundRect(warna,Offset(7f*s,2.6f*s),Size(10f*s,18.8f*s),
-   CornerRadius(2.6f*s,2.6f*s),style=garis)
-  drawLine(warna,Offset(10.4f*s,18.2f*s),Offset(13.6f*s,18.2f*s),
-   strokeWidth=1.6f*s,cap=StrokeCap.Round)}}
-@Composable fun IkonKalender(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val garis=Stroke(1.6f*s,
-   cap=StrokeCap.Round,join=StrokeJoin.Round)
-  drawRoundRect(warna,Offset(3.6f*s,5f*s),Size(16.8f*s,15.4f*s),
-   CornerRadius(3f*s,3f*s),style=garis)
-  drawLine(warna,Offset(3.6f*s,9.8f*s),Offset(20.4f*s,9.8f*s),
-   strokeWidth=1.6f*s,cap=StrokeCap.Round)
-  listOf(8f,16f).forEach{x->
-   drawLine(warna,Offset(x*s,3.2f*s),Offset(x*s,6.8f*s),
-    strokeWidth=1.6f*s,cap=StrokeCap.Round)}
-  listOf(8f,12f,16f).forEach{x->
-   drawCircle(warna,1.05f*s,Offset(x*s,14.6f*s))}}}
-@Composable fun IkonGetar(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f;val garis=Stroke(1.6f*s,
-   cap=StrokeCap.Round,join=StrokeJoin.Round)
-  drawRoundRect(warna,Offset(9.4f*s,4f*s),Size(5.2f*s,16f*s),
-   CornerRadius(1.6f*s,1.6f*s),style=garis)
-  listOf(5.6f,18.4f).forEach{x->
-   drawLine(warna,Offset(x*s,8.4f*s),Offset(x*s,15.6f*s),
-    strokeWidth=1.6f*s,cap=StrokeCap.Round)}
-  listOf(2.9f,21.1f).forEach{x->
-   drawLine(warna,Offset(x*s,10.2f*s),Offset(x*s,13.8f*s),
-    strokeWidth=1.6f*s,cap=StrokeCap.Round)}}}
-@Composable fun IkonToleransi(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f
-  listOf(7f to 15.5f,12f to 8.5f,17f to 13f).forEach{(y,x)->
-   drawLine(warna,Offset(3.6f*s,y*s),Offset(20.4f*s,y*s),
-    strokeWidth=1.6f*s,cap=StrokeCap.Round)
-   drawCircle(warna,2.5f*s,Offset(x*s,y*s),
-    style=Stroke(1.6f*s,cap=StrokeCap.Round,
-     join=StrokeJoin.Round))}}}
-@Composable fun IkonPembaruan(warna:Color,ukuran:Dp=34.dp){
- val path=remember{PathParser().parsePathString(
-  "M20.2 12a8.2 8.2 0 1 1-2.4-5.8M20.4 3.4v4.2h-4.2").toPath()}
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f
-  with(drawContext.canvas){save();scale(s,s)
-   drawPath(path,warna,style=Stroke(1.6f,
-    cap=StrokeCap.Round,join=StrokeJoin.Round));restore()}}}
-@Composable fun IkonInfo(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f
-  drawCircle(warna,8.6f*s,Offset(12f*s,12f*s),
-   style=Stroke(1.6f*s,cap=StrokeCap.Round,
-    join=StrokeJoin.Round))
-  drawCircle(warna,1.15f*s,Offset(12f*s,8.2f*s))
-  drawLine(warna,Offset(12f*s,11.4f*s),Offset(12f*s,16.2f*s),
-   strokeWidth=1.6f*s,cap=StrokeCap.Round)}}
-@Composable fun IkonTema(warna:Color,ukuran:Dp=34.dp){
- Canvas(Modifier.size(ukuran)){
-  val s=size.width/24f
-  drawCircle(warna,8.6f*s,Offset(12f*s,12f*s),
-   style=Stroke(1.6f*s,cap=StrokeCap.Round,
-    join=StrokeJoin.Round))
-  drawArc(warna,90f,180f,true,
-   Offset(3.4f*s,3.4f*s),Size(17.2f*s,17.2f*s),
-   style=Stroke(1.6f*s,cap=StrokeCap.Round,join=StrokeJoin.Round))}}
+// Facet solid glyphs: one geometry for all existing call sites.
+@Composable fun IkonGrid(warna:Color,ukuran:Dp=21.dp)=IkonFacet("grid",warna,ukuran)
+@Composable fun IkonGir(warna:Color,ukuran:Dp=22.dp)=IkonFacet("gear",warna,ukuran)
+@Composable fun IkonChevron(warna:Color,ukuran:Dp=18.dp,kiri:Boolean=false,tebal:Float=1.6f)=
+ IkonFacet(if(kiri)"back" else "next",warna,ukuran)
+@Composable fun IkonTutup(warna:Color,ukuran:Dp=34.dp)=IkonFacet("close",warna,ukuran)
+@Composable fun IkonBulan(warna:Color,ukuran:Dp=34.dp)=IkonFacet("moon",warna,ukuran)
+@Composable fun IkonMatahari(warna:Color,ukuran:Dp=34.dp)=IkonFacet("sun",warna,ukuran)
+@Composable fun IkonPonsel(warna:Color,ukuran:Dp=34.dp)=IkonFacet("device",warna,ukuran)
+@Composable fun IkonKalender(warna:Color,ukuran:Dp=34.dp)=IkonFacet("calendar",warna,ukuran)
+@Composable fun IkonGetar(warna:Color,ukuran:Dp=34.dp)=IkonFacet("vibrate",warna,ukuran)
+@Composable fun IkonToleransi(warna:Color,ukuran:Dp=34.dp)=IkonFacet("tolerance",warna,ukuran)
+@Composable fun IkonPembaruan(warna:Color,ukuran:Dp=34.dp)=IkonFacet("refresh",warna,ukuran)
+@Composable fun IkonInfo(warna:Color,ukuran:Dp=34.dp)=IkonFacet("info",warna,ukuran)
+@Composable fun IkonTema(warna:Color,ukuran:Dp=34.dp)=IkonFacet("theme",warna,ukuran)
