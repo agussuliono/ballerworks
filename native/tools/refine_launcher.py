@@ -1,4 +1,7 @@
-"""Regenerate v5.12 identity launcher resources from the exact original APK asset.
+"""Historical v1.0.27 launcher concept, not the current exact v5.12 restoration.
+
+Do not run to reproduce the current launcher. Use restore_v512_launcher.py.
+Regenerate the old refined launcher concept from the original APK asset.
 
 Requires Pillow and NumPy only. Usage: python native/tools/refine_launcher.py.
 Original provenance: BallerWorks-v5.12.apk, res/mipmap-xxxhdpi-v4/

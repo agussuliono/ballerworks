@@ -1675,8 +1675,12 @@ fun Modifier.telanSeret():Modifier=this
 // Facet solid glyphs: one geometry for all existing call sites.
 @Composable fun IkonGrid(warna:Color,ukuran:Dp=21.dp)=IkonFacet("grid",warna,ukuran)
 @Composable fun IkonGir(warna:Color,ukuran:Dp=22.dp)=IkonFacet("gear",warna,ukuran)
-@Composable fun IkonChevron(warna:Color,ukuran:Dp=18.dp,kiri:Boolean=false,tebal:Float=1.6f)=
- IkonFacet(if(kiri)"back" else "next",warna,ukuran)
+@Composable fun IkonChevron(warna:Color,ukuran:Dp=18.dp,kiri:Boolean=false,tebal:Float=1.6f){
+ Canvas(Modifier.size(ukuran)){
+  val s=size.width/24f;val p=Path()
+  if(kiri){p.moveTo(15f*s,4.5f*s);p.lineTo(7.5f*s,12f*s);p.lineTo(15f*s,19.5f*s)}
+  else{p.moveTo(9f*s,4.5f*s);p.lineTo(16.5f*s,12f*s);p.lineTo(9f*s,19.5f*s)}
+  drawPath(p,warna,style=Stroke(tebal*s,cap=StrokeCap.Round,join=StrokeJoin.Round))}}
 @Composable fun IkonTutup(warna:Color,ukuran:Dp=34.dp)=IkonFacet("close",warna,ukuran)
 @Composable fun IkonBulan(warna:Color,ukuran:Dp=34.dp)=IkonFacet("moon",warna,ukuran)
 @Composable fun IkonMatahari(warna:Color,ukuran:Dp=34.dp)=IkonFacet("sun",warna,ukuran)

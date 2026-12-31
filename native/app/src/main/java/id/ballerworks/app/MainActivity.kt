@@ -809,7 +809,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      .semantics{contentDescription="Kembali dari Pengaturan"}
      .clickable(sumberKembali,indication=null){kembali()},
      contentAlignment=Alignment.Center){
-     IkonFacet("back",teks,22.dp)}
+     IkonChevron(teks,18.dp,kiri=true,tebal=2.2f)}
     Column(Modifier.weight(1f)){
      Text("Pengaturan",color=teks,fontSize=(22f*skalaKartu).sp,
       lineHeight=(28f*skalaKartu).sp,fontWeight=FontWeight.ExtraBold,

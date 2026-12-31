@@ -1,0 +1,159 @@
+{
+  "original_apk_sha256": "dcc34ebb590c3795709c1f90bd22356ace3782ad6a30ea538c123bf0fe6a1c4d",
+  "adaptive_background_original": "#FF0B1220",
+  "adaptive_foreground_reference": "@mipmap/ic_launcher_foreground",
+  "adaptive_background_reference": "@color/ic_launcher_background",
+  "original_v33_monochrome": false,
+  "files": [
+    {
+      "source": "res/mipmap-mdpi-v4/ic_launcher.png",
+      "destination": "mipmap-mdpi/ic_launcher.png",
+      "dimensions": [
+        48,
+        48
+      ],
+      "mode": "RGB",
+      "sha256": "364f2dcc5bdf8086ed67512ad8ff7d55e8428c61dcd90588c0fbc0f5c4354f67"
+    },
+    {
+      "source": "res/mipmap-mdpi-v4/ic_launcher_round.png",
+      "destination": "mipmap-mdpi/ic_launcher_round.png",
+      "dimensions": [
+        48,
+        48
+      ],
+      "mode": "RGB",
+      "sha256": "364f2dcc5bdf8086ed67512ad8ff7d55e8428c61dcd90588c0fbc0f5c4354f67"
+    },
+    {
+      "source": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+      "destination": "mipmap-mdpi/ic_launcher_foreground.png",
+      "dimensions": [
+        108,
+        108
+      ],
+      "mode": "RGBA",
+      "sha256": "cbe2a72522041e6dec24c6f36ae16fa15c9b0853551390372feb793e48adf82b"
+    },
+    {
+      "source": "res/mipmap-hdpi-v4/ic_launcher.png",
+      "destination": "mipmap-hdpi/ic_launcher.png",
+      "dimensions": [
+        72,
+        72
+      ],
+      "mode": "RGB",
+      "sha256": "9609c4341bd228736cd5ec9e17ca13244848f9aa52da43fac6476206ebd95e16"
+    },
+    {
+      "source": "res/mipmap-hdpi-v4/ic_launcher_round.png",
+      "destination": "mipmap-hdpi/ic_launcher_round.png",
+      "dimensions": [
+        72,
+        72
+      ],
+      "mode": "RGB",
+      "sha256": "9609c4341bd228736cd5ec9e17ca13244848f9aa52da43fac6476206ebd95e16"
+    },
+    {
+      "source": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+      "destination": "mipmap-hdpi/ic_launcher_foreground.png",
+      "dimensions": [
+        162,
+        162
+      ],
+      "mode": "RGBA",
+      "sha256": "dccb295fc2214dd136dbdcc729ab2d340314e4f15b2593945032e0891835973c"
+    },
+    {
+      "source": "res/mipmap-xhdpi-v4/ic_launcher.png",
+      "destination": "mipmap-xhdpi/ic_launcher.png",
+      "dimensions": [
+        96,
+        96
+      ],
+      "mode": "RGB",
+      "sha256": "4f56e253b947b729fc56b0be0a6f56432ed47854763a619f7c39dcf4c951e1ce"
+    },
+    {
+      "source": "res/mipmap-xhdpi-v4/ic_launcher_round.png",
+      "destination": "mipmap-xhdpi/ic_launcher_round.png",
+      "dimensions": [
+        96,
+        96
+      ],
+      "mode": "RGB",
+      "sha256": "4f56e253b947b729fc56b0be0a6f56432ed47854763a619f7c39dcf4c951e1ce"
+    },
+    {
+      "source": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+      "destination": "mipmap-xhdpi/ic_launcher_foreground.png",
+      "dimensions": [
+        216,
+        216
+      ],
+      "mode": "RGBA",
+      "sha256": "5c239cabcd4271627add839852101d1ae329840b186ad80d3561bb7d1bed3834"
+    },
+    {
+      "source": "res/mipmap-xxhdpi-v4/ic_launcher.png",
+      "destination": "mipmap-xxhdpi/ic_launcher.png",
+      "dimensions": [
+        144,
+        144
+      ],
+      "mode": "RGB",
+      "sha256": "49fa80ecaf3461118fdc1f38ee6f745a68ba0d5a787b3c312dce5b486f431119"
+    },
+    {
+      "source": "res/mipmap-xxhdpi-v4/ic_launcher_round.png",
+      "destination": "mipmap-xxhdpi/ic_launcher_round.png",
+      "dimensions": [
+        144,
+        144
+      ],
+      "mode": "RGB",
+      "sha256": "49fa80ecaf3461118fdc1f38ee6f745a68ba0d5a787b3c312dce5b486f431119"
+    },
+    {
+      "source": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+      "destination": "mipmap-xxhdpi/ic_launcher_foreground.png",
+      "dimensions": [
+        324,
+        324
+      ],
+      "mode": "RGBA",
+      "sha256": "6bdf975939f0392266c81abd4ca2baf8562dc8776f8d61ec0c86bfc7e2132c1a"
+    },
+    {
+      "source": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
+      "destination": "mipmap-xxxhdpi/ic_launcher.png",
+      "dimensions": [
+        192,
+        192
+      ],
+      "mode": "RGB",
+      "sha256": "9f27f7391bc673389a5e88b2b6d23e7959b423c098160fbe9a3662f678801171"
+    },
+    {
+      "source": "res/mipmap-xxxhdpi-v4/ic_launcher_round.png",
+      "destination": "mipmap-xxxhdpi/ic_launcher_round.png",
+      "dimensions": [
+        192,
+        192
+      ],
+      "mode": "RGB",
+      "sha256": "9f27f7391bc673389a5e88b2b6d23e7959b423c098160fbe9a3662f678801171"
+    },
+    {
+      "source": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
+      "destination": "mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "dimensions": [
+        432,
+        432
+      ],
+      "mode": "RGB",
+      "sha256": "915076da6b32ff2f13892f8091c5be0347717a5b4db27a2c14bdd0f2e12c3183"
+    }
+  ]
+}

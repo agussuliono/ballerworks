@@ -25,6 +25,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -823,19 +824,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // supaya isi terbawah tidak tertutup dock atau numpad.
   var tinggiDockDp by remember{mutableFloatStateOf(0f)}
   var tinggiNumpadDp by remember{mutableFloatStateOf(0f)}
-  var akhirInputDp by remember{mutableFloatStateOf(0f)}
   val densitasCadangan=LocalDensity.current
-  // If the report still has room after the input card, keep the mini
-  // result in the report. On short/increased-font displays, pin the
-  // same result to the keypad to prevent clipped output.
-  val ringkasanTerpisah=numpadTerbuka&&akhirInputDp>0f&&skalaFont<=1.15f&&
-   akhirInputDp+jarakKartu.value+72f<=tinggiLayar.value-250f-navBawah.value
-  val minimumPad=if(ringkasanTerpisah)246f else 280f
-  // Tanpa baris jangkar di kepala dock/numpad: Counter
-  // Case dan Netto Pres tetap di dalam kartu Hasil dan
-  // cadangan guliran cukup tinggi dock/numpad aktual
-  // ditambah celah supaya isi terbawah bisa digulir
-  // keluar dari baliknya pada layar pendek/font besar.
+  // Satu ringkasan hidup bersama kartu numpad pada semua ukuran dan
+  // kedua mode Akhir Pekan. Tidak ada perpindahan pemilik ringkasan
+  // berdasarkan tinggi input; perpindahan lama membuat dua kartu
+  // terlihat saat LipatanGeser memakai progres numpad yang tetap 1.
+  val minimumPad=280f
   val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
    padBawah.value,16f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
@@ -864,7 +858,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var mengikutiSel by remember{mutableStateOf(true)}
   var animasiGulirOtomatis by remember{mutableStateOf(false)}
   val aktifTerbaru by rememberUpdatedState(aktif)
-  LaunchedEffect(numpadTerbuka,aktif,tinggiLayar,ringkasanTerpisah){
+  LaunchedEffect(numpadTerbuka,aktif,tinggiLayar,padAtasKartu,navBawah){
    if(numpadTerbuka){
     pernahGulirOtomatis=true
     mengikutiSel=true
@@ -879,7 +873,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       val targetPx=(targetGulirSelAktifDp(
        batas.second/densitas,batas.third/densitas,
        gulir.value/densitas,tinggiLayar.value,
-       penghalangDp,maks/densitas)*densitas).toInt()
+       penghalangDp,maks/densitas,atasAmanDp=padAtasKartu.value)*densitas).toInt()
       if(targetPx<gulir.value-2||targetPx>gulir.value+2){
        animasiGulirOtomatis=true
        try{if(kurangiGerak)gulir.scrollTo(targetPx) else gulir.animateScrollTo(targetPx,pegasKritis(280))}
@@ -960,9 +954,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
      val ruang=(constraints.maxHeight-bawahPx).coerceAtLeast(0)
      val placeable=measurable.measure(constraints.copy(minHeight=ruang,maxHeight=ruang))
      layout(placeable.width,ruang){placeable.placeRelative(0,0)}}
+    // Inset di LUAR viewport gulir: isi tidak pernah tergambar di
+    // belakang status bar, termasuk selama lipatan Akhir Pekan dan drag.
+    .padding(top=padAtasKartu)
+    .clipToBounds()
     .verticalScroll(gulir,enabled=gulirManualHidup)
-    .padding(horizontal=16.dp)
-    .padding(top=padAtasKartu),
+    .padding(horizontal=16.dp),
     verticalArrangement=Arrangement.spacedBy(jarakKartu)){
     // ---- Kartu header ----
     Column(Modifier.fillMaxWidth().padding(horizontal=4.dp)){
@@ -1293,10 +1290,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
           Box(Modifier.fillMaxSize().telanGestur())}
        }}}}
     Column(Modifier.fillMaxWidth()
-     .onGloballyPositioned{koordinat->
-      val bawah=with(densitasCadangan){(koordinat.positionInRoot().y-atasViewportPx+gulir.value+koordinat.size.height).toDp().value}
-      if(kotlin.math.abs(akhirInputDp-bawah)>.5f)akhirInputDp=bawah
-     }
      .workspaceGlass(gelap,22.dp,false).padding(16.dp)){
      Text("Input Produksi",color=teks,fontSize=16.sp,lineHeight=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.semantics{heading()})
      Spacer(Modifier.height(14.dp))
@@ -1696,11 +1689,6 @@ private fun millisDariTanggal(t:LocalDate):Long=
         fontFamily=FontPlusJakartaSans),
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
     }}
-    LipatanGeser(ringkasanTerpisah,progresPadState,Modifier.fillMaxWidth()){
-     Column(Modifier.fillMaxWidth().workspaceGlass(gelap,20.dp,true).padding(vertical=9.dp,horizontal=8.dp)){
-      RingkasanSaatInput()
-     }
-    }
    }
    // Dock dan numpad satu progres pegas kritis 280ms. Dock
    // memakai kebalikan progres numpad sehingga tidak beda fase.
@@ -1787,10 +1775,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
       .workspaceGlass(gelap,22.dp,false)
       .padding(horizontal=8.dp,vertical=8.dp),
       verticalArrangement=Arrangement.spacedBy(6.dp)){
-      if(!ringkasanTerpisah){
-       RingkasanSaatInput()
-       HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
-      }
+      RingkasanSaatInput()
+      HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
       // Four-column grid; wide zero spans two columns in bottom row.
       // All keys keep at least a 48dp hit target.
       val barisTombol=listOf(listOf("1","2","3","hapus"),

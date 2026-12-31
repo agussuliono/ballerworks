@@ -43,6 +43,16 @@ class LaporanV021Test{
   assertEquals(168f,targetGulirSelAktifDp(
    180f,236f,420f,640f,299f,420f))}
 
+ @Test fun gulirSelAktifTidakMemasukiInsetStatusBar(){
+  // 32dp inset aman + 12dp celah. Sel 180..236 perlu
+  // kembali ke 136, bukan 168 yang menyisakan sel di area status.
+  assertEquals(136f,targetGulirSelAktifDp(
+   180f,236f,200f,873f,280f,420f,atasAmanDp=32f))
+  // Bila sel sudah tampak utuh di area aman, jangan menggeser layar.
+  assertEquals(100f,targetGulirSelAktifDp(
+   180f,236f,100f,873f,280f,420f,atasAmanDp=32f))
+ }
+ 
  @Test fun toggleCepatAngkaKontinuDuaArah(){
   // Ujung normal 10 dan ujung akhir pekan 4. Toggle menyala
   // sampai f=0,5 menampilkan 7, toggle cepat mati membalik

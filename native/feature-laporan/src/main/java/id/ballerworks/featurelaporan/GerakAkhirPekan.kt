@@ -236,19 +236,20 @@ internal fun alphaDividerNumpad(fMentah:Float):Float=
 internal fun targetGulirSelAktifDp(atasSelDp:Float,
  bawahSelDp:Float,gulirKiniDp:Float,tinggiViewportDp:Float,
  tinggiPenghalangDp:Float,maksGulirDp:Float,
- celahDp:Float=12f):Float{
+ celahDp:Float=12f,atasAmanDp:Float=0f):Float{
  val maks=maksGulirDp.coerceAtLeast(0f)
  val kini=gulirKiniDp.coerceIn(0f,maks)
  val tinggiBebas=(tinggiViewportDp-tinggiPenghalangDp)
   .coerceAtLeast(0f)
  // Sel lebih tinggi dari area bebas: tepi atasnya yang
  // diprioritaskan terlihat, bukan dasar isi.
- if(bawahSelDp-atasSelDp>tinggiBebas-celahDp*2f)
-  return (atasSelDp-celahDp).coerceIn(0f,maks)
- val atasBebas=kini+celahDp
+ val batasAtas=atasAmanDp.coerceAtLeast(0f)+celahDp
+ if(bawahSelDp-atasSelDp>tinggiBebas-batasAtas-celahDp)
+  return (atasSelDp-batasAtas).coerceIn(0f,maks)
+ val atasBebas=kini+batasAtas
  val bawahBebas=kini+tinggiBebas-celahDp
  return when{
-  atasSelDp<atasBebas->(atasSelDp-celahDp).coerceIn(0f,maks)
+  atasSelDp<atasBebas->(atasSelDp-batasAtas).coerceIn(0f,maks)
   bawahSelDp>bawahBebas->
    (bawahSelDp-tinggiBebas+celahDp).coerceIn(0f,maks)
   else->kini}}
