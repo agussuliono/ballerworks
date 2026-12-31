@@ -825,11 +825,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var tinggiDockDp by remember{mutableFloatStateOf(0f)}
   var tinggiNumpadDp by remember{mutableFloatStateOf(0f)}
   val densitasCadangan=LocalDensity.current
-  // Satu ringkasan hidup bersama kartu numpad pada semua ukuran dan
-  // kedua mode Akhir Pekan. Tidak ada perpindahan pemilik ringkasan
-  // berdasarkan tinggi input; perpindahan lama membuat dua kartu
-  // terlihat saat LipatanGeser memakai progres numpad yang tetap 1.
-  val minimumPad=280f
+  // Dua permukaan mengambang yang terpisah: ringkasan dan numpad.
+  // Satu pemilik ringkasan di luar kartu tombol, tidak berpindah
+  // saat Akhir Pekan berubah. Cadangan mencakup keduanya dan celah.
+  val minimumPad=300f
   val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
    padBawah.value,16f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
@@ -1769,14 +1768,22 @@ private fun millisDariTanggal(t:LocalDate):Long=
     Column(Modifier.fillMaxWidth()
      .onSizeChanged{tinggiNumpadDp=
       with(densitasCadangan){it.height.toDp().value}}
-     .navigationBarsPadding().padding(start=12.dp,end=12.dp,bottom=10.dp)){
+     .navigationBarsPadding().padding(start=12.dp,end=12.dp,bottom=10.dp),
+     verticalArrangement=Arrangement.spacedBy(14.dp)){
+     // Kartu hasil tersendiri, dipisahkan oleh celah transparan.
      Column(Modifier.widthIn(max=744.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
+      .testTag("kartu-ringkasan-numpad")
+      .workspaceGlass(gelap,20.dp,true)
+      .padding(vertical=9.dp,horizontal=8.dp)){
+      RingkasanSaatInput()
+     }
+     Column(Modifier.widthIn(max=744.dp)
+      .align(Alignment.CenterHorizontally).fillMaxWidth()
+      .testTag("kartu-tombol-numpad")
       .workspaceGlass(gelap,22.dp,false)
       .padding(horizontal=8.dp,vertical=8.dp),
       verticalArrangement=Arrangement.spacedBy(6.dp)){
-      RingkasanSaatInput()
-      HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
       // Four-column grid; wide zero spans two columns in bottom row.
       // All keys keep at least a 48dp hit target.
       val barisTombol=listOf(listOf("1","2","3","hapus"),
