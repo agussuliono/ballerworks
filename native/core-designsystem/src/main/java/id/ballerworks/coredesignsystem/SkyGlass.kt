@@ -908,9 +908,19 @@ Color(0xFF181C22)
    hasil -> listOf(Color.White.copy(alpha=.81f),Color(0xFFF1E6FF).copy(alpha=.60f),Color(0xFFDAF5FF).copy(alpha=.66f))
    else -> listOf(Color.White.copy(alpha=.82f),Color(0xFFF9FCFF).copy(alpha=.61f),Color(0xFFEAF4FF).copy(alpha=.57f))
   })
- fun editorWorkspace(gelap:Boolean):Brush=Brush.verticalGradient(
-  if(gelap)listOf(Color(0xFF101E2F),Color(0xFF0A1422),Color(0xFF151D32))
-  else listOf(Color(0xFFF3F7FC),Color(0xFFE4EBF5),Color(0xFFF1F3FA)))
+ // Studio Precision: quiet directional aurora, one opaque optical glass
+ // surface for the contextual controls, and one accent for the primary action.
+ fun editorWorkspace(gelap:Boolean):Brush=Brush.linearGradient(
+  if(gelap)listOf(Color(0xFF152E3C),Color(0xFF0D1725),Color(0xFF25263F))
+  else listOf(Color(0xFFCCEAF6),Color(0xFFEAF1F8),Color(0xFFE1DEF4)))
+ fun studioPanel(gelap:Boolean):Brush=Brush.linearGradient(
+  if(gelap)listOf(Color(0xFF203C4D),Color(0xFF172736),Color(0xFF252D44))
+  else listOf(Color(0xFFF8FCFF),Color(0xFFEEF4FB),Color(0xFFECECF8)))
+ fun studioField(gelap:Boolean)=if(gelap)Color(0xFF111F30) else Color(0xFFE3EBF5)
+ fun studioSelected(gelap:Boolean)=if(gelap)Color(0xFF234858) else Color(0xFFD8E6FB)
+ fun studioPattern(gelap:Boolean)=if(gelap)Color(0xFF7894AA) else Color(0xFF819BB7)
+ fun studioEdge(gelap:Boolean)=if(gelap)Color(0xFF385061) else Color(0xFFB9CCE0)
+ fun studioAction(gelap:Boolean)=if(gelap)Color(0xFF76DFE8) else Color(0xFF285EAE)
  fun workspaceField(gelap:Boolean,otomatis:Boolean)=when{
   otomatis&&gelap->Color(0xFF344456).copy(alpha=.44f)
   otomatis->Color(0xFFCBD9EA).copy(alpha=.36f)
@@ -1218,6 +1228,21 @@ fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifie
    }
   }
 }
+
+/** Studio panel: one static reflective top edge, no repeating sweep. */
+fun Modifier.studioGlass(gelap:Boolean,radius:Dp):Modifier=
+ permukaanRata(RoundedCornerShape(radius),SkyGlass.studioPanel(gelap),SkyGlass.studioEdge(gelap))
+  .drawWithContent{
+   drawContent()
+   val r=radius.toPx().coerceAtMost(size.width/2f)
+   if(size.width>2*r){
+    val y=1.dp.toPx()
+    drawLine(Brush.horizontalGradient(listOf(Color.Transparent,
+     Color.White.copy(alpha=if(gelap).19f else .85f),Color.Transparent),
+     startX=r,endX=size.width-r),Offset(r,y),Offset(size.width-r,y),
+     strokeWidth=0.8.dp.toPx(),cap=StrokeCap.Round)
+   }
+  }
 
 fun Modifier.permukaanInputWorkspace(gelap:Boolean,tepi:Color,aktif:Boolean=false,otomatis:Boolean=false):Modifier{
  val bentuk=RoundedCornerShape(11.dp)

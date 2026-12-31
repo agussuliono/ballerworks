@@ -29,15 +29,15 @@ import kotlin.math.sin
  */
 enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
  BALIK_H,BALIK_V,POLA_TAJAM,CENTANG,DOCK_TEKS,BANTUAN,CARI,URUT,
- BINTANG,RESET,FOTO,KURANG,TEPI,BAYANG,POSISI}
+ BINTANG,RESET,FOTO,KURANG,TEPI,BAYANG,POSISI,WARNA,JARAK,SUDUT}
 
 @Composable fun IkonGF(jenis:JenisIkonGF,warna:Color,
  ukuran:Dp=24.dp){
  val pathCache=remember{Path()}
  Canvas(Modifier.size(ukuran)){
   val s=size.width/24f
-  val garis=Stroke(1.9f*s,cap=StrokeCap.Square,
-   join=StrokeJoin.Miter)
+  val garis=Stroke(1.85f*s,cap=StrokeCap.Round,
+   join=StrokeJoin.Round)
   fun titik(x:Float,y:Float)=Offset(x*s,y*s)
   fun jalur(vararg xy:Float):Path{
    val p=pathCache;p.reset()
@@ -99,27 +99,16 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     drawLine(warna,titik(4.5f,12f),titik(19.5f,12f),
      1.6f*s,StrokeCap.Round)}
    JenisIkonGF.POLA_TAJAM->{
-    // Empat sel outline tegas bersudut kecil, keluarga
-    // thumbnail pola yang sama. Radius lama 2,2 pada sel 7
-    // membuat ikon dock ikut terlihat bulat, jadi radius
-    // diturunkan ke 0,9 dan sambungan garis dibuat miter
-    // supaya bentuk empat sel terbaca di ukuran dock.
-    val garisPola=Stroke(1.6f*s,cap=StrokeCap.Butt,
-     join=StrokeJoin.Miter)
-    listOf(4f to 4f,13f to 4f,4f to 13f,13f to 13f)
-     .forEach{(x,y)->drawRoundRect(warna.copy(alpha=0.28f),titik(x,y),
-      Size(7f*s,7f*s),CornerRadius(1.9f*s,1.9f*s))
-      drawRoundRect(warna,titik(x,y),
-      Size(7f*s,7f*s),CornerRadius(1.9f*s,1.9f*s),
-      style=garis)}}
+    listOf(3.5f to 3.5f,13.5f to 3.5f,3.5f to 13.5f,13.5f to 13.5f)
+     .forEach{(x,y)->drawRoundRect(warna,titik(x,y),
+      Size(7f*s,7f*s),CornerRadius(1.4f*s,1.4f*s),style=garis)}}
    JenisIkonGF.CENTANG->
     drawPath(jalur(5f,12.5f,10f,17.5f,19f,6.5f),
      warna,style=garis)
    JenisIkonGF.DOCK_TEKS->{
-    drawRoundRect(warna,titik(4f,4f),
-     Size(16f*s,16f*s),CornerRadius(4f*s,4f*s),style=garis)
-    drawPath(jalur(7f,8f,17f,8f),warna,style=garis)
-    drawPath(jalur(12f,8f,12f,17f),warna,style=garis)}
+    drawPath(jalur(4.5f,6f,19.5f,6f),warna,style=garis)
+    drawPath(jalur(12f,6f,12f,19f),warna,style=garis)
+    drawPath(jalur(9f,19f,15f,19f),warna,style=garis)}
    JenisIkonGF.BANTUAN->{
     // Tanda tanya tanpa lingkaran pembungkus, titik bawah
     // sebagai aksen Minimal Dot.
@@ -154,26 +143,42 @@ enum class JenisIkonGF{GANTI,TAMBAH,HAPUS,PUTAR_KIRI,PUTAR_KANAN,
     panahBusur(true)
     drawCircle(warna,1.7f*s,titik(12f,12.5f))}
    JenisIkonGF.FOTO->{
-    drawRoundRect(warna.copy(alpha=0.22f),titik(4f,5f),
-     Size(16f*s,14f*s),CornerRadius(3f*s,3f*s))
-    drawRoundRect(warna,titik(4f,5f),Size(16f*s,14f*s),
-     CornerRadius(3f*s,3f*s),style=garis)
-    drawCircle(warna,2.2f*s,titik(9f,10f))
-    drawPath(jalur(5.5f,17.5f,10f,13f,13f,15.5f,15.5f,13.5f,18.5f,17.5f),
+    drawRoundRect(warna,titik(3.5f,4f),Size(17f*s,16f*s),
+     CornerRadius(2.2f*s,2.2f*s),style=garis)
+    drawCircle(warna,1.6f*s,titik(9f,9f),style=garis)
+    drawPath(jalur(4.5f,17.5f,9f,13f,12.5f,16.5f,15.5f,13.5f,19.5f,17.5f),
      warna,style=garis)}
    JenisIkonGF.KURANG->
     drawPath(jalur(5f,12f,19f,12f),warna,style=garis)
    JenisIkonGF.TEPI->{
-    drawRoundRect(warna.copy(alpha=0.20f),titik(5f,5f),
-     Size(14f*s,14f*s),CornerRadius(3f*s,3f*s))
-    drawRoundRect(warna,titik(5f,5f),Size(14f*s,14f*s),
-     CornerRadius(3f*s,3f*s),style=garis)}
+    listOf(5f,16f).forEach{x->listOf(5f,16f).forEach{y->
+     val dx=if(x==5f)3f else -3f
+     val dy=if(y==5f)3f else -3f
+     drawPath(jalur(x+dx,y,x,y,x,y+dy),warna,style=garis)}}}
    JenisIkonGF.BAYANG->{
-    drawRoundRect(warna.copy(alpha=0.30f),titik(8f,8f),
-     Size(12f*s,12f*s),CornerRadius(3f*s,3f*s))
     drawRoundRect(warna,titik(4f,4f),Size(12f*s,12f*s),
-     CornerRadius(3f*s,3f*s),style=garis)}
+     CornerRadius(2f*s,2f*s),style=garis)
+    drawPath(jalur(9f,20f,18f,20f,20f,18f,20f,9f),warna,style=garis)}
    JenisIkonGF.POSISI->{
-    listOf(7f,12f,17f).forEach{x->listOf(7f,12f,17f).forEach{y->
-     drawCircle(if(x==12f&&y==12f)warna else warna.copy(alpha=0.45f),
-      (if(x==12f&&y==12f)2.4f else 1.6f)*s,titik(x,y))}}}}}}
+    drawRoundRect(warna,titik(4f,4f),Size(16f*s,16f*s),
+     CornerRadius(2.5f*s,2.5f*s),style=garis)
+    drawCircle(warna,2f*s,titik(12f,12f),style=garis)}
+   JenisIkonGF.WARNA->{
+    val p=pathCache;p.reset();p.moveTo(12f*s,3f*s)
+    p.cubicTo(15f*s,7f*s,18.5f*s,11f*s,18.5f*s,14f*s)
+    p.cubicTo(18.5f*s,22f*s,5.5f*s,22f*s,5.5f*s,14f*s)
+    p.cubicTo(5.5f*s,11f*s,9f*s,7f*s,12f*s,3f*s);p.close()
+    drawPath(p,warna,style=garis)}
+   JenisIkonGF.JARAK->{
+    drawPath(jalur(4f,5f,4f,19f),warna,style=garis)
+    drawPath(jalur(20f,5f,20f,19f),warna,style=garis)
+    drawPath(jalur(8f,12f,16f,12f),warna,style=garis)
+    drawPath(jalur(10f,10f,8f,12f,10f,14f),warna,style=garis)
+    drawPath(jalur(14f,10f,16f,12f,14f,14f),warna,style=garis)}
+   JenisIkonGF.SUDUT->{
+    val p=pathCache;p.reset();p.moveTo(5f*s,19f*s);p.lineTo(5f*s,10f*s)
+    p.quadraticTo(5f*s,5f*s,10f*s,5f*s);p.lineTo(19f*s,5f*s)
+    drawPath(p,warna,style=garis)
+    drawPath(jalur(11f,19f,15f,19f),warna,style=garis)
+    drawPath(jalur(19f,19f,19f,15f),warna,style=garis)
+    drawPath(jalur(19f,12f,19f,10f),warna,style=garis)}}}}

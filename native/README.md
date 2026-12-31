@@ -74,3 +74,8 @@ Remove the moving specular sweep after visual review. Preserve the soft aurora d
 - Keep the existing three-item navigation and report detail without an archive. Refined dark glass menu and low-noise export progress presentation follow the same theme tokens.
 - Draft writer enqueues each changed snapshot promptly, coalesces bursts on one background worker, guards against stale sequence writes, and flushes on pause/stop. No main-thread disk commit.
 - Grid Foto gives short selection feedback, preserves existing edits if re-selection fails, supports cancellation and explicit retry of the HD export, and keeps preview/export local.
+
+## 1.0.25 preview — Aurora Studio Precision
+- Grid Foto uses one contextual panel in place of the idle dock, with the header action switching between Simpan and Selesai. The existing native gallery, transforms, local export and report workflow remain intact.
+- Studio theme tokens, compact icon tabs, unlabeled geometry thumbnails with accessibility names, grouped text size controls, nine-point alignment and subtle touch-only photo selection. Jarak and Sudut controls are available in their dedicated tabs rather than duplicated under Pola.
+- The canvas follows the panel using the actual panel overlap; small screens retain vertical scrolling and the expanded panel. Reduced-motion preference remains supported.
