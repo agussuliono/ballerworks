@@ -1425,18 +1425,29 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   if(eksporBerjalan)Column(Modifier.fillMaxWidth()
    .padding(horizontal=16.dp,vertical=8.dp)){
    val semua=urisFoto.size.coerceAtLeast(1)
-   LinearProgressIndicator(progress={progresEkspor.coerceIn(0,semua).toFloat()/semua},
-    color=SkyGlass.aksen(gelap),trackColor=SkyGlass.permukaanDalam(gelap),
-    modifier=Modifier.fillMaxWidth().semantics{contentDescription="Progres ekspor HD"})
+   val progres=progresEkspor.coerceIn(0,semua).toFloat()/semua
+   // One quiet status row; actual completed photo count, never fake progress.
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-    Text(if(membatalkanEkspor)"Membatalkan ekspor…"
-     else if(progresEkspor>=semua)"Menyelesaikan JPEG HD…"
-     else "Menyiapkan foto ${progresEkspor.coerceIn(0,semua)} dari $semua",
-     color=warnaTeks,fontSize=13.sp,lineHeight=18.sp,
-     modifier=Modifier.weight(1f).padding(top=6.dp).semantics{liveRegion=LiveRegionMode.Polite})
+    Column(Modifier.weight(1f).padding(end=8.dp)){
+     Text(if(membatalkanEkspor)"Membatalkan ekspor…"
+      else if(progresEkspor>=semua)"Menyelesaikan JPEG HD…"
+      else "Menyiapkan ekspor HD…",
+      color=warnaTeks,fontSize=13.sp,lineHeight=18.sp,
+      fontWeight=FontWeight.Bold,
+      modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+     Text("${progresEkspor.coerceIn(0,semua)} dari $semua foto",
+      color=SkyGlass.redup(gelap),fontSize=11.sp,lineHeight=16.sp)
+    }
     TextButton(onClick={membatalkanEkspor=true;jobEkspor?.cancel()},
      enabled=!membatalkanEkspor,modifier=Modifier.heightIn(min=48.dp).testTag("batal-ekspor")){
-     Text("Batal")}
+     Text("Batal",fontWeight=FontWeight.Bold)}
+   }
+   Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50))
+    .background(SkyGlass.permukaanDalam(gelap))
+    .semantics{contentDescription="Progres ekspor HD"
+     progressBarRangeInfo=ProgressBarRangeInfo(progres,0f..1f)}){
+    if(progres>0f)Box(Modifier.fillMaxHeight().fillMaxWidth(progres)
+     .clip(RoundedCornerShape(50)).background(SkyGlass.aksen(gelap)))
    }
   }
   when(langkah){

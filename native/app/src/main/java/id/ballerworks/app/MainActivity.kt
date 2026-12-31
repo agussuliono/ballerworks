@@ -110,7 +110,6 @@ class MainActivity:ComponentActivity(){
  var layar by rememberSaveable(permintaanPintasan){
   mutableIntStateOf(layarAwal.coerceIn(0,1))}
  var panel by rememberSaveable(permintaanPintasan){mutableStateOf(false)}
- var permintaanRiwayat by rememberSaveable{mutableIntStateOf(0)}
  var pengaturanPernahDibuka by rememberSaveable{
   mutableStateOf(layar==2)}
  // Pengaturan permanen: dimuat per-kunci. Perubahan diskret antre
@@ -260,7 +259,7 @@ class MainActivity:ComponentActivity(){
       tolBawah=pengaturan.tolBawah,tolAtas=pengaturan.tolAtas,
       getar=pengaturan.getar,
       tanggalOtomatis=pengaturan.tanggalOtomatis,
-      panelTerbuka=panel,onAutosaveDraft=hasilDraft,onBukaGrid=keGrid,permintaanRiwayat=permintaanRiwayat)}
+      panelTerbuka=panel,onAutosaveDraft=hasilDraft,onBukaGrid=keGrid)}
     BungkusLayar(aktif=layar==1){
      GridFotoScreen(gelap,pengaturan,
       ubahDariGrid,keLaporan,panelTerbuka=panel,
@@ -373,9 +372,10 @@ class MainActivity:ComponentActivity(){
        val langkah=if(f>=0.999f)1f else (f*4f).toInt()/4f
        shadowElevation=with(densitasPanel){0.dp.toPx()}*
         langkah*langkah
-       shape=RoundedCornerShape(18.dp);clip=false}
-      .clip(RoundedCornerShape(18.dp))
+       shape=RoundedCornerShape(22.dp);clip=false}
+      .clip(RoundedCornerShape(22.dp))
       .background(SkyGlass.permukaanPanel(gelap))
+      .border(1.dp,SkyGlass.tepiKartu(gelap).copy(alpha=if(gelap)0.50f else 0.65f),RoundedCornerShape(22.dp))
 
       // Geser panel ke kiri untuk menutup. Seretan mengikuti jari
       // dan pegas kritis mengembalikan panel bila belum melewati
@@ -432,10 +432,6 @@ class MainActivity:ComponentActivity(){
          drawLine(c,Offset(w*.50f,h*.80f),Offset(w*.50f,h*.26f),tebal,StrokeCap.Round)
          drawLine(c,Offset(w*.78f,h*.80f),Offset(w*.78f,h*.12f),tebal,StrokeCap.Round)
         }}
-       Spacer(Modifier.height(6.dp))
-       BarisPanel(gelap,teksPanel,"Riwayat",pengaturan.getar,
-        {layar=0;panel=false;permintaanRiwayat++},aktif=false,subjudul="Laporan tersimpan"){
-        IkonKalender(if(gelap)SkyGlass.PanelIkonGelap else SkyGlass.PanelIkonTerang,21.dp)}
        Spacer(Modifier.height(6.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false},aktif=layar==1,subjudul="Editor kolase HD"){
