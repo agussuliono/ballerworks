@@ -619,20 +619,33 @@ class RenderV020Test{
   val t0=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
   simpan("teks-gestur-awal-"+suffix)
   // Rotate ~45°, zoom ~1.8 around centroid; down #0 stays on text.
-  val pusat=Offset(t0.center.x-papanAwal.left,t0.center.y-papanAwal.top)
-  // Move first with one finger, then add second outside original glyph.
-  val satu=pusat+Offset(-36f,-24f)
+  // Begin on the verified text semantics center exactly like the
+  // already-passing one-finger regression. Multiple relative events
+  // exceed density slop and snap without depending on one jump or
+  // subtracting window coordinates to infer an injection origin.
   val v=Offset(80f,0f)
-  val c=satu+v/2f
-  canvas.performTouchInput{
-   down(0,pusat);updatePointerTo(0,satu);move()
+  var c=Offset.Zero
+  teks.performTouchInput{
+   down(0,center)
+   repeat(6){updatePointerBy(0,Offset(-12f,-6f));move()}
   }
   maju(100);simpan("teks-gestur-satu-awal-"+suffix)
   val tSatu=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
-  check(tSatu.center.x<t0.center.x-12f){"drag satu jari awal tidak bergerak"}
+  println("TEXT_FIRST_DRAG $suffix original=$t0 moved=$tSatu")
+  check(tSatu.center.x<t0.center.x-12f){"drag satu jari awal tidak bergerak: $t0 -> $tSatu"}
   canvas.performTouchInput{
+   // Input state is still down from the first scope. Ask Compose for
+   // its true current position on the stationary board before #1.
+   val satu=requireNotNull(currentPosition(0))
+   c=satu+v/2f
    down(1,satu+v)
-   updatePointerTo(0,c-Offset(40f,40f));updatePointerTo(1,c+Offset(40f,40f));move()
+   repeat(5){i->
+    val langkah=(i+1)/5f
+    val sudut=kotlin.math.PI/4*langkah
+    val r=40f+(56.57f-40f)*langkah
+    val d=Offset((kotlin.math.cos(sudut)*r).toFloat(),(kotlin.math.sin(sudut)*r).toFloat())
+    updatePointerTo(0,c-d);updatePointerTo(1,c+d);move()
+   }
   }
   maju(100);simpan("teks-gestur-frame-"+suffix)
   canvas.performTouchInput{
@@ -643,7 +656,7 @@ class RenderV020Test{
   canvas.performTouchInput{
    // Release one pointer, then continue one-finger motion well past snap.
    up(1)
-   updatePointerTo(0,c-Offset(51f,51f)+Offset(36f,20f));move()
+   repeat(3){updatePointerBy(0,Offset(12f,7f));move()}
    up(0)
   }
   tungguKondisi(8000){setupTerakhir?.let{it.gfTeksUkuran>17f&&it.gfTeksRotasi in 35f..55f}==true}
@@ -704,6 +717,10 @@ class RenderV020Test{
   fun dekatMask(m1:List<Float>,m2:List<Float>,ambang:Float=.025f)=
    m1.take(4).zip(m2.take(4)).all{kotlin.math.abs(it.first-it.second)<ambang}
   val m0=mask("teks-gestur-awal-"+suffix,papanAwal)
+  val mSatu=mask("teks-gestur-satu-awal-"+suffix,papanAwal)
+  check(m0[0]-mSatu[0]>.02f&&m0[1]-mSatu[1]>.008f&&
+   kotlin.math.abs((m0[2]-m0[0])-(mSatu[2]-mSatu[0]))<.01f){
+   "piksel benar-benar harus bergerak pada satu jari (ukuran tetap): $m0 -> $mSatu"}
   val m1=mask("teks-gestur-akhir-"+suffix,papanGestur)
   check(m1[3]-m1[1]>m0[3]-m0[1]+.04f&&m1[4]>.0005f){
    "piksel teks belum membesar dan berputar: $m0 -> $m1"}
