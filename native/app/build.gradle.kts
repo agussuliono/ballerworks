@@ -36,8 +36,8 @@ android{namespace="id.ballerworks.app";compileSdk=34
 androidComponents{
  onVariants(selector().withBuildType("debug")){variant->
   if(qaPreview)variant.outputs.forEach{output->
-   output.versionCode.set(302)
-   output.versionName.set("1.0.32-preview")
+   output.versionCode.set(303)
+   output.versionName.set("1.0.33-preview")
   }
  }
 }

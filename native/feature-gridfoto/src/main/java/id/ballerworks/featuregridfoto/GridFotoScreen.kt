@@ -424,10 +424,9 @@ fun hasilKetukDuaJariReset(sebelumnya:KetukDuaJariTerakhir?,
 
 /**
  * Font overlay adalah karya di papan dan ukuran ekspor kanonis tetap
- * pilihan pengguna. Di editor saja font sistem besar diberi dorongan
- * aksesibilitas akar kuadrat yang dibatasi 1,25x ukuran fisik supaya
- * teks tetap terbaca tanpa mengubah berkas ekspor atau menggeser
- * komposisi secara ekstrem. Penjaga pusat memakai ukuran terukur.
+ * pilihan pengguna. Helper skala lama dipertahankan untuk kompatibilitas;
+ * artwork editor memakai ukuran fisik yang sama dengan ekspor agar
+ * komposisi persis. Kontrol/semantik editor tetap mengikuti font sistem.
  */
 fun skalaFontOverlayEditor(fontScale:Float):Float{
  val aman=if(fontScale.isFinite())fontScale.coerceIn(0.85f,2f) else 1f
@@ -686,7 +685,7 @@ fun setupEksporBerubah(a:Pengaturan,b:Pengaturan):Boolean=
  a.gfBayanganWarna!=b.gfBayanganWarna||a.gfBayanganLembut!=b.gfBayanganLembut||
  a.gfBayanganSet!=b.gfBayanganSet||a.gfLatarOn!=b.gfLatarOn||
  a.gfLatarWarna!=b.gfLatarWarna||a.gfTeksX!=b.gfTeksX||
- a.gfTeksY!=b.gfTeksY
+ a.gfTeksY!=b.gfTeksY||a.gfTeksRotasi!=b.gfTeksRotasi
 
 /** Alpha bayangan bersama editor dan ekspor. */
 const val ALPHA_BAYANGAN_TEKS=0.45f
@@ -817,7 +816,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // Tab Teks terpisah dari gfTeksGaya: navigasi saja.
  var subTeksTersimpan by rememberSaveable{mutableStateOf("warna")}
  val subTeks=normalisasiSubTeks(subTeksTersimpan)
- val sentuhanTeks=remember{mutableStateOf(false)}
+ val transformTeksLokal=remember{mutableStateOf<PanduanTransformasiTeks?>(null)}
+ val ketukTeksTerakhir=remember{mutableLongStateOf(-1000L)}
+ val posisiKetukTeksTerakhir=remember{mutableStateOf<Offset?>(null)}
+ var mintaFokusTeks by remember{mutableStateOf(false)}
+ val fontTeks=remember(ctx){fontKaryaTeks(ctx)}
  var petunjukTerbuka by remember{mutableStateOf(false)}
  // Hoisted supaya Back (aksiKembali) juga menyimpan pilihan
  // Jangan tampilkan lagi, bukan hanya Mengerti/onDismiss.
@@ -939,6 +942,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  fun flushSetup(){
   if(setup!=terakhirDikirim){
    terakhirDikirim=setup;kirimSetupTerkini(setup)}}
+ val simpanTransformTeksTerkini by rememberUpdatedState<(TransformasiTeks)->Unit>({t->
+  val karya=buatKaryaTeks(setup,fontTeks,t.ukuran)
+  ubahSetup(batasiTransformasiTeks(t,karya.ukuran).ke(setup))
+  flushSetup()})
+ val ketukTeksTerkini by rememberUpdatedState<(Boolean)->Unit>({edit->
+  tab="teks"
+  if(edit)mintaFokusTeks=true})
  LaunchedEffect(layarAktif){if(!layarAktif){
   flushSetup();keluarDiminta=false}}
  // Autosave flush saat pause/stop: perubahan terakhir (termasuk
@@ -1655,6 +1665,96 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       .pointerInput(papan,durasiGuidePapan){
        val papanPxGestur=papan.toPx()
        awaitEachGesture{
+        // Pilih pemilik SEKALI pada first-down, dalam koordinat papan
+        // stasioner. Jari kedua di luar glyph tetap milik teks bila
+        // jari pertama menyentuh teks. Foto tidak pernah menerima down.
+        val turun=awaitFirstDown(requireUnconsumed=false,pass=PointerEventPass.Initial)
+        val setupAwalTeks=setupTerkini
+        if(!sibukTerkini&&setupAwalTeks.gfTeks.isNotBlank()){
+         val karyaAwal=buatKaryaTeks(setupAwalTeks,fontTeks)
+         val awalTeks=batasiTransformasiTeks(TransformasiTeks.dari(setupAwalTeks),karyaAwal.ukuran)
+         if(kenaTeks(turun.position/papanPxGestur,awalTeks,karyaAwal.ukuran,
+            48.dp.toPx()/papanPxGestur)){
+          turun.consume()
+          var mentah=awalTeks;var dim=karyaAwal
+          var gerak=false;var banyakJari=false
+          var akumulasi=Offset.Zero
+          var idLama=setOf(turun.id)
+          try{
+           while(true){
+            val event=awaitPointerEvent(PointerEventPass.Initial)
+            val tertekan=event.changes.filter{it.pressed}
+            val waktu=event.changes.firstOrNull()?.uptimeMillis?:turun.uptimeMillis
+            event.changes.forEach{it.consume()}
+            if(tertekan.isEmpty()){
+             if(!sibukTerkini){
+              if(gerak)transformTeksLokal.value?.let{simpanTransformTeksTerkini(it.transform)}
+              else if(!banyakJari&&waktu-turun.uptimeMillis<viewConfiguration.longPressTimeoutMillis){
+               val lokasi=turun.position/papanPxGestur
+               val sebelum=posisiKetukTeksTerakhir.value
+               val dua=(waktu-ketukTeksTerakhir.longValue in 1..viewConfiguration.doubleTapTimeoutMillis)&&
+                sebelum!=null&&(sebelum-lokasi).getDistance()<=48.dp.toPx()/papanPxGestur
+               ketukTeksTerakhir.longValue=if(dua)-1000L else waktu
+               posisiKetukTeksTerakhir.value=if(dua)null else lokasi
+               ketukTeksTerkini(dua)}
+             }
+             break}
+            if(sibukTerkini){transformTeksLokal.value=null;continue}
+            val id=tertekan.map{it.id}.toSet()
+            if(tertekan.size>=2)banyakJari=true
+            if(tertekan.size>2||id!=idLama){
+             idLama=id
+             continue}
+            if(tertekan.size==1){
+             val delta=tertekan[0].position-tertekan[0].previousPosition
+             val efektif=if(gerak)delta else{
+              akumulasi+=delta
+              val jarak=akumulasi.getDistance()
+              if(jarak>viewConfiguration.touchSlop){
+               gerak=true
+               akumulasi*((jarak-viewConfiguration.touchSlop)/jarak)
+              }else Offset.Zero}
+             if(!gerak||efektif==Offset.Zero)continue
+             mentah=mentah.copy(pusat=mentah.pusat+efektif/papanPxGestur)
+            }else{
+             val a=tertekan[0];val b=tertekan[1]
+             val v0=b.previousPosition-a.previousPosition
+             val v1=b.position-a.position
+             val c0=(a.previousPosition+b.previousPosition)/2f
+             val c1=(a.position+b.position)/2f
+             val jarak0=v0.getDistance();val jarak1=v1.getDistance()
+             if(c0==c1&&v0==v1)continue
+             val cukupJauh=minOf(jarak0,jarak1)>=24.dp.toPx()
+             val ratio=if(cukupJauh)jarak1/jarak0 else 1f
+             val sudut=if(cukupJauh)Math.toDegrees(
+              (kotlin.math.atan2(v1.y,v1.x)-kotlin.math.atan2(v0.y,v0.x)).toDouble()).toFloat()
+              else 0f
+             // Setelah rebaseline satu/tiga/jari berbeda hentikan
+             // akumulasi lama. Pivot mengikuti centroid gerak aktual.
+             gerak=true;akumulasi=Offset.Zero
+             val ukuranLama=mentah.ukuran
+             mentah=transformasiTeksDariGestur(mentah,c0/papanPxGestur,
+              c1/papanPxGestur,ratio,sudut)
+             if(mentah.ukuran!=ukuranLama)
+              dim=buatKaryaTeks(setupAwalTeks,fontTeks,mentah.ukuran)
+            }
+            mentah=batasiTransformasiTeks(mentah,dim.ukuran)
+            transformTeksLokal.value=snapTransformasiTeks(mentah,dim.ukuran,
+             5.dp.toPx()/papanPxGestur,snapSudut=banyakJari)
+           }
+          }finally{
+           transformTeksLokal.value=null
+           if(gerak||banyakJari){
+            ketukTeksTerakhir.longValue=-1000L
+            posisiKetukTeksTerakhir.value=null
+           }
+          }
+          return@awaitEachGesture
+         }
+        }
+        // Ketuk foto tidak boleh membentuk pasangan ketuk teks.
+        ketukTeksTerakhir.longValue=-1000L
+        posisiKetukTeksTerakhir.value=null
         // Geometri terbaru dibaca saat gestur mulai: pola, gap,
         // pad, kustom, dan bitmap tidak basi walau pointerInput
         // tidak dimulai ulang.
@@ -1695,8 +1795,6 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         while(true){
          val peristiwa=awaitPointerEvent(PointerEventPass.Initial)
          val tertekan=peristiwa.changes.filter{it.pressed}
-         // Satu gestur yang mulai di teks milik teks sampai semua jari lepas.
-         if(sentuhanTeks.value)diabaikan=true
          if(tertekan.isEmpty()){
           if(aktif&&target>=0&&kini!=null&&awal!=null){
            val lepas=peristiwa.changes.firstOrNull()
@@ -2103,13 +2201,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        indeksGuidePapan,daftarSel,papan,gelap)
       if(setup.gfTeks.isNotBlank()){
        TeksEditor(gelap=gelap,setup=setup,papan=papan,papanPx=papanPx,
-        posisiX=teksX,posisiY=teksY,sibuk=sibuk,
-        sentuhanTeks=sentuhanTeks,
-        onSimpan={x,y->
-         ubahSetup(setup.copy(gfTeksX=x,gfTeksY=y))
-         flushSetup()},
-        tampilKontrol=tab=="teks",
-        onKetuk={tab="teks"})}
+        sibuk=sibuk,font=fontTeks,lokal=transformTeksLokal,
+        onSimpan={simpanTransformTeksTerkini(it)},
+        tampilKontrol=tab=="teks",onKetuk={tab="teks"},
+        onEdit={ketukTeksTerkini(true)})}
       // Saat ekspor/memuat papan tidak menerima gestur; kontrol
       // sheet dan dock juga nonaktif visual dan semantik.
       if(sibuk)Box(Modifier.fillMaxSize().zIndex(8f)
@@ -2201,9 +2296,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       scrollStates=scrollSubTeks,
       koneksiSeret=koneksiFacet,
       onSetup={ubahSetup(it)},onFlush={flushSetup()},
-      onResetPosisi={
-       ubahSetup(setup.copy(gfTeksX=.5f,gfTeksY=.8f))
-       flushSetup()})
+      onResetPosisi={simpanTransformTeksTerkini(TransformasiTeks.Awal)},
+      fokusIsi=mintaFokusTeks,onFokusDilayani={mintaFokusTeks=false})
     }
    }
    if(bitmaps.isNotEmpty())Spacer(Modifier.height(marginDeck))
@@ -2233,7 +2327,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      "Usap 2 jari kiri-kanan" to "Balik horizontal",
      "Usap 2 jari atas-bawah" to "Balik vertikal",
      "Ketuk 2 jari 2×" to "Reset transformasi",
-     "Tekan lama" to "Tukar posisi").forEach{(a,b)->
+     "Tekan lama" to "Tukar posisi",
+     "Pada teks" to "Seret, cubit, putar; ketuk 2× untuk ubah isi").forEach{(a,b)->
      Row(Modifier.fillMaxWidth()){
       Text(a,modifier=Modifier.weight(1f),
        fontWeight=FontWeight.ExtraBold,fontSize=13.sp)
@@ -3041,243 +3136,77 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  }
 }
 
-/**
- * Teks editor dengan area seret sebatas gabungan kotak glyph.
- * Sentuhan di luar glyph tidak dikonsumsi sehingga pan foto di
- * bawahnya tetap berjalan. Ketuk glyph membuka sheet Teks dan
- * seret memindahkan teks. Pusat teks selalu dijaga di dalam papan
- * termasuk latar dan tepi dan bayangan dengan rumus yang sama
- * dengan ekspor. Ukuran dan bantalan dan bayangan proporsional
- * terhadap papan sehingga editor dan ekspor selaras.
- */
+/** Visual teks menggunakan satu renderer dengan ekspor. Pointer
+ * ditangani di papan stasioner (Initial pass) sebelum sel foto.
+ * Outline seleksi dan guide terpisah dari gambar karya. */
 @Composable private fun BoxScope.TeksEditor(
- gelap:Boolean,setup:Pengaturan,papan:Dp,papanPx:Float,
- posisiX:Float,posisiY:Float,sibuk:Boolean=false,
- sentuhanTeks:MutableState<Boolean>,onSimpan:(Float,Float)->Unit,tampilKontrol:Boolean=false,
- onKetuk:()->Unit){
- var lokal by remember{mutableStateOf<Offset?>(null)}
- var panduan by remember{mutableStateOf<SnapTeks?>(null)}
- val posisi=lokal?:Offset(posisiX,posisiY)
- val posisiTerkini by rememberUpdatedState(Offset(posisiX,posisiY))
- val simpanTerkini by rememberUpdatedState(onSimpan)
- val ketukTerkini by rememberUpdatedState(onKetuk)
- val sibukTerkini by rememberUpdatedState(sibuk)
- var ukuranKotak by remember{mutableStateOf(
-  androidx.compose.ui.unit.IntSize.Zero)}
- var ukuranTeks by remember{mutableStateOf(
-  androidx.compose.ui.unit.IntSize.Zero)}
- var batasGlyph by remember(setup.gfTeks){
-  mutableStateOf<Rect?>(null)}
- val batasGlyphTerkini by rememberUpdatedState(batasGlyph)
- val densitas=LocalDensity.current
- val gaya=setup.gfTeksGaya
- // Efek aktif sama persis dengan ekspor: tepi stroke, bayangan,
- // dan latar bisa bersama pada kustom; saklar mati berarti
- // efek itu tidak tampil walau tabnya dibuka.
- val tepiAktif=(gaya=="tepi"||gaya=="kustom")&&setup.gfTepiOn
- val bayanganAktif=(gaya=="shadow"||gaya=="kustom")&&
-  setup.gfBayanganOn
- val latarTampil=gaya=="kustom"&&setup.gfLatarOn
- // Teks panjang diperkecil supaya muat 92 persen papan, rumus
- // skalaTeksMuat yang sama dengan ekspor. Skala dihitung dari
- // layout pertama pada ukuran penuh lalu dikunci per isi/ukuran.
- var skalaMuat by remember(setup.gfTeks,setup.gfTeksUkuran,
-  papan){mutableFloatStateOf(1f)}
- val skalaOverlay=skalaFontOverlayEditor(densitas.fontScale)
- // Satu sumber ukuran dengan ekspor: ukuranFontTeksPx.
- val fontPx=ukuranFontTeksPx(setup.gfTeksUkuran,papanPx)*
-  skalaMuat
- val fontDp=fontPx/densitas.density
- // Cache bentuk latar teks radius dinamis berkunci fontDp.
- val bentukLatarTeks=remember(fontDp){
-  RoundedCornerShape((fontDp*0.28f).dp)}
- val bayangan=when{
-  gaya=="polos"->Shadow(
-   SkyGlass.TintaFoto.copy(alpha=ALPHA_POLOS_TEKS),
-   Offset(0f,fontPx*0.04f),fontPx*0.12f)
-  bayanganAktif->Shadow(
-   (if(setup.gfBayanganSet)warnaHex(setup.gfBayanganWarna)
-    else SkyGlass.TintaFoto).copy(alpha=ALPHA_BAYANGAN_TEKS),
-   Offset(0f,fontPx*0.03f),fontPx*(0.02f+setup.gfBayanganLembut/100f))
-  else->null}
- // Timbul: bayangan pada lapisan stroke, sama dengan ekspor.
- val bayanganTimbul=if(tepiAktif&&setup.gfTimbul)Shadow(
-  Color.Black.copy(alpha=ALPHA_TIMBUL_TEKS),
-  Offset(0f,fontPx*0.04f),fontPx*0.05f) else null
- val tebalTepiPx=setup.gfTepiTebal/4096f*papanPx
- val padGlyphX=if(latarTampil)fontPx*0.38f else 0f
- val padGlyphY=if(latarTampil)fontPx*0.16f else 0f
- val padKontrolPx=if(tampilKontrol)
-  with(densitas){4.dp.toPx()} else 0f
- val marginTeksPx=maxOf(
-  when{
-   gaya=="polos"->fontPx*0.16f
-   bayanganAktif->fontPx*0.13f
-   else->0f},
-  if(tepiAktif)tebalTepiPx*0.5f else 0f)
- val lebarTeksPecahan=
-  (ukuranTeks.width+2f*marginTeksPx)/papanPx.coerceAtLeast(1f)
- val tinggiTeksPecahan=
-  (ukuranTeks.height+2f*marginTeksPx)/papanPx.coerceAtLeast(1f)
- val posisiTampil=jagaPusatTeks(posisi,lebarTeksPecahan,
-  tinggiTeksPecahan)
- val ukuranTerkini by rememberUpdatedState(
-  lebarTeksPecahan to tinggiTeksPecahan)
- val offsetGlyph=Offset(
-  (ukuranKotak.width-ukuranTeks.width)/2f+
-   padKontrolPx+padGlyphX,
-  (ukuranKotak.height-ukuranTeks.height)/2f+
-   padKontrolPx+padGlyphY)
- val offsetGlyphTerkini by rememberUpdatedState(offsetGlyph)
- // A guide is only a temporary drawing layer, not a hit target,
- // not part of export. A dark hairline under the light line keeps it
- // readable over light and dark photos alike.
- Canvas(Modifier.matchParentSize().zIndex(5.9f).clearAndSetSemantics{}){
-  val aktif=panduan?:return@Canvas
-  val warna=Color(0xFFBDF5FF).copy(alpha=.8f)
+ gelap:Boolean,setup:Pengaturan,papan:Dp,papanPx:Float,sibuk:Boolean=false,
+ font:android.graphics.Typeface,lokal:State<PanduanTransformasiTeks?>,
+ onSimpan:(TransformasiTeks)->Unit,tampilKontrol:Boolean=false,
+ onKetuk:()->Unit,onEdit:()->Unit){
+ val panduan=lokal.value
+ val mentah=panduan?.transform?:TransformasiTeks.dari(setup)
+ val karya=remember(setup,mentah.ukuran,font){buatKaryaTeks(setup,font,mentah.ukuran)}
+ val t=batasiTransformasiTeks(mentah,karya.ukuran)
+ val luar=karya.ukuran.putar(t.rotasi)
+ Canvas(Modifier.matchParentSize().zIndex(6f).clearAndSetSemantics{}){
+  val androidCanvas=drawContext.canvas.nativeCanvas
+  val simpan=androidCanvas.save()
+  try{
+   androidCanvas.scale(size.width/KANVAS_TEKS,size.height/KANVAS_TEKS)
+   gambarKaryaTeks(androidCanvas,setup,karya,t)
+  }finally{androidCanvas.restoreToCount(simpan)}
+  val cx=t.pusat.x*size.width;val cy=t.pusat.y*size.height
+  // Guide snap hanya saat gerak: garis tipis tanpa glow, tidak diekspor.
+  val warna=Color(0xFFBDF5FF).copy(alpha=.74f)
   fun garis(a:Offset,b:Offset){
-   drawLine(Color(0xFF102F47).copy(alpha=.36f),a,b,strokeWidth=2.dp.toPx())
-   drawLine(warna,a,b,strokeWidth=.8.dp.toPx())
+   drawLine(Color(0xFF102F47).copy(alpha=.40f),a,b,strokeWidth=1.7.dp.toPx())
+   drawLine(warna,a,b,strokeWidth=.7.dp.toPx())
   }
-  aktif.panduanX?.let{val x=it*size.width;garis(Offset(x,0f),Offset(x,size.height))}
-  aktif.panduanY?.let{val y=it*size.height;garis(Offset(0f,y),Offset(size.width,y))}
+  panduan?.x?.let{val x=it*size.width;garis(Offset(x,0f),Offset(x,size.height))}
+  panduan?.y?.let{val y=it*size.height;garis(Offset(0f,y),Offset(size.width,y))}
+  if(tampilKontrol||panduan!=null){
+   val w=karya.ukuran.lebar*size.width/2f+3.dp.toPx()
+   val h=karya.ukuran.tinggi*size.height/2f+3.dp.toPx()
+   val titik=listOf(Offset(-w,-h),Offset(w,-h),Offset(w,h),Offset(-w,h))
+    .map{putarOffset(it,t.rotasi)+Offset(cx,cy)}
+   for(i in titik.indices)garis(titik[i],titik[(i+1)%titik.size])
+   panduan?.sudut?.let{
+    val d=putarOffset(Offset(w+8.dp.toPx(),0f),t.rotasi)
+    garis(Offset(cx,cy)-d,Offset(cx,cy)+d)
+   }
+  }
  }
- // Kotak luar minimal 48dp: target sentuh dan TalkBack tidak
- // lebih kecil dari glyph teks pendek. Frame awal ukuran
- // kotak dan teks masih nol sehingga offset belum bisa
- // memusatkan teks: alpha nol sampai keduanya terukur supaya
- // teks tidak berkedip di posisi salah lalu melompat. Offset
- // membaca ukuranKotak di fase layout dan alpha di fase
- // gambar sehingga ukuran baru tidak merekomposisi editor.
- Box(Modifier.align(Alignment.TopStart).zIndex(6f)
-  .sizeIn(minWidth=48.dp,minHeight=48.dp)
-  .onSizeChanged{ukuranKotak=it}
-  .offset{IntOffset(
-   (papanPx*posisiTampil.x-ukuranKotak.width/2f).roundToInt(),
-   (papanPx*posisiTampil.y-ukuranKotak.height/2f).roundToInt())}
-  .graphicsLayer{alpha=if(
-   ukuranKotak==IntSize.Zero||ukuranTeks==IntSize.Zero)
-   0f else 1f}
-  .pointerInput(papanPx){
-   awaitEachGesture{
-    val turun=awaitFirstDown()
-    val glyph=batasGlyphTerkini?.translate(
-     offsetGlyphTerkini)
-    val minSentuh=with(densitas){48.dp.toPx()}
-    val batas=glyph?.let{
-     val cx=(it.left+it.right)/2f
-     val cy=(it.top+it.bottom)/2f
-     val w=maxOf(it.width,minSentuh)
-     val h=maxOf(it.height,minSentuh)
-     Rect(cx-w/2f,cy-h/2f,cx+w/2f,cy+h/2f)}
-    if(sibukTerkini||batas==null||turun.position !in batas){
-     // Di luar glyph atau saat sibuk: jangan konsumsi apa pun
-     // dan tunggu jari lepas supaya pan foto menerima gestur.
-     while(true){
-      val peristiwa=awaitPointerEvent()
-      if(peristiwa.changes.none{it.pressed})break}
-     return@awaitEachGesture}
-    turun.consume()
-    sentuhanTeks.value=true
-    val awal=jagaPusatTeks(posisiTerkini,
-     ukuranTerkini.first,ukuranTerkini.second)
-    var akumulasi=Offset.Zero
-    var menyeret=false
-    try{
-     while(true){
-      val peristiwa=awaitPointerEvent()
-      val tertekan=peristiwa.changes.filter{it.pressed}
-      if(tertekan.isEmpty()){
-       if(menyeret)lokal?.let{simpanTerkini(it.x,it.y)}
-       else ketukTerkini()
-       lokal=null;break}
-      if(tertekan.size>=2){
-       if(menyeret)lokal?.let{simpanTerkini(it.x,it.y)}
-       lokal=null;panduan=null
-       while(true){
-        val sisa=awaitPointerEvent()
-        sisa.changes.forEach{it.consume()}
-        if(sisa.changes.none{it.pressed})break}
-       break}
-      val perubahan=tertekan[0]
-      akumulasi+=perubahan.positionChange()
-      perubahan.consume()
-      if(!menyeret&&akumulasi.getDistance()>
-       viewConfiguration.touchSlop)menyeret=true
-      if(menyeret){
-       // Kelebihan di atas slop saja: teks tidak melompat
-       // sejauh slop dan tidak tertinggal dari jari.
-       val jarakAkum=akumulasi.getDistance()
-       val efektif=if(jarakAkum>0f)akumulasi*
-        ((jarakAkum-viewConfiguration.touchSlop)/
-         jarakAkum).coerceAtLeast(0f) else Offset.Zero
-       val snap=snapPosisiTeks(Offset(
-        awal.x+efektif.x/papanPx.coerceAtLeast(1f),
-        awal.y+efektif.y/papanPx.coerceAtLeast(1f)),
-        ukuranTerkini.first,ukuranTerkini.second,
-        5.dp.toPx()/papanPx.coerceAtLeast(1f))
-       lokal=snap.posisi;panduan=snap}}}
-    finally{lokal=null;panduan=null;sentuhanTeks.value=false}}}
-  .clearAndSetSemantics{contentDescription=
-   "Teks ${setup.gfTeks}, ketuk untuk pengaturan teks, seret untuk geser"
+ // Node semantik terpisah dari gambar; min48dp, tetap di pusat karya.
+ val lebar=(papan*luar.lebar).coerceAtLeast(48.dp)
+ val tinggi=(papan*luar.tinggi).coerceAtLeast(48.dp)
+ Box(Modifier.align(Alignment.TopStart).zIndex(6.1f)
+  .offset(papan*t.pusat.x-lebar/2,papan*t.pusat.y-tinggi/2)
+  .size(lebar,tinggi)
+  .clearAndSetSemantics{
+   contentDescription="Teks ${setup.gfTeks}, ketuk untuk pengaturan teks, seret untuk geser"
+   stateDescription="Ukuran ${formatUkuranTeks(t.ukuran)}, rotasi ${t.rotasi.roundToInt()} derajat"
    if(sibuk)disabled()
-   onClick{if(sibukTerkini)false else {ketukTerkini();true}}
+   onClick{if(sibuk)false else{onKetuk();true}}
    val titik=listOf(.2f,.5f,.8f)
    val namaX=listOf("kiri","tengah","kanan")
    val namaY=listOf("atas","tengah","bawah")
    if(!sibuk)customActions=buildList{
-    add(CustomAccessibilityAction("Buka pengaturan teks"){
-     if(sibukTerkini)false else {ketukTerkini();true}})
+    add(CustomAccessibilityAction("Ubah isi teks"){onEdit();true})
     titik.forEachIndexed{r,y->titik.forEachIndexed{c,x->
      add(CustomAccessibilityAction("Posisi teks ${namaY[r]} ${namaX[c]}"){
-      if(sibukTerkini)false else {simpanTerkini(x,y);true}})}}
-    add(CustomAccessibilityAction("Reset posisi teks"){
-     if(sibukTerkini)false else {simpanTerkini(.5f,.8f);true}})
-   }},
-  contentAlignment=Alignment.Center){
-  Box(Modifier.onSizeChanged{ukuranTeks=it}.then(
-   if(tampilKontrol)Modifier.border(1.dp,
-    SkyGlass.aksen(gelap).copy(alpha=0.55f),
-    RoundedCornerShape(6.dp)).padding(4.dp) else Modifier)
-   .then(if(latarTampil)
-    Modifier.background(warnaHex(setup.gfLatarWarna),
-     bentukLatarTeks)
-     .padding(horizontal=(fontDp*0.38f).dp,
-      vertical=(fontDp*0.16f).dp)
-   else Modifier),
-   contentAlignment=Alignment.Center){
-   val ukuranFontSp=(fontDp*skalaOverlay/
-    densitas.fontScale).sp
-   val tinggiBarisSp=(fontDp*1.1f*skalaOverlay/
-    densitas.fontScale).sp
-   if(tepiAktif)Text(setup.gfTeks,
-    color=warnaTepiOtomatis(setup.gfTeksWarna),
-    fontSize=ukuranFontSp,lineHeight=tinggiBarisSp,
-    fontWeight=FontWeight.ExtraBold,maxLines=1,softWrap=false,
-    style=TextStyle(shadow=bayanganTimbul,
-     fontFamily=FontPlusJakartaSans,
-     drawStyle=Stroke(width=tebalTepiPx,
-      join=StrokeJoin.Round)))
-   Text(setup.gfTeks,
-    color=warnaHex(setup.gfTeksWarna,Color.White),
-    fontSize=ukuranFontSp,lineHeight=tinggiBarisSp,
-    fontWeight=FontWeight.ExtraBold,maxLines=1,softWrap=false,
-    style=TextStyle(shadow=bayangan,
-     fontFamily=FontPlusJakartaSans),
-    onTextLayout={hasil->
-     if(skalaMuat>=1f){
-      val s=skalaTeksMuat(
-       hasil.size.width+2f*(padGlyphX+marginTeksPx)*
-        skalaOverlay,papanPx)
-      if(s<1f)skalaMuat=s}
-     var kiri=Float.MAX_VALUE;var atas=Float.MAX_VALUE
-     var kanan=-Float.MAX_VALUE;var bawah=-Float.MAX_VALUE
-     for(i in setup.gfTeks.indices){
-      val kotak=hasil.getBoundingBox(i)
-      kiri=minOf(kiri,kotak.left);atas=minOf(atas,kotak.top)
-      kanan=max(kanan,kotak.right);bawah=max(bawah,kotak.bottom)}
-     if(kiri<=kanan&&atas<=bawah)
-      batasGlyph=Rect(kiri,atas,kanan,bawah)})}}
+      onSimpan(batasiTransformasiTeks(t.copy(pusat=Offset(x,y)),karya.ukuran));true})}}
+    add(CustomAccessibilityAction("Perbesar teks"){
+     onSimpan(t.copy(ukuran=(t.ukuran+1f).coerceAtMost(UKURAN_TEKS_MAX)));true})
+    add(CustomAccessibilityAction("Perkecil teks"){
+     onSimpan(t.copy(ukuran=(t.ukuran-1f).coerceAtLeast(UKURAN_TEKS_MIN)));true})
+    add(CustomAccessibilityAction("Putar teks kiri"){
+     onSimpan(t.copy(rotasi=rotasiMentahBerikut(t.rotasi,-15f)));true})
+    add(CustomAccessibilityAction("Putar teks kanan"){
+     onSimpan(t.copy(rotasi=rotasiMentahBerikut(t.rotasi,15f)));true})
+    add(CustomAccessibilityAction("Reset posisi teks, ukuran, dan rotasi"){onSimpan(TransformasiTeks.Awal);true})
+   }
+  })
 }
 
 /** Indikator scroll tipis di tepi kanan area sheet. Nilai
@@ -3954,7 +3883,16 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  sibuk:Boolean=false,scrollStates:Map<String,ScrollState>,
  koneksiSeret:NestedScrollConnection,
  onSetup:(Pengaturan)->Unit,onFlush:()->Unit={},
- onResetPosisi:()->Unit){
+ onResetPosisi:()->Unit,fokusIsi:Boolean=false,onFokusDilayani:()->Unit={}){
+ val fokusRequester=remember{androidx.compose.ui.focus.FocusRequester()}
+ val keyboard=androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+ LaunchedEffect(fokusIsi,sibuk){
+  if(fokusIsi&&!sibuk){
+   fokusRequester.requestFocus()
+   keyboard?.show()
+   onFokusDilayani()
+  }
+ }
  val scrollState=scrollStates[sub]?:scrollStates.getValue("warna")
  Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom=6.dp),
   verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -3965,7 +3903,8 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
     {onSetup(setup.copy(gfTeks=potongGrapheme(it,40)))},gelap,
     Modifier.fillMaxWidth().border(.8.dp,lumen.garis,RoundedCornerShape(11.dp)),
     placeholder="Tulis teks…",tinggi=48.dp,radius=11.dp,
-    ukuranFont=14.sp,deskripsi="Isi teks",warnaTeks=lumen.teks,warnaAlas=lumen.field)
+    ukuranFont=14.sp,deskripsi="Isi teks",warnaTeks=lumen.teks,warnaAlas=lumen.field,
+    fokusRequester=fokusRequester)
    if(sibuk)Box(Modifier.matchParentSize().telanGestur()
     .clearAndSetSemantics{contentDescription="Isi teks";disabled()})}
  }
@@ -4005,13 +3944,13 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  if(setup.gfTeks.isNotBlank())Row(Modifier.fillMaxWidth(),
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(6.dp)){
-  Text("Seret teks di foto",color=lumen.redup,fontSize=12.sp,
+  Text("Seret, cubit atau putar teks",color=lumen.redup,fontSize=12.sp,
    lineHeight=16.sp,modifier=Modifier.weight(1f))
   val sumber=remember{MutableInteractionSource()}
   Row(Modifier.heightIn(min=48.dp)
    .clip(RoundedCornerShape(8.dp)).tekanSkala(sumber,.97f)
    .clickable(sumber,indication=null,enabled=!sibuk,onClick=onResetPosisi)
-   .semantics{contentDescription="Reset posisi teks";if(sibuk)disabled()}
+   .semantics{contentDescription="Reset posisi teks, ukuran, dan rotasi";if(sibuk)disabled()}
    .padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,
    horizontalArrangement=Arrangement.spacedBy(6.dp)){
    IkonGF(JenisIkonGF.RESET,lumen.aksen,17.dp)
@@ -4140,84 +4079,116 @@ private fun gambarSelEkspor(c:Canvas,b:Bitmap,sel:SelPola,
  * metrik huruf supaya pusat glyph sama dengan pusat editor dan
  * seluruh teks dijaga di dalam papan dengan jagaPusatTeks.
  */
-private fun gambarTeksEkspor(c:Canvas,setup:Pengaturan,
- teksX:Float,teksY:Float,ukuran:Int,
- ctx:android.content.Context?){
- if(setup.gfTeks.isBlank())return
- val p=Paint(Paint.ANTI_ALIAS_FLAG)
- p.textSize=ukuranFontTeksPx(setup.gfTeksUkuran,
-  ukuran.toFloat())
- p.typeface=try{ctx?.resources?.getFont(
-   id.ballerworks.coredesignsystem.R.font
-    .plus_jakarta_sans_extrabold)}catch(e:Exception){null}
-   ?:android.graphics.Typeface.DEFAULT_BOLD
- p.textAlign=Paint.Align.CENTER
- // Font terkunci Plus Jakarta Sans; gfTeksFont lama diabaikan
- // aman dan gfTepiWarna lama tidak dipakai karena warna tepi
- // otomatis kontras.
+private const val KANVAS_TEKS=4096f
+private data class KaryaTeks(val paint:Paint,val lebar:Float,val tinggi:Float,
+ val padX:Float,val padY:Float,val ukuran:UkuranKaryaTeks)
+private fun fontKaryaTeks(ctx:android.content.Context?)=try{ctx?.resources?.getFont(
+ id.ballerworks.coredesignsystem.R.font.plus_jakarta_sans_extrabold)}
+ catch(e:Exception){null}?:android.graphics.Typeface.DEFAULT_BOLD
+
+/** Metrik kanonis 4096: editor hanya menskalakan kanvas yang sama.
+ * Ukuran, latar, outline, rotasi dan clamp identik dengan ekspor. */
+private fun buatKaryaTeks(setup:Pengaturan,font:android.graphics.Typeface,
+ ukuranFont:Float=setup.gfTeksUkuran):KaryaTeks{
+ val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{
+  textSize=ukuranFontTeksPx(ukuranFont,KANVAS_TEKS)
+  typeface=font;textAlign=Paint.Align.CENTER
+ }
  val gaya=setup.gfTeksGaya
  val tepiAktif=(gaya=="tepi"||gaya=="kustom")&&setup.gfTepiOn
- val bayanganAktif=(gaya=="shadow"||gaya=="kustom")&&
-  setup.gfBayanganOn
+ val bayanganAktif=(gaya=="shadow"||gaya=="kustom")&&setup.gfBayanganOn
  val latar=gaya=="kustom"&&setup.gfLatarOn
- // Teks panjang diperkecil dengan rumus yang sama dengan
- // editor supaya tidak terpotong tepi kanvas.
- // Lebar total termasuk padding latar dan margin bayangan
- // supaya teks panjang tidak melewati kanvas.
- val padXAwal=if(latar)p.textSize*0.38f else 0f
- val marginAwal=maxOf(when{
-   gaya=="polos"->p.textSize*0.16f
-   bayanganAktif->p.textSize*0.13f
-   else->0f},
-  if(tepiAktif)setup.gfTepiTebal/4096f*ukuran*0.5f else 0f)
- p.textSize*=skalaTeksMuat(
-  p.measureText(setup.gfTeks)+2f*padXAwal+2f*marginAwal,
-  ukuran.toFloat())
- val padX=if(latar)p.textSize*0.38f else 0f
- val padY=if(latar)p.textSize*0.16f else 0f
- val margin=maxOf(when{
-   gaya=="polos"->p.textSize*0.16f
-   bayanganAktif->p.textSize*0.13f
-   else->0f},
-  if(tepiAktif)setup.gfTepiTebal/4096f*ukuran*0.5f else 0f)
- val lebarTeks=p.measureText(setup.gfTeks)+2f*padX+2f*margin
- val tinggiTeks=p.textSize*1.1f+2f*padY+2f*margin
- val pusat=jagaPusatTeks(Offset(teksX,teksY),
-  lebarTeks/ukuran,tinggiTeks/ukuran)
- val tx=pusat.x*ukuran;val cy=pusat.y*ukuran
+ fun margin()=maxOf(when{
+   gaya=="polos"->p.textSize*.16f
+   bayanganAktif->p.textSize*(.05f+setup.gfBayanganLembut/100f)
+   else->0f},if(tepiAktif)setup.gfTepiTebal*.5f+
+    (if(setup.gfTimbul)p.textSize*.09f else 0f)
+   else 0f)
+ fun padx()=if(latar)p.textSize*.38f else 0f
+ fun pady()=if(latar)p.textSize*.16f else 0f
+ // Measure actual glyph bounds with left alignment; overhang (e.g.
+ // accented glyph or fallback emoji) can exceed the font advance.
+ fun glyphBounds():android.graphics.Rect{
+  val ukur=Paint(p).apply{textAlign=Paint.Align.LEFT}
+  return android.graphics.Rect().also{ukur.getTextBounds(setup.gfTeks,0,setup.gfTeks.length,it)}
+ }
+ fun lebar():Float{
+  val advance=p.measureText(setup.gfTeks)
+  val half=advance/2f
+  val bounds=glyphBounds()
+  val glyph=2f*maxOf(abs(bounds.left-half),abs(bounds.right-half))
+  return maxOf(advance+2f*padx(),glyph)+2f*margin()
+ }
+ fun tinggi():Float{
+  val bounds=glyphBounds()
+  val metrik=p.fontMetrics
+  val shift=(metrik.ascent+metrik.descent)/2f
+  val glyph=2f*maxOf(abs(bounds.top-shift),abs(bounds.bottom-shift))
+  return maxOf(p.textSize*1.1f+2f*pady(),glyph)+2f*margin()
+ }
+ p.textSize*=skalaTeksMuat(lebar(),KANVAS_TEKS)
+ // Semua sudut: diagonal bidang menyisakan safe margin papan,
+ // bahkan glyph panjang + stroke tetap. Ukur ulang karena stroke
+ // memiliki ketebalan absolut, bukan proporsional ke font.
+ repeat(3){
+  val diagonal=kotlin.math.hypot(lebar(),tinggi())
+  if(diagonal>KANVAS_TEKS*.95f)p.textSize*=KANVAS_TEKS*.945f/diagonal
+ }
+ return KaryaTeks(p,lebar(),tinggi(),padx(),pady(),
+  UkuranKaryaTeks(lebar()/KANVAS_TEKS,tinggi()/KANVAS_TEKS))
+}
+
+private fun gambarKaryaTeks(c:Canvas,setup:Pengaturan,karya:KaryaTeks,t:TransformasiTeks){
+ if(setup.gfTeks.isBlank())return
+ val p=Paint(karya.paint)
+ val pusat=batasiTransformasiTeks(t,karya.ukuran).pusat
+ val tx=pusat.x*KANVAS_TEKS;val cy=pusat.y*KANVAS_TEKS
  val metrik=p.fontMetrics
  val ty=cy-(metrik.ascent+metrik.descent)/2f
- if(latar){
-  val lebar=p.measureText(setup.gfTeks)
-  val tinggi=p.textSize*1.1f+2f*padY
-  p.color=warnaHex(setup.gfLatarWarna).toArgb()
-  c.drawRoundRect(RectF(tx-lebar/2f-padX,cy-tinggi/2f,
-   tx+lebar/2f+padX,cy+tinggi/2f),
-   p.textSize*0.28f,p.textSize*0.28f,p)}
- // Alpha bayangan sama persis dengan editor.
- if(gaya=="polos")
-  p.setShadowLayer(p.textSize*0.12f,0f,p.textSize*0.04f,
+ val gaya=setup.gfTeksGaya
+ val tepiAktif=(gaya=="tepi"||gaya=="kustom")&&setup.gfTepiOn
+ val bayanganAktif=(gaya=="shadow"||gaya=="kustom")&&setup.gfBayanganOn
+ val latar=gaya=="kustom"&&setup.gfLatarOn
+ val simpan=c.save()
+ try{
+  c.rotate(t.rotasi,tx,cy)
+  if(latar){
+   val lebar=p.measureText(setup.gfTeks)
+   val tinggi=p.textSize*1.1f+2f*karya.padY
+   p.color=warnaHex(setup.gfLatarWarna).toArgb()
+   c.drawRoundRect(RectF(tx-lebar/2f-karya.padX,cy-tinggi/2f,
+    tx+lebar/2f+karya.padX,cy+tinggi/2f),
+    p.textSize*.28f,p.textSize*.28f,p)}
+  if(gaya=="polos")p.setShadowLayer(p.textSize*.12f,0f,p.textSize*.04f,
    SkyGlass.TintaFoto.copy(alpha=ALPHA_POLOS_TEKS).toArgb())
- if(bayanganAktif)
-  p.setShadowLayer(p.textSize*(0.02f+setup.gfBayanganLembut/100f),0f,p.textSize*0.03f,
-   (if(setup.gfBayanganSet)warnaHex(setup.gfBayanganWarna)
-    else SkyGlass.TintaFoto)
+  if(bayanganAktif)p.setShadowLayer(p.textSize*(.02f+setup.gfBayanganLembut/100f),
+   0f,p.textSize*.03f,
+   (if(setup.gfBayanganSet)warnaHex(setup.gfBayanganWarna) else SkyGlass.TintaFoto)
     .copy(alpha=ALPHA_BAYANGAN_TEKS).toArgb())
- if(tepiAktif){
-  val tepi=Paint(p);tepi.style=Paint.Style.STROKE
-  tepi.strokeWidth=setup.gfTepiTebal/4096f*ukuran
-  tepi.strokeJoin=Paint.Join.ROUND
-  tepi.color=warnaTepiOtomatis(setup.gfTeksWarna).toArgb()
-  // Paint(p) menyalin shadow bayangan: lapisan tepi hanya
-  // ber-shadow saat Timbul, sama dengan editor. Tanpa ini
-  // kustom tepi+bayangan Timbul mati ber-bayangan ganda.
-  tepi.clearShadowLayer()
-  if(setup.gfTimbul)tepi.setShadowLayer(
-   p.textSize*0.05f,0f,p.textSize*0.04f,
-   Color.Black.copy(alpha=ALPHA_TIMBUL_TEKS).toArgb())
-  c.drawText(setup.gfTeks,tx,ty,tepi)}
- p.color=warnaHex(setup.gfTeksWarna,Color.White).toArgb()
- c.drawText(setup.gfTeks,tx,ty,p)}
+  if(tepiAktif){
+   val tepi=Paint(p);tepi.style=Paint.Style.STROKE
+   tepi.strokeWidth=setup.gfTepiTebal.toFloat()
+   tepi.strokeJoin=Paint.Join.ROUND
+   tepi.color=warnaTepiOtomatis(setup.gfTeksWarna).toArgb()
+   tepi.clearShadowLayer()
+   if(setup.gfTimbul)tepi.setShadowLayer(p.textSize*.05f,0f,p.textSize*.04f,
+    Color.Black.copy(alpha=ALPHA_TIMBUL_TEKS).toArgb())
+   c.drawText(setup.gfTeks,tx,ty,tepi)
+  }
+  p.color=warnaHex(setup.gfTeksWarna,Color.White).toArgb()
+  c.drawText(setup.gfTeks,tx,ty,p)
+ }finally{c.restoreToCount(simpan)}
+}
+private fun gambarTeksEkspor(c:Canvas,setup:Pengaturan,
+ teksX:Float,teksY:Float,ukuran:Int,ctx:android.content.Context?){
+ if(setup.gfTeks.isBlank())return
+ val karya=buatKaryaTeks(setup,fontKaryaTeks(ctx))
+ val simpan=c.save()
+ try{
+  c.scale(ukuran/KANVAS_TEKS,ukuran/KANVAS_TEKS)
+  gambarKaryaTeks(c,setup,karya,TransformasiTeks.dari(setup).copy(pusat=Offset(teksX,teksY)))
+ }finally{c.restoreToCount(simpan)}
+}
 
 /**
  * Kompresi dan penulisan berkas berjalan di luar kunci bitmap
@@ -4258,7 +4229,7 @@ private fun radiusEkspor(setup:Pengaturan):Float=
  radiusEfektif(setup).toFloat()*4096/2400f
 
 fun export(dir:File,bitmaps:List<Bitmap>,sels:List<Sel>,pola:Pola,
- setup:Pengaturan,teksX:Float=0.5f,teksY:Float=0.85f,
+ setup:Pengaturan,teksX:Float=setup.gfTeksX,teksY:Float=setup.gfTeksY,
  ctx:android.content.Context?=null):File{
  val (out,c)=kanvasEkspor(setup)
  try{
@@ -4285,7 +4256,7 @@ fun export(dir:File,bitmaps:List<Bitmap>,sels:List<Sel>,pola:Pola,
  * sehingga memori puncak hanya bitmap hasil dan satu foto sumber.
  */
 suspend fun exportDariUri(dir:File,uris:List<Uri>,sels:List<Sel>,pola:Pola,
- setup:Pengaturan,teksX:Float=0.5f,teksY:Float=0.85f,
+ setup:Pengaturan,teksX:Float=setup.gfTeksX,teksY:Float=setup.gfTeksY,
  ctx:android.content.Context,onProgress:suspend (Int)->Unit={}):HasilEkspor{
  val (out,c)=kanvasEkspor(setup)
  try{

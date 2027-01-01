@@ -600,6 +600,203 @@ class RenderV020Test{
   println("DRAG_RESET_BOUNDS "+teks.fetchSemanticsNode().boundsInWindow)
  }
 
+ /**
+  * Physical pointer stream: first finger on text; second can be outside
+  * the text's original hit box. Inspect saved transform AND actual image
+  * bounding box in editor/final. A distinctive magenta chip is a mask
+  * on the real raster, not a test-only renderer.
+  */
+ private fun renderGesturTeks(gelap:Boolean,suffix:String){
+  pasangGaleri(4)
+  bukaGridFoto(awal=Pengaturan(gfPetunjukSembunyi=true,gfTeks="TEST",
+   gfLatarWarna="#FF00FF",gfLatarOn=true,gfBayanganOn=true,
+   gfBayanganSet=true,gfBayanganWarna="#101010",gfBayanganLembut=30,
+   gfTepiOn=true,gfTepiTebal=30,gfTimbul=true),gelap=gelap,sinkronSetup=true)
+  pilihDanSelesai(4);bukaFacet("teks");tungguAda("Warna huruf","kontrol teks")
+  val canvas=nodeTag("studio-canvas")
+  val teks=node("Teks TEST, ketuk untuk pengaturan teks, seret untuk geser")
+  val papanAwal=batasStabil{canvas.fetchSemanticsNode().boundsInWindow}
+  val t0=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  simpan("teks-gestur-awal-"+suffix)
+  // Rotate ~45°, zoom ~1.8 around centroid; down #0 stays on text.
+  val pusat=Offset(t0.center.x-papanAwal.left,t0.center.y-papanAwal.top)
+  // Move first with one finger, then add second outside original glyph.
+  val satu=pusat+Offset(-36f,-24f)
+  val v=Offset(80f,0f)
+  val c=satu+v/2f
+  canvas.performTouchInput{
+   down(0,pusat);updatePointerTo(0,satu);move()
+  }
+  maju(100);simpan("teks-gestur-satu-awal-"+suffix)
+  val tSatu=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  check(tSatu.center.x<t0.center.x-12f){"drag satu jari awal tidak bergerak"}
+  canvas.performTouchInput{
+   down(1,satu+v)
+   updatePointerTo(0,c-Offset(40f,40f));updatePointerTo(1,c+Offset(40f,40f));move()
+  }
+  maju(100);simpan("teks-gestur-frame-"+suffix)
+  canvas.performTouchInput{
+   updatePointerTo(0,c-Offset(51f,51f));updatePointerTo(1,c+Offset(51f,51f));move()
+  }
+  maju(100)
+  val tDua=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  canvas.performTouchInput{
+   // Release one pointer, then continue one-finger motion well past snap.
+   up(1)
+   updatePointerTo(0,c-Offset(51f,51f)+Offset(36f,20f));move()
+   up(0)
+  }
+  tungguKondisi(8000){setupTerakhir?.let{it.gfTeksUkuran>17f&&it.gfTeksRotasi in 35f..55f}==true}
+  maju(600)
+  val papanGestur=batasStabil{canvas.fetchSemanticsNode().boundsInWindow}
+  check(papanGestur==papanAwal){"papan bergeser ketika teks diedit"}
+  val t1=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  check(t1.width>t0.width&&t1.height>t0.height){"bbox teks tidak tumbuh/putar: $t0 -> $t1"}
+  check(t1.center.x>tDua.center.x+20f){"jari terakhir tidak meneruskan drag: $tDua -> $t1"}
+  check(setupTerakhir?.let{it.gfLatarOn&&it.gfBayanganOn&&it.gfBayanganSet&&it.gfTepiOn&&it.gfTimbul}==true){
+   "transform mengubah gaya latar/bayangan/tepi teks"}
+  simpan("teks-gestur-akhir-"+suffix)
+  fun maskBitmap(bmp:Bitmap,b:androidx.compose.ui.geometry.Rect,nama:String):List<Float>{
+    var kiri=bmp.width;var atas=bmp.height;var kanan=-1;var bawah=-1;var jumlah=0
+    var sx=0.0;var sy=0.0;var sxy=0.0
+    for(y in b.top.toInt().coerceAtLeast(0) until b.bottom.toInt().coerceAtMost(bmp.height)){
+     for(x in b.left.toInt().coerceAtLeast(0) until b.right.toInt().coerceAtMost(bmp.width)){
+      val px=bmp.getPixel(x,y)
+      if(AColor.red(px)>200&&AColor.green(px)<70&&AColor.blue(px)>200){
+       kiri=minOf(kiri,x);atas=minOf(atas,y);kanan=maxOf(kanan,x);bawah=maxOf(bawah,y);jumlah++
+       val nx=(x-b.left)/b.width;val ny=(y-b.top)/b.height
+       sx+=nx;sy+=ny;sxy+=nx*ny
+      }
+     }
+    }
+    check(jumlah>40){"mask teks magenta tidak ditemukan: $nama"}
+    return listOf((kiri-b.left)/b.width,(atas-b.top)/b.height,
+     (kanan-b.left)/b.width,(bawah-b.top)/b.height,
+     (sxy/jumlah-(sx/jumlah)*(sy/jumlah)).toFloat())
+  }
+  fun mask(nama:String,b:androidx.compose.ui.geometry.Rect):List<Float>{
+   val bmp=android.graphics.BitmapFactory.decodeFile(File(outDir,nama+".png").absolutePath)
+   return try{maskBitmap(bmp,b,nama)}finally{bmp.recycle()}
+  }
+  val app=RuntimeEnvironment.getApplication()
+  val eksporDir=File(app.cacheDir,"ekspor")
+  fun daftarJpeg()=eksporDir.listFiles{file->file.name.endsWith(".jpg")}
+   ?.toList().orEmpty()
+  fun jpegBaru(sebelum:Set<String>):File{
+   val baru=daftarJpeg().filter{it.name !in sebelum}
+   check(baru.size==1){"bukan satu JPEG baru: ${baru.map{it.name}}"}
+   return baru.single()
+  }
+  fun uriDanMask(file:File):Triple<Uri,String,List<Float>>{
+   val uri=androidx.core.content.FileProvider.getUriForFile(app,
+    "${app.packageName}.fileprovider",file)
+   val bytes=requireNotNull(app.contentResolver.openInputStream(uri)).use{it.readBytes()}
+   val hash=java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+    .joinToString(""){"%02x".format(it)}
+   val info=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
+   android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,info)
+   check(info.outWidth==4096&&info.outHeight==4096){"JPEG bukan 4096×4096"}
+   val opt=android.graphics.BitmapFactory.Options().apply{inSampleSize=4}
+   val bmp=requireNotNull(android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,opt))
+   return try{Triple(uri,hash,maskBitmap(bmp,androidx.compose.ui.geometry.Rect(
+    0f,0f,bmp.width.toFloat(),bmp.height.toFloat()),file.name))}finally{bmp.recycle()}
+  }
+  fun dekatMask(m1:List<Float>,m2:List<Float>,ambang:Float=.025f)=
+   m1.take(4).zip(m2.take(4)).all{kotlin.math.abs(it.first-it.second)<ambang}
+  val m0=mask("teks-gestur-awal-"+suffix,papanAwal)
+  val m1=mask("teks-gestur-akhir-"+suffix,papanGestur)
+  check(m1[3]-m1[1]>m0[3]-m0[1]+.04f&&m1[4]>.0005f){
+   "piksel teks belum membesar dan berputar: $m0 -> $m1"}
+  val mFrame=mask("teks-gestur-frame-"+suffix,papanAwal)
+  check(mFrame[3]-mFrame[1]>m0[3]-m0[1]+.015f){
+   "teks belum mengikuti jari pada frame tengah: $m0 -> $mFrame"}
+  // Scan all four photo regions, including the cell directly under
+  // text. Exclude ONLY the two artwork bounds + outline allowance.
+  // Comparing just top rows could miss an unintended center/bottom
+  // photo crop, the exact gesture-ownership regression at issue.
+  val a=android.graphics.BitmapFactory.decodeFile(File(outDir,"teks-gestur-awal-"+suffix+".png").absolutePath)
+  val b=android.graphics.BitmapFactory.decodeFile(File(outDir,"teks-gestur-akhir-"+suffix+".png").absolutePath)
+  try{
+   val beda=IntArray(4);val sampel=IntArray(4)
+   val eksklusi=listOf(t0,t1).map{androidx.compose.ui.geometry.Rect(
+    it.left-12f,it.top-12f,it.right+12f,it.bottom+12f)}
+   for(y in (papanAwal.top+10).toInt() until (papanAwal.bottom-10).toInt() step 3)
+    for(x in (papanAwal.left+10).toInt() until (papanAwal.right-10).toInt() step 3){
+     if(eksklusi.any{Offset(x.toFloat(),y.toFloat()) in it})continue
+     val i=(if(y<papanAwal.center.y)0 else 2)+(if(x<papanAwal.center.x)0 else 1)
+     if(a.getPixel(x,y)!=b.getPixel(x,y))beda[i]++
+     sampel[i]++}
+   for(i in 0..3)check(sampel[i]>100&&beda[i]<=sampel[i]/200){
+    "foto sel $i ikut berubah: ${beda[i]} / ${sampel[i]}"}
+   println("TEXT_GESTURE_PHOTO_ISOLATION $suffix beda=${beda.toList()} sampel=${sampel.toList()}")
+  }finally{a.recycle();b.recycle()}
+  val namaAwal=daftarJpeg().map{it.name}.toSet()
+  klik("Simpan, ekspor HD 4096")
+  for(i in 1..120){if(ada("Edit lagi"))break;Thread.sleep(500);maju(500)}
+  tungguAda("Edit lagi","hasil akhir belum tampil")
+  maju(1000)
+  val final=batasStabil{nodeTag("editorial-preview-image").fetchSemanticsNode().boundsInWindow}
+  simpan("teks-gestur-ekspor-"+suffix)
+  val m2=mask("teks-gestur-ekspor-"+suffix,final)
+  val pertama=uriDanMask(jpegBaru(namaAwal))
+  println("TEXT_GESTURE_MASK $suffix awal=$m0 editor=$m1 ekspor=$m2 jpeg=${pertama.third}")
+  check(dekatMask(m1,m2,.022f)&&dekatMask(m1,pertama.third)&&
+   m2[4]>.0005f&&pertama.third[4]>.0005f&&kotlin.math.abs(m1[4]-m2[4])<.001f){
+   "posisi/ukuran/rotasi hasil ekspor berbeda: $m1 vs $m2 vs ${pertama.third}"}
+  klik("Edit lagi");tungguEditorSiap(4);bukaFacet("teks")
+  // Drag rotated styled text to near upper-left. Guard includes
+  // glyph, background, shadow, stroke, and board's rounded clip.
+  val papanTepi=batasStabil{canvas.fetchSemanticsNode().boundsInWindow}
+  val pusatTepi=batasStabil{teks.fetchSemanticsNode().boundsInWindow}.center
+  val sebelumnya=requireNotNull(setupTerakhir)
+  canvas.performTouchInput{
+   swipe(Offset(pusatTepi.x-papanTepi.left,pusatTepi.y-papanTepi.top),Offset(2f,2f),600)
+  }
+  tungguKondisi(8000){setupTerakhir?.let{
+   it.gfTeksX<.3f&&it.gfTeksY<.3f}==true}
+  val dekatTepi=requireNotNull(setupTerakhir)
+  check(dekatTepi.gfTeksUkuran==sebelumnya.gfTeksUkuran&&
+   dekatTepi.gfTeksRotasi==sebelumnya.gfTeksRotasi&&dekatTepi.gfLatarOn&&
+   dekatTepi.gfBayanganOn&&dekatTepi.gfTepiOn&&dekatTepi.gfTimbul)
+  maju(500);simpan("teks-gestur-tepi-"+suffix)
+  val mTepi=mask("teks-gestur-tepi-"+suffix,papanTepi)
+  check(mTepi[0]>.015f&&mTepi[1]>.015f&&mTepi[0]<.18f&&mTepi[1]<.18f&&
+   mTepi[2]-mTepi[0]>m1[2]-m1[0]-.02f&&mTepi[3]-mTepi[1]>m1[3]-m1[1]-.02f){
+   "teks bergaya terpotong/tersangkut saat dekat tepi: $mTepi vs $m1"}
+  // Re-export actual new JPEG after transform; prove URI/hash and
+  // decoded raster changed, not just preview metadata.
+  val namaSebelumKedua=daftarJpeg().map{it.name}.toSet()
+  klik("Simpan, ekspor HD 4096")
+  for(i in 1..120){if(ada("Edit lagi"))break;Thread.sleep(500);maju(500)}
+  tungguAda("Edit lagi","hasil akhir kedua belum tampil")
+  maju(1000)
+  val finalKedua=batasStabil{nodeTag("editorial-preview-image").fetchSemanticsNode().boundsInWindow}
+  simpan("teks-gestur-ekspor-tepi-"+suffix)
+  val mEksporTepi=mask("teks-gestur-ekspor-tepi-"+suffix,finalKedua)
+  val kedua=uriDanMask(jpegBaru(namaSebelumKedua))
+  check(pertama.first!=kedua.first&&pertama.second!=kedua.second){
+   "URI atau isi JPEG tidak berubah"}
+  check(pertama.third[0]-kedua.third[0]>.15f&&pertama.third[1]-kedua.third[1]>.25f&&
+   dekatMask(mTepi,kedua.third)&&dekatMask(mTepi,mEksporTepi)){
+   "raster kedua basi/terpotong: ${pertama.third} -> ${kedua.third}; editor $mTepi"}
+  println("TEXT_GESTURE_REEXPORT $suffix sha1=${pertama.second} sha2=${kedua.second} tepi=$mTepi jpeg=${kedua.third}")
+  klik("Edit lagi");tungguEditorSiap(4);bukaFacet("teks")
+  val reset=node("Reset posisi teks")
+  reset.performScrollTo();maju(300);klikKoordinat("Reset posisi teks")
+  tungguKondisi(8000){setupTerakhir?.let{it.gfTeksX==.5f&&it.gfTeksY==.8f&&
+   it.gfTeksUkuran==11f&&it.gfTeksRotasi==0f}==true}
+  maju(500);simpan("teks-gestur-reset-"+suffix)
+  // Double tap text requests focus on the existing text field, not
+  // photo Pas/Penuh.
+  teks.performTouchInput{doubleClick()}
+  maju(500)
+  rule.onNode(hasSetTextAction(),useUnmergedTree=true).assertIsFocused()
+  simpan("teks-gestur-edit-"+suffix)
+ }
+ @Test fun teksCubitPutarEksporGelap(){renderGesturTeks(true,"dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun teksCubitPutarEksporTerang(){renderGesturTeks(false,"light")}
+
  @Test fun alurKembaliDanTrayTerakhir(){
   pasangGaleri(6); bukaGridFoto()
   for(i in 1..6){ klik("Foto $i"); maju(200) }

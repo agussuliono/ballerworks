@@ -39,7 +39,9 @@ data class Pengaturan(
  /** Jumlah foto yang pola favoritnya Kustom, mis. "6;8".
   * Terpisah dari gfPolaFav karena Kustom bukan pola slot tetap;
   * memilih pola lain untuk jumlah itu menghapus entri ini. */
- val gfPolaKustomFav:String=""
+ val gfPolaKustomFav:String="",
+ /** Rotasi teks dalam derajat, 0 untuk setup lama. */
+ val gfTeksRotasi:Float=0f
 ){
  fun polaFavorit(jumlah:Int):String? =
   gfPolaFav.split(';').firstNotNullOfOrNull{ entri ->
@@ -111,6 +113,7 @@ data class Pengaturan(
   gfTeksGaya=gaya,gfTepiOn=tepiOn,
   gfBayanganOn=bayanganOn,gfLatarOn=latarOn,gfChipGelapV06=true,
   gfTeksX=pecahan(gfTeksX,0.5f),gfTeksY=pecahan(gfTeksY,0.80f),
+  gfTeksRotasi=normalisasiRotasiTeks(gfTeksRotasi),
   gfPolaKustomFav=gfPolaKustomFav.split(';')
    .mapNotNull{it.toIntOrNull()}.filter{it in 1..10}
    .distinct().sorted().joinToString(";"),
@@ -126,6 +129,9 @@ data class Pengaturan(
     "$n=${q[1]}" else null}.distinct().take(10).joinToString(";"))
  }
 }
+
+/** Satu normalisasi untuk data lama, gestur, editor dan ekspor. */
+fun normalisasiRotasiTeks(v:Float):Float=if(v.isFinite())((v%360f)+360f)%360f else 0f
 
 /** Ulangi tulis sampai sukses, paling banyak [maksPercobaan] kali. */
 internal fun tulisDenganRetry(maksPercobaan:Int,
@@ -215,6 +221,7 @@ object PenyimpananPengaturan{
    gfTeksFont=teks("gfTeksFont",b.gfTeksFont),
    gfTeksX=desimal("gfTeksX",b.gfTeksX),
    gfTeksY=desimal("gfTeksY",b.gfTeksY),
+   gfTeksRotasi=desimal("gfTeksRotasi",b.gfTeksRotasi),
    gfPolaKustomFav=teks("gfPolaKustomFav","")
   ).ternormalisasi()
  }
@@ -320,6 +327,7 @@ object PenyimpananPengaturan{
    .putBoolean("gfPetunjukSembunyi",n.gfPetunjukSembunyi)
    .putString("gfTeksFont",n.gfTeksFont)
    .putFloat("gfTeksX",n.gfTeksX).putFloat("gfTeksY",n.gfTeksY)
+   .putFloat("gfTeksRotasi",n.gfTeksRotasi)
    .putString("gfPolaKustomFav",n.gfPolaKustomFav)
    .commit()
 }
