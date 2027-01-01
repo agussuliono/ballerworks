@@ -1335,7 +1335,8 @@ fun Modifier.telanSeret():Modifier=this
  // Tema C v0.21: pemanggil boleh meminta warna angka dan
  // alas khusus (Toleransi Flexlink putih dominan) tanpa
  // mengubah perilaku bidang lain yang tidak memintanya.
- warnaTeks:Color?=null,warnaAlas:Color?=null,warnaTepi:Color?=null){
+ warnaTeks:Color?=null,warnaAlas:Color?=null,warnaTepi:Color?=null,
+ onFokusBerubah:(Boolean)->Unit={}){
  var fokus by remember{mutableStateOf(false)}
  val bentuk=remember(radius){RoundedCornerShape(radius)}
  val garis=if(fokus)warnaTepi?:CeramicSlate.palet(gelap).fokus else null
@@ -1367,7 +1368,7 @@ fun Modifier.telanSeret():Modifier=this
      Modifier.focusRequester(fokusRequester)
      else Modifier)
     .onFocusChanged{val baru=it.isFocused
-     if(fokus&&!baru)onFokusHilang();fokus=baru})}
+     if(fokus&&!baru)onFokusHilang();if(fokus!=baru){fokus=baru;onFokusBerubah(baru)}})}
 }
 
 /**

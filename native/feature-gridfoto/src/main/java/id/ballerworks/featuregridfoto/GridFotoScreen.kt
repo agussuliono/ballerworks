@@ -809,7 +809,11 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  val transformTeksLokal=remember{mutableStateOf<PanduanTransformasiTeks?>(null)}
  val ketukTeksTerakhir=remember{mutableLongStateOf(-1000L)}
  val posisiKetukTeksTerakhir=remember{mutableStateOf<Offset?>(null)}
- var mintaFokusTeks by remember{mutableStateOf(false)}
+ var mintaFokusTeks by remember{mutableIntStateOf(0)}
+ var nomorEditTeks by remember{mutableIntStateOf(0)}
+ // Pending single tap is deferred only when opening Teks would resize
+ // the board. The second tap stays at its original physical target.
+ var jobKetukTeks by remember{mutableStateOf<Job?>(null)}
  val fontTeks=remember(ctx){fontKaryaTeks(ctx)}
  var petunjukTerbuka by remember{mutableStateOf(false)}
  // Hoisted supaya Back (aksiKembali) juga menyimpan pilihan
@@ -938,8 +942,15 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   flushSetup()})
  val ketukTeksTerkini by rememberUpdatedState<(Boolean)->Unit>({edit->
   tab="teks"
-  if(edit)mintaFokusTeks=true})
+  if(edit){
+   nomorEditTeks++;mintaFokusTeks=nomorEditTeks
+  }})
+ val tabTeksTerkini by rememberUpdatedState(tab=="teks")
+ val aktifTeksTerkini by rememberUpdatedState(layarAktif)
+ val debugTeks=ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE!=0
  LaunchedEffect(layarAktif){if(!layarAktif){
+  jobKetukTeks?.cancel();jobKetukTeks=null;mintaFokusTeks=0
+  ketukTeksTerakhir.longValue=-1000L;posisiKetukTeksTerakhir.value=null
   flushSetup();keluarDiminta=false}}
  // Autosave flush saat pause/stop: perubahan terakhir (termasuk
  // posisi teks persisten) dikirim ke induk sebelum proses
@@ -1649,12 +1660,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
         // stasioner. Jari kedua di luar glyph tetap milik teks bila
         // jari pertama menyentuh teks. Foto tidak pernah menerima down.
         val turun=awaitFirstDown(requireUnconsumed=false,pass=PointerEventPass.Initial)
+        // A new down either completes the pair or cancels the delayed single tap.
+        jobKetukTeks?.cancel();jobKetukTeks=null
         val setupAwalTeks=setupTerkini
         if(!sibukTerkini&&setupAwalTeks.gfTeks.isNotBlank()){
          val karyaAwal=buatKaryaTeks(setupAwalTeks,fontTeks)
          val awalTeks=batasiTransformasiTeks(TransformasiTeks.dari(setupAwalTeks),karyaAwal.ukuran)
-         if(kenaTeks(turun.position/papanPxGestur,awalTeks,karyaAwal.ukuran,
-            48.dp.toPx()/papanPxGestur)){
+         val kena=kenaTeks(turun.position/papanPxGestur,awalTeks,karyaAwal.ukuran,
+            48.dp.toPx()/papanPxGestur)
+         if(debugTeks)android.util.Log.d("BWTextEdit","down hitText=$kena")
+         if(kena){
           turun.consume()
           var mentah=awalTeks;var dim=karyaAwal
           var gerak=false;var banyakJari=false
@@ -1674,9 +1689,16 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
                val sebelum=posisiKetukTeksTerakhir.value
                val dua=(waktu-ketukTeksTerakhir.longValue in 1..viewConfiguration.doubleTapTimeoutMillis)&&
                 sebelum!=null&&(sebelum-lokasi).getDistance()<=48.dp.toPx()/papanPxGestur
+               val timeout=viewConfiguration.doubleTapTimeoutMillis
+               if(debugTeks)android.util.Log.d("BWTextEdit",
+                "tap pair=$dua intervalMs=${waktu-ketukTeksTerakhir.longValue} alreadyText=$tabTeksTerkini")
                ketukTeksTerakhir.longValue=if(dua)-1000L else waktu
                posisiKetukTeksTerakhir.value=if(dua)null else lokasi
-               ketukTeksTerkini(dua)}
+               if(dua||tabTeksTerkini)ketukTeksTerkini(dua)
+               else jobKetukTeks=scope.launch{
+                delay(timeout)
+                if(aktifTeksTerkini&&!sibukTerkini)ketukTeksTerkini(false)
+               }}
              }
              break}
             if(sibukTerkini){transformTeksLokal.value=null;continue}
@@ -2215,6 +2237,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        if(aktif)lumen.pilihan else Color.Transparent,tween(durasiGerak(180)),label="lumen-pill-$k")
       Column(Modifier.weight(1f).heightIn(min=56.dp)
        .selectable(aktif,sumber,indication=null,role=Role.Tab,enabled=!sibuk){
+        jobKetukTeks?.cancel();jobKetukTeks=null;mintaFokusTeks=0
+        ketukTeksTerakhir.longValue=-1000L;posisiKetukTeksTerakhir.value=null
         manajerFokus.clearFocus()
         if(k=="teks")tab="teks" else {tab="tata";subTata=k}}
        .testTag("facet-tool-"+k)
@@ -2277,7 +2301,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       koneksiSeret=koneksiFacet,
       onSetup={ubahSetup(it)},onFlush={flushSetup()},
       onResetPosisi={simpanTransformTeksTerkini(TransformasiTeks.Awal)},
-      fokusIsi=mintaFokusTeks,onFokusDilayani={mintaFokusTeks=false})
+      fokusIsi=mintaFokusTeks,onFokusDilayani={mintaFokusTeks=0})
     }
    }
    if(bitmaps.isNotEmpty())Spacer(Modifier.height(marginDeck))
@@ -3859,28 +3883,43 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  sibuk:Boolean=false,scrollStates:Map<String,ScrollState>,
  koneksiSeret:NestedScrollConnection,
  onSetup:(Pengaturan)->Unit,onFlush:()->Unit={},
- onResetPosisi:()->Unit,fokusIsi:Boolean=false,onFokusDilayani:()->Unit={}){
+ onResetPosisi:()->Unit,fokusIsi:Int=0,onFokusDilayani:()->Unit={}){
  val fokusRequester=remember{androidx.compose.ui.focus.FocusRequester()}
  val keyboard=androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
- LaunchedEffect(fokusIsi,sibuk){
-  if(fokusIsi&&!sibuk){
-   fokusRequester.requestFocus()
-   keyboard?.show()
-   onFokusDilayani()
-  }
- }
  val scrollState=scrollStates[sub]?:scrollStates.getValue("warna")
+ var isiTerfokus by remember{mutableStateOf(false)}
+ val ctx=LocalContext.current
+ val debugTeks=ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE!=0
  Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom=6.dp),
   verticalArrangement=Arrangement.spacedBy(4.dp)){
  val lumen=remember(gelap){paletLumenEditor(gelap)}
  @Composable fun BidangIsi(modifier:Modifier){
+ // Run inside the BoxWithConstraints subcomposition, where the field's
+ // FocusRequester is attached. Reveal the field before requesting focus.
+ // Only acknowledge the edit command once focus is actually obtained.
+ LaunchedEffect(fokusIsi,sibuk,scrollState){
+  if(fokusIsi>0&&!sibuk){
+   scrollState.scrollTo(0)
+   repeat(3){
+    withFrameNanos{}
+    if(!isiTerfokus)fokusRequester.requestFocus()
+    withFrameNanos{}
+    if(debugTeks)android.util.Log.d("BWTextEdit","focus attempt=${it+1} focused=$isiTerfokus")
+    if(isiTerfokus){
+     keyboard?.show()
+     onFokusDilayani()
+     return@LaunchedEffect
+    }
+   }
+  }
+ }
  Box(modifier){
    BidangTeksBallerWorks(setup.gfTeks,
     {onSetup(setup.copy(gfTeks=potongGrapheme(it,40)))},gelap,
     Modifier.fillMaxWidth(),
     placeholder="Tulis teks…",tinggi=48.dp,radius=11.dp,
     ukuranFont=14.sp,deskripsi="Isi teks",warnaTeks=lumen.teks,warnaAlas=lumen.field,
-    fokusRequester=fokusRequester)
+    fokusRequester=fokusRequester,onFokusBerubah={isiTerfokus=it})
    if(sibuk)Box(Modifier.matchParentSize().telanGestur()
     .clearAndSetSemantics{contentDescription="Isi teks";disabled()})}
  }

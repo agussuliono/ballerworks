@@ -863,10 +863,37 @@ class RenderV020Test{
    "reset belum mengembalikan piksel posisi/ukuran/rotasi: $m0 -> $mReset"}
   // Double tap text requests focus on the existing text field, not
   // photo Pas/Penuh.
+  fun tungguFokusEdit(label:String){
+   val input=rule.onNode(hasSetTextAction(),useUnmergedTree=true)
+   try{
+    tungguKondisi(8000){
+     val config=input.fetchSemanticsNode().config
+     config.contains(SemanticsProperties.Focused)&&config[SemanticsProperties.Focused]
+    }
+    input.assertIsFocused()
+   }catch(e:Throwable){
+    println("TEXT_EDIT_TRACE $suffix $label "+
+     org.robolectric.shadows.ShadowLog.getLogsForTag("BWTextEdit").joinToString{it.msg})
+    throw e
+   }
+   println("TEXT_EDIT_TRACE $suffix $label "+
+    org.robolectric.shadows.ShadowLog.getLogsForTag("BWTextEdit").joinToString{it.msg})
+   simpan("teks-gestur-edit-"+label+"-"+suffix)
+  }
   teks.performTouchInput{doubleClick()}
-  maju(500)
-  rule.onNode(hasSetTextAction(),useUnmergedTree=true).assertIsFocused()
-  simpan("teks-gestur-edit-"+suffix)
+  tungguFokusEdit("dari-teks")
+  // User may double-tap from another tool. Do not reflow the board
+  // on the first tap or the second physical tap misses the original text.
+  bukaFacet("foto")
+  tungguKondisi(8000){!ada("Isi teks")}
+  batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  teks.performTouchInput{doubleClick()}
+  tungguFokusEdit("dari-foto")
+  val input=rule.onNode(hasSetTextAction(),useUnmergedTree=true)
+  input.performTextReplacement("EDIT")
+  tungguKondisi(8000){setupTerakhir?.gfTeks=="EDIT"}
+  node("Teks EDIT, ketuk untuk pengaturan teks, seret untuk geser").assertExists()
+  simpan("teks-gestur-edit-isi-"+suffix)
  }
  @Test fun teksCubitPutarEksporGelap(){renderGesturTeks(true,"dark")}
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
