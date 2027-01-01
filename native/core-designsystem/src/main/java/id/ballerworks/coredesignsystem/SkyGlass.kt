@@ -710,16 +710,13 @@ Color(0xFF181C22)
  // Highlight tipis tepi atas kartu/panel: satu garis 1dp
  // memudar di kedua ujung, bukan garis keliling.
  fun sorotTepiAtas(gelap:Boolean)=
-  if(gelap)Color(0xFFE2F8FF).copy(alpha=.23f)
-  else Color.White.copy(alpha=.97f)
- // Border kaca v0.80: satu stroke gradasi cyan-violet
- // (Gelap) dan putih-lavender (Terang) di perimeter kartu.
- // v0.80: satu rim perimeter. Intensitas dijaga pada satu stroke,
- // bukan tiga lapis alpha.
- val TepiKacaGelapA=Color(0xFF22D3EE).copy(alpha=0.28f)
- val TepiKacaGelapB=Color(0xFF22D3EE).copy(alpha=0.34f)
- val TepiKacaTerangA=Color.White.copy(alpha=0.92f)
- val TepiKacaTerangB=Color(0xFF1D4ED8).copy(alpha=0.30f)
+  if(gelap)Color(0xFFE2F8FF).copy(alpha=.075f)
+  else Color.White.copy(alpha=.18f)
+ // Quiet Glass: one neutral decorative rim, no saturated outline.
+ val TepiKacaGelapA=Color(0xFFB8CADB).copy(alpha=0.13f)
+ val TepiKacaGelapB=Color(0xFF96A9C2).copy(alpha=0.08f)
+ val TepiKacaTerangA=Color(0xFF839AB1).copy(alpha=0.12f)
+ val TepiKacaTerangB=Color(0xFF839AB1).copy(alpha=0.08f)
  // Border kolom entry v0.52 dari ukur piksel preview
  // Opsi C melawan render v0.51. Preview rim tunggal
  // di tepi sel kiri dan bawah violet dan kanan
@@ -895,6 +892,17 @@ Color(0xFF181C22)
   if(gelap)BahayaGaleriGelap else BahayaGaleriTerang
  // Workspace 1.0.21: one frosted surface, quiet seams, focus only.
  fun workspaceDivider(gelap:Boolean)=if(gelap)Color(0xFFB7D4F1).copy(alpha=.13f) else Color(0xFF425C91).copy(alpha=.12f)
+ // Quiet Glass: decorative optical edges are distinct from state/focus strokes.
+ // A path drawn at its clipped perimeter shows only half this width.
+ val LebarRimDekoratif=1.dp
+ val LebarTepiFieldTenang=0.65.dp
+ fun refleksiKaca(gelap:Boolean)=Color.White.copy(alpha=if(gelap).045f else .12f)
+ fun pantulanKaca(gelap:Boolean)=(if(gelap)Color(0xFFB6A3FF) else Color(0xFF9BDCF7))
+  .copy(alpha=if(gelap).045f else .07f)
+ fun quartzTint(gelap:Boolean)=if(gelap)Color(0xFF436078).copy(alpha=.25f)
+  else Color(0xFFCADFEF).copy(alpha=.44f)
+ fun quartzRefleksi(gelap:Boolean)=(if(gelap)Color(0xFF85AFC9) else Color.White)
+  .copy(alpha=if(gelap).065f else .10f)
  fun brushWorkspaceGlass(gelap:Boolean,hasil:Boolean):Brush=Brush.linearGradient(
   when {
    gelap&&hasil -> listOf(Color(0xFF244D6B).copy(alpha=.63f),Color(0xFF1C2B49).copy(alpha=.63f),Color(0xFF4D3978).copy(alpha=.50f))
@@ -1031,23 +1039,10 @@ fun Modifier.sorotTepiAtasSkyGlass(gelap:Boolean,
 /**
  * True bila warna adalah token tepi kartu Preview 1.
  * Token ini penanda permukaan kartu/panel: permukaanRata
- * menerjemahkannya menjadi tanpa garis keliling plus
- * highlight tepi atas, bukan border. Pemanggil yang memang
+ * menerjemahkannya menjadi rim dekoratif tipis, bukan border fokus. Pemanggil yang memang
  * butuh garis aktif/fokus wajib memakai SkyGlass.tepiAktif
  * atau aksen, bukan token ini.
  */
-private fun Modifier.sorotTepiAtasBentuk(gelap:Boolean,
- bentuk:androidx.compose.ui.graphics.Shape):Modifier=drawWithContent{
- drawContent()
- val r=(bentuk as? RoundedCornerShape)?.topStart
-  ?.toPx(size,this)?.coerceAtMost(size.width/2f)?:0f
- val y=1.dp.toPx()
- if(size.width>r*2f){
-  val sorot=SkyGlass.sorotTepiAtas(gelap)
-  drawLine(SolidColor(sorot),
-   Offset(r,y),Offset(size.width-r,y),
-   strokeWidth=1.dp.toPx(),cap=StrokeCap.Round)}}
-
 private fun tepiKartuPreview1(tepi:Color?):Boolean? =when(tepi){
  SkyGlass.tepiKartu(true)->true
  SkyGlass.tepiKartu(false)->false
@@ -1077,13 +1072,11 @@ fun Modifier.permukaanRata(bentuk:androidx.compose.ui.graphics.Shape,
      is Outline.Generic->addPath(garis.path)}}
    drawPath(jalur,isi)
    if(gelapKartu!=null){
-    // v0.80: satu garis perimeter gradasi 1.15dp.
-    // Tidak ada stroke lebar 16/8/4dp sehingga tidak terbentuk
-    // tiga pita glow yang bertumpuk atau tepi kasar.
+    // Single low-opacity neutral edge, no separate top streak.
     drawPath(jalur,SkyGlass.brushTepiKaca(gelapKartu),
-     style=Stroke(width=2.3.dp.toPx()))}}
+     style=Stroke(width=SkyGlass.LebarRimDekoratif.toPx()))}}
   .then(when{
-   gelapKartu!=null->Modifier.sorotTepiAtasBentuk(gelapKartu,bentuk)
+   gelapKartu!=null->Modifier
    tepi!=null->Modifier.border(tepiLebar,tepi,bentuk)
    else->Modifier})}
 fun Modifier.permukaanRata(radius:Dp,isi:Brush,
@@ -1187,16 +1180,15 @@ fun Modifier.permukaanPanelSkyGlass(gelap:Boolean,radius:Dp,
  * dan isi sel dan layout tidak diubah.
  */
 /**
- * Frosted aurora material. A single rounded path receives translucent tint,
- * broad reflection and one specular edge. No geometry stacked on the card.
+ * Quiet translucent aurora material. A single rounded path receives tint,
+ * a soft broad reflection and a restrained neutral edge.
  * Because the backdrop itself is a soft procedural light field, no costly
  * capture/backdrop blur is necessary; transparency preserves its motion.
  */
 fun Modifier.workspaceGlass(gelap:Boolean,radius:Dp,hasil:Boolean=false):Modifier=
  opticalGlass(gelap,radius,SkyGlass.brushWorkspaceGlass(gelap,hasil),featured=hasil)
 
-/** Obsidian Gloss (gelap) dan Crystal Aurora (terang). Satu jalur, refleksi
- * statis, film dan rim; tanpa lapisan kartu tambahan atau kilatan berulang. */
+/** Quiet Glass kedua tema: satu jalur, refleksi lembut, satu rim netral tipis. */
 fun Modifier.opticalGlass(gelap:Boolean,radius:Dp,isi:Brush,
  featured:Boolean=false,flat:Boolean=false):Modifier{
  val bentuk=RoundedCornerShape(radius)
@@ -1211,28 +1203,22 @@ fun Modifier.opticalGlass(gelap:Boolean,radius:Dp,isi:Brush,
      is Outline.Rectangle->addRect(outline.rect)
      is Outline.Generic->addPath(outline.path)
     }}
+   // Broad, low-energy reflections; no shiny diagonal film or bright corner.
    val refleksi=Brush.radialGradient(
-    colors=listOf(Color.White.copy(alpha=if(gelap).20f else .58f),Color.Transparent),
-    center=Offset(size.width*.06f,size.height*.02f),radius=if(gelap)maxOf(size.width*.33f,size.height*.28f,1f) else maxOf(size.width*.62f,size.height*.72f,1f))
+    colors=listOf(SkyGlass.refleksiKaca(gelap),Color.Transparent),
+    center=Offset(size.width*.10f,size.height*.02f),radius=maxOf(size.width*.72f,size.height*.72f,1f))
    val pantulan=Brush.radialGradient(
-    colors=listOf((if(gelap)Color(0xFFB6A3FF) else Color(0xFF9BDCF7)).copy(alpha=if(gelap).12f else .20f),Color.Transparent),
+    colors=listOf(SkyGlass.pantulanKaca(gelap),Color.Transparent),
     center=Offset(size.width*.94f,size.height*.98f),radius=maxOf(size.width*.70f,size.height*.81f,1f))
-   val film=Brush.linearGradient(
-    colors=listOf(Color.White.copy(alpha=if(gelap).14f else .30f),Color.Transparent,Color.Transparent),
-    start=Offset.Zero,end=if(gelap)Offset(size.width*.26f,size.height*.14f+1f) else Offset(size.width*.65f,size.height*.40f+1f))
-   val rim=Brush.linearGradient(
-    colors=if(gelap)listOf(Color(0xFFDAF7FF).copy(alpha=.92f),Color(0xFF91B1D9).copy(alpha=.20f),Color(0xFFC1AEFF).copy(alpha=.58f))
-     else listOf(Color.White.copy(alpha=.97f),Color(0xFFDAE6FF).copy(alpha=.70f),Color(0xFF789BD1).copy(alpha=.58f)),
-    start=Offset.Zero,end=Offset(size.width,size.height))
-   // Reduce dark absorption, not the gloss/rim: the aurora remains visible.
+   val rim=SkyGlass.brushTepiKaca(gelap)
+   // Keep the approved translucent tint and dark absorption; only soften shine.
    val smoke=SolidColor(Color(0xFF020711).copy(alpha=.34f))
    onDrawBehind{
     drawPath(jalur,isi)
     if(gelap)drawPath(jalur,smoke)
     drawPath(jalur,refleksi)
     drawPath(jalur,pantulan)
-    if(!flat)drawPath(jalur,film)
-    drawPath(jalur,rim,style=Stroke(width=1.7.dp.toPx()))
+    if(!flat)drawPath(jalur,rim,style=Stroke(width=SkyGlass.LebarRimDekoratif.toPx()))
    }
   }
 }
@@ -1253,7 +1239,7 @@ fun Modifier.permukaanInputWorkspace(gelap:Boolean,tepi:Color,aktif:Boolean=fals
   aktif->SkyGlass.aksen(gelap)
   else->SkyGlass.workspaceFieldOutline(gelap)
  }
- val lebar=if(gelap&&!aktif&&tepi!=SkyGlass.warn(gelap))0.8.dp else 1.2.dp
+ val lebar=if(!aktif&&tepi!=SkyGlass.warn(gelap))SkyGlass.LebarTepiFieldTenang else 1.2.dp
  return permukaanRata(bentuk,SolidColor(SkyGlass.workspaceField(gelap,otomatis)),garis,lebar)
 }
 fun Modifier.permukaanSelCekung(gelap:Boolean,tepi:Color,
@@ -1528,7 +1514,7 @@ fun Modifier.telanSeret():Modifier=this
    // garis aksen sangat tipis hanya saat fokus.
    if(fokus)warnaTepi?:SkyGlass.aksen(gelap)
    else warnaTepi?:if(warnaAlas!=null)null else SkyGlass.tepi(gelap),
-   if(fokus&&warnaTepi!=null)1.6.dp else 1.dp)
+   if(fokus&&warnaTepi!=null)1.6.dp else if(fokus)1.dp else SkyGlass.LebarTepiFieldTenang)
   .padding(horizontal=12.dp)
   .semantics{if(deskripsi.isNotEmpty())contentDescription=deskripsi},
   contentAlignment=if(rataTengah)Alignment.Center else Alignment.CenterStart){

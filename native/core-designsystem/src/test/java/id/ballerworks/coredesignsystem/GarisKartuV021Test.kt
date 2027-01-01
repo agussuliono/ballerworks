@@ -114,8 +114,23 @@ class GarisKartuV021Test{
   assertTrue(SkyGlass.bayanganKartu(true).alpha==0f)
   assertTrue(SkyGlass.bayanganKartu(false).alpha==0f)
   // Highlight tepi atas ada tetapi tipis dan tidak pekat.
-  assertTrue(SkyGlass.sorotTepiAtas(true).alpha in 0.20f..0.30f)
-  assertTrue(SkyGlass.sorotTepiAtas(false).alpha in 0.90f..1f)}
+  assertTrue(SkyGlass.sorotTepiAtas(true).alpha in 0.05f..0.10f)
+  assertTrue(SkyGlass.sorotTepiAtas(false).alpha in 0.10f..0.20f)}
+
+ @Test fun materialQuietGlassSeparatesDecorationFromFeedback(){
+  // Decorative highlights may not compete with focus and error states.
+  assertTrue(SkyGlass.LebarRimDekoratif.value<=1f)
+  assertTrue(SkyGlass.LebarTepiFieldTenang.value<SkyGlass.LebarGarisAktif.value)
+  for (gelap in listOf(true,false)){
+   assertTrue(SkyGlass.refleksiKaca(gelap).alpha<=.125f)
+   assertTrue(SkyGlass.pantulanKaca(gelap).alpha<=.08f)
+   assertTrue(SkyGlass.quartzRefleksi(gelap).alpha<=.105f)
+   assertTrue(SkyGlass.quartzTint(gelap).alpha in .18f..0.45f)
+  }
+  for (tepi in listOf(SkyGlass.TepiKacaGelapA,SkyGlass.TepiKacaGelapB,
+   SkyGlass.TepiKacaTerangA,SkyGlass.TepiKacaTerangB))
+   assertTrue(tepi.alpha<=.15f)
+ }
 
  @Test fun garisAktifSangatTipisTetapiTerlihat(){
   assertEquals(1f,SkyGlass.LebarGarisAktif.value)

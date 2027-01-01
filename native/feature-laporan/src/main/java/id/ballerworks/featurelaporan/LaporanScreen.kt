@@ -1773,7 +1773,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          getarHalus(ctx,getar);aksi()},
         contentAlignment=Alignment.Center){
         Box(Modifier.fillMaxWidth().heightIn(min=tinggi)
-         .then(if(label=="Kirim ke WA")Modifier.permukaanRata(15.dp,SkyGlass.brushTombolUtama(gelap),Color.White.copy(alpha=if(gelap).16f else .23f),0.7.dp)
+         .then(if(label=="Kirim ke WA")Modifier.permukaanRata(15.dp,SkyGlass.brushTombolUtama(gelap),Color.White.copy(alpha=if(gelap).07f else .10f),0.5.dp)
           else Modifier),
          contentAlignment=Alignment.Center){
          val warnaAksi=if(label=="Kirim ke WA")SkyGlass.diAksen(gelap) else teks
@@ -2663,41 +2663,24 @@ private fun Modifier.permukaanQuartzNumpad(gelap:Boolean,tekan:State<Float>):Mod
     is Outline.Rounded->addRoundRect(garis.roundRect)
     is Outline.Generic->addPath(garis.path)
    }}
-  val tint=if(gelap)Color(0xFF152738).copy(alpha=.18f)
-   else Color(0xFFD6E8F3).copy(alpha=.20f)
-  val terang=if(gelap)Color(0xFF85AFC9) else Color.White
+  val tint=SkyGlass.quartzTint(gelap)
   val refleksi=Brush.radialGradient(
-   colors=listOf(terang.copy(alpha=if(gelap).16f else .25f),Color.Transparent),
+   colors=listOf(SkyGlass.quartzRefleksi(gelap),Color.Transparent),
    center=Offset(size.width*.16f,size.height*.10f),
-   radius=maxOf(size.width*.57f,size.height*.60f,1f))
-  val kontur=Brush.verticalGradient(
-   colors=if(gelap)listOf(Color(0xFF07111E).copy(alpha=.10f),
-    Color(0xFF07111E).copy(alpha=.16f))
-    else listOf(Color(0xFF8BB3CE).copy(alpha=.045f),
-     Color(0xFF8BB3CE).copy(alpha=.16f)))
-  val tepi=Brush.linearGradient(
-   0f to (if(gelap)Color(0xFFBED9EA) else Color.White).copy(
-    alpha=if(gelap).55f else .80f),
-   .34f to (if(gelap)Color(0xFF9BB6C8) else Color.White).copy(
-    alpha=if(gelap).17f else .28f),
-   .70f to (if(gelap)Color(0xFF9BB6C8) else Color.White).copy(
-    alpha=if(gelap).11f else .19f),
-   1f to (if(gelap)Color(0xFFBED9EA) else Color.White).copy(
-    alpha=if(gelap).30f else .40f),
-   start=Offset.Zero,end=Offset(size.width,size.height))
+   radius=maxOf(size.width*.72f,size.height*.76f,1f))
+  // One quiet edge, no double contour. Shape and touch target unchanged.
+  val tepi=SkyGlass.brushTepiKaca(gelap)
   val aksen=SkyGlass.aksen(gelap)
   val filmTekan=if(gelap)Color(0xFF1D354B) else Color(0xFF97BFD9)
-  val tebalKontur=2.6.dp.toPx()
-  val tebalTepi=1.35.dp.toPx()
+  val tebalTepi=SkyGlass.LebarRimDekoratif.toPx()
   onDrawBehind{
    val f=tekan.value.coerceIn(0f,1f)
    drawPath(jalur,tint)
    drawPath(jalur,refleksi,alpha=1f-f*.7f)
-   drawPath(jalur,kontur,style=Stroke(width=tebalKontur))
    drawPath(jalur,tepi,alpha=1f-f*.35f,style=Stroke(width=tebalTepi))
    if(f>0f){
     drawPath(jalur,filmTekan.copy(alpha=.20f*f))
-    drawPath(jalur,aksen.copy(alpha=.38f*f),style=Stroke(width=tebalTepi))
+    drawPath(jalur,aksen.copy(alpha=.26f*f),style=Stroke(width=tebalTepi))
    }
   }
  }

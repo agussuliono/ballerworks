@@ -56,19 +56,19 @@ jobs:
           set -euo pipefail
           gradle --project-dir "$NATIVE_DIR" :app:assembleDebug --no-daemon --max-workers=2 -PballerworksPreview=true -PballerworksQa=true
           mkdir -p "$GITHUB_WORKSPACE/preview-apk"
-          cp "$NATIVE_DIR/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/preview-apk/BallerWorks-1.0.31-QA-Preview.apk"
+          cp "$NATIVE_DIR/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/preview-apk/BallerWorks-1.0.32-QA-Preview.apk"
           cd "$GITHUB_WORKSPACE/preview-apk"
-          sha256sum BallerWorks-1.0.31-QA-Preview.apk > BallerWorks-1.0.31-QA-Preview.apk.sha256
+          sha256sum BallerWorks-1.0.32-QA-Preview.apk > BallerWorks-1.0.32-QA-Preview.apk.sha256
           git -C "$GITHUB_WORKSPACE" rev-parse HEAD HEAD^{tree} > source.txt
           sdk_tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          "$sdk_tools/apksigner" verify --verbose --print-certs BallerWorks-1.0.31-QA-Preview.apk > signing.txt
-          "$sdk_tools/aapt" dump badging BallerWorks-1.0.31-QA-Preview.apk > badging.txt
-          grep -F "package: name='id.ballerworks.native.qa.preview' versionCode='301' versionName='1.0.31-preview'" badging.txt
+          "$sdk_tools/apksigner" verify --verbose --print-certs BallerWorks-1.0.32-QA-Preview.apk > signing.txt
+          "$sdk_tools/aapt" dump badging BallerWorks-1.0.32-QA-Preview.apk > badging.txt
+          grep -F "package: name='id.ballerworks.native.qa.preview' versionCode='302' versionName='1.0.32-preview'" badging.txt
           grep -F "application-label:'BallerWorks QA'" badging.txt
-          "$sdk_tools/aapt" dump xmltree BallerWorks-1.0.31-QA-Preview.apk AndroidManifest.xml > manifest.txt
+          "$sdk_tools/aapt" dump xmltree BallerWorks-1.0.32-QA-Preview.apk AndroidManifest.xml > manifest.txt
           grep -F 'id.ballerworks.native.qa.preview.fileprovider' manifest.txt
           ! grep -F 'id.ballerworks.native.fileprovider' manifest.txt
-          "$sdk_tools/aapt" dump --values resources BallerWorks-1.0.31-QA-Preview.apk > resources-check.txt
+          "$sdk_tools/aapt" dump --values resources BallerWorks-1.0.32-QA-Preview.apk > resources-check.txt
           grep -A10 'string/pintasan_target_package' resources-check.txt > shortcut-resource.txt || true
           rm resources-check.txt
       - name: Render actual Compose screens (full suite)

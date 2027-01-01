@@ -378,7 +378,7 @@ object UpdateApp{
      .alpha(if(aktif)1f else .45f)
      .permukaanRata(12.dp,if(utama)SkyGlass.aksen(gelap)
       else SkyGlass.pilTemaAktif(gelap),
-      if(utama)null else SkyGlass.pengaturanIkon(gelap))
+      if(utama)null else SkyGlass.pengaturanIkon(gelap),SkyGlass.LebarTepiFieldTenang)
      .tekanSkala(sumber)
      .clickable(sumber,indication=null,enabled=aktif){aksi()}
      .padding(horizontal=8.dp,vertical=10.dp)
