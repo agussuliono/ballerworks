@@ -540,13 +540,14 @@ class RenderV020Test{
   bukaFacet("jarak")
   tungguTampil("Jarak antar foto")
   simpan("60-facet-jarak-gelap")
-  val ribbon=nodeTag("lumen-ribbon").fetchSemanticsNode().boundsInWindow
-  val canvas=nodeTag("studio-canvas").fetchSemanticsNode().boundsInWindow
   bukaFacet("sudut")
   tungguAda("Sudut membulat","kontrol sudut tidak tampil")
   bukaFacet("teks")
   tungguAda("Warna huruf","kontrol warna tidak tampil")
   simpan("61-facet-teks-gelap")
+  // Measure in the same settled tab: console height deliberately varies by tool.
+  val ribbon=batasStabil{nodeTag("lumen-ribbon").fetchSemanticsNode().boundsInWindow}
+  val canvas=batasStabil{nodeTag("studio-canvas").fetchSemanticsNode().boundsInWindow}
   // Scroll the body, not the ribbon or the photo board.
   nodeTag("facet-controls").performTouchInput{swipeUp()}
   maju(800)
@@ -566,6 +567,7 @@ class RenderV020Test{
   simpan("63-facet-teks-drag-gelap")
   nodeTag("facet-controls").performTouchInput{swipeDown()}
   maju(800)
+  node("Reset posisi teks").performScrollTo(); maju(600)
   klikKoordinat("Reset posisi teks")
   tungguKondisi(8000){setupTerakhir?.let{
    it.gfTeksX==.5f&&it.gfTeksY==.8f}==true}
@@ -1328,6 +1330,38 @@ class RenderV020Test{
   check(!adaTag("ringkasan-numpad"))
   simpan("glass-adaptive-zero")
  }
+ /** Actual transition frames, with physical selection and close via Back.
+  * Both visual layers must not coexist; images are reviewed as well as semantics. */
+ private fun renderNumpadTransition(gelap:Boolean,suffix:String){
+  laporanSeed(gelap,"0|0|0|29|0|0|999999|0||","999999|0")
+  simpan("swap-"+suffix+"-closed")
+  klikKoordinatTag("sel-printing")
+  simpan("swap-"+suffix+"-open-first")
+  for(i in 0..9){
+   maju(16)
+   simpan("swap-"+suffix+"-open-"+i)
+   check(!(adaMerged("Kirim ke WA")&&adaMerged("Angka 1"))){
+    "dua kontrol aktif ketika numpad dibuka, frame "+i}
+  }
+  maju(700)
+  tungguTagTampil("kartu-tombol-numpad","numpad tidak tampil")
+  simpan("swap-"+suffix+"-open-settled")
+  rule.runOnIdle{rule.activity.onBackPressedDispatcher.onBackPressed()}
+  simpan("swap-"+suffix+"-close-first")
+  for(i in 0..9){
+   maju(16)
+   simpan("swap-"+suffix+"-close-"+i)
+   check(!(adaMerged("Kirim ke WA")&&adaMerged("Angka 1"))){
+    "dua kontrol aktif ketika numpad ditutup, frame "+i}
+  }
+  maju(900)
+  tungguTagHilang("kartu-tombol-numpad","numpad tidak menutup")
+  tungguAda("Kirim ke WA","dock tidak kembali")
+  simpan("swap-"+suffix+"-closed-settled")
+ }
+ @Test fun numpadTransitionDark(){renderNumpadTransition(true,"dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun numpadTransitionLight(){renderNumpadTransition(false,"light")}
  @Test fun glassSettingsDark(){bukaAppPanelPengaturan("glass-dark")}
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
  fun glassSettingsLight(){bukaAppPanelPengaturan("glass-light")}

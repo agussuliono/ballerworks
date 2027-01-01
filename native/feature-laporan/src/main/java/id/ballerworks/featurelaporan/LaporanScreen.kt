@@ -108,6 +108,12 @@ internal fun bolehKirimWA(kini:Long,kirimTerakhir:Long):Boolean=
 internal fun cadanganBawahDp(tinggiAktualDp:Float,
  cadanganBawaanDp:Float,celahDp:Float):Float=
  maxOf(cadanganBawaanDp,tinggiAktualDp+celahDp)
+
+/** Staged exchange: one module fades out completely before the other appears.
+ * Reserve the full keypad clearance before its transparent glass is drawn. */
+internal fun progresDockTerlihat(p:Float):Float=(1f-2f*p).coerceIn(0f,1f)
+internal fun progresPadTerlihat(p:Float):Float=(2f*p-1f).coerceIn(0f,1f)
+internal fun progresCadanganPad(p:Float):Float=(2f*p).coerceIn(0f,1f)
 /**
  * Lantai lebar sel donor saat kolom aktif melar: target sentuh
  * tidak menyempit di bawah 48dp selama lebar satuan memang
@@ -199,14 +205,17 @@ private fun millisDariTanggal(t:LocalDate):Long=
  val kurangiGerak=durasiGerak(1)==0
  // Satu progres dock dan numpad, dinyatakan di awal karena
  // tinggi sel entry ikut memampat mengikuti progres yang
- // sama. Dock memakai kebalikannya sehingga tidak beda fase.
+ // sama. Alpha dua permukaan dibagi fase supaya tidak saling tembus.
  val progresPad=remember{Animatable(if(aktif!=null)1f else 0f)}
  LaunchedEffect(aktif!=null,kurangiGerak){
   if(kurangiGerak)progresPad.snapTo(if(aktif!=null)1f else 0f)
   else progresPad.animateTo(if(aktif!=null)1f else 0f,
    pegasKritis(280))}
- val progresDock=remember{derivedStateOf{1f-progresPad.value}}
+ val progresDock=remember{derivedStateOf{progresDockTerlihat(progresPad.value)}}
+ val progresPadVisual=remember{derivedStateOf{progresPadTerlihat(progresPad.value)}}
  val progresPadState=remember{derivedStateOf{progresPad.value}}
+ val dockTampil=aktif==null&&progresDock.value>0.001f
+ val numpadTampil=aktif!=null&&progresPadVisual.value>0.001f
  var akhirPekan by rememberSaveable{mutableStateOf(draftAwal?.akhirPekan?:false)}
  // Satu Animatable Akhir Pekan dinyatakan di awal karena
  // tinggi sel entry ikut memampat mengikuti progres yang
@@ -1278,7 +1287,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     .widthIn(max=768.dp)
     .layout{measurable,constraints->
      val bawahPx=((cadanganDockDp+(cadanganNumpadDp-
-      cadanganDockDp)*progresPadState.value).dp).roundToPx()
+      cadanganDockDp)*progresCadanganPad(progresPadState.value)).dp).roundToPx()
      val ruang=(constraints.maxHeight-bawahPx).coerceAtLeast(0)
      val placeable=measurable.measure(constraints.copy(minHeight=ruang,maxHeight=ruang))
      layout(placeable.width,ruang){placeable.placeRelative(0,0)}}
@@ -1731,10 +1740,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
        modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
     }}
    }
-   // Dock dan numpad satu progres pegas kritis 280ms. Dock
-   // memakai kebalikan progres numpad sehingga tidak beda fase.
+   // Dock dan numpad satu progres pegas kritis. Fase berurutan
+   // mencegah label dock menembus permukaan numpad transparan.
    // Transform hanya alpha dan translationY graphicsLayer.
-   LapisanGeserProgres(aktif==null,progresDock,
+   LapisanGeserProgres(dockTampil,progresDock,
     modifier=Modifier.align(Alignment.BottomCenter),
     geserY=12.dp){
     Column(Modifier.fillMaxWidth()
@@ -1804,7 +1813,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // rounded glass card has a material. No full-width backdrop or scrim.
    val lingkupPad=rememberCoroutineScope()
    var hapusDitekan by remember{mutableStateOf(false)}
-   LapisanGeserProgres(aktif!=null,progresPadState,
+   LapisanGeserProgres(numpadTampil,progresPadVisual,
     modifier=Modifier.align(Alignment.BottomCenter),
     geserY=28.dp){
     Column(Modifier.fillMaxWidth()

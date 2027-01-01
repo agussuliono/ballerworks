@@ -12,6 +12,20 @@ import kotlin.math.abs
  */
 class LaporanV021Test{
 
+ @Test fun pertukaranDockNumpadTidakTumpangTindih(){
+  for(i in 0..1000){
+   val p=i/1000f
+   val dock=progresDockTerlihat(p)
+   val pad=progresPadTerlihat(p)
+   assertTrue(dock==0f||pad==0f,"opacity kedua lapisan positif p=$p")
+   if(pad>0f)assertEquals(1f,progresCadanganPad(p))
+  }
+  assertEquals(1f,progresDockTerlihat(0f))
+  assertEquals(0f,progresPadTerlihat(0f))
+  assertEquals(0f,progresDockTerlihat(1f))
+  assertEquals(1f,progresPadTerlihat(1f))
+ }
+
  @Test fun numpadLayarPendekSelAtasTidakTerdorongKeluar(){
   // Layar 640dp, numpad dan celahnya menutup 299dp dasar,
   // isi bisa digulir 420dp. Sel aktif baris atas pada
