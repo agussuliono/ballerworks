@@ -524,7 +524,7 @@ class RenderV020Test{
    Thread.sleep(400); maju(400) }
   check(ada("Foto 1 dari $jumlah")&&!ada("Memuat foto")){
    "editor tidak tercapai"}
-  tungguAda("Selesai, ekspor HD 4096","editor tidak tercapai")
+  tungguAda("Simpan, ekspor HD 4096","editor tidak tercapai")
   maju(900) }
  private fun pilihDanSelesai(jumlah:Int){
   for(i in 1..jumlah){ klik("Foto $i"); maju(200) }
@@ -776,7 +776,7 @@ class RenderV020Test{
  @Test fun gridEditorSimpanGelap(){
   pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
   simpan("81-grid-editor-gelap")
-  klik("Selesai, ekspor HD 4096")
+  klik("Simpan, ekspor HD 4096")
   for(i in 1..120){ if(ada("Edit lagi")) break
    Thread.sleep(500); maju(500) }
   tungguAda("Edit lagi","preview sesudah SIMPAN gagal")
@@ -1148,4 +1148,56 @@ class RenderV020Test{
   tungguAda("Folder Kamera","daftar folder Kamera tidak tampil")
   maju(700)
   simpan("117-panel-folder-dibuka-gelap") }
+
+ private fun renderGlassReport(gelap:Boolean,suffix:String){
+  laporanSeed(gelap,"33|2|33|22|53|23|379|28900||",null)
+  simpan("glass-home-"+suffix)
+  klik("Lihat Rincian"); maju(900); cekRincianTerbuka()
+  simpan("glass-rincian-"+suffix)
+  klik("Tutup Rincian"); maju(900)
+  klik("Case Sisa Awal"); maju(900)
+  tungguTagTampil("kartu-ringkasan-numpad","ringkasan tidak tampil")
+  tungguTagTampil("kartu-tombol-numpad","numpad tidak tampil")
+  val ringkasan=nodeTag("kartu-ringkasan-numpad").fetchSemanticsNode().boundsInWindow
+  val keypad=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
+  check(keypad.top-ringkasan.bottom>=12f){"numpad dan ringkasan menempel: "+(keypad.top-ringkasan.bottom)}
+  simpan("glass-numpad-"+suffix)
+  tekanBack(); maju(800); klik("Akhir Pekan"); maju(900)
+  simpan("glass-weekend-"+suffix)
+  klik("Case Sisa Awal"); maju(900)
+  val r=nodeTag("kartu-ringkasan-numpad").fetchSemanticsNode().boundsInWindow
+  val k=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
+  check(k.top-r.bottom>=12f){"numpad akhir pekan menempel"}
+  simpan("glass-weekend-numpad-"+suffix)
+ }
+ @Test fun glassReportDark(){renderGlassReport(true,"dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun glassReportLight(){renderGlassReport(false,"light")}
+ private fun renderGlassEditor(gelap:Boolean,suffix:String){
+  pasangGaleri(6); bukaGridFoto(gelap=gelap)
+  tungguAda("Foto 1","galeri tidak tampil"); simpan("glass-gallery-"+suffix)
+  for(i in 1..6){klik("Foto $i"); maju(200)}
+  simpan("glass-gallery-selected-"+suffix)
+  klik("Selesai memilih"); tungguEditorSiap(6)
+  for(tab in listOf("foto","pola","jarak","sudut","teks")){
+   val n=nodeTag("facet-tool-"+tab)
+   n.assertIsDisplayed()
+   ketukNode(n); maju(900)
+   simpan("glass-editor-"+tab+"-"+suffix)
+  }
+  klik("Simpan, ekspor HD 4096")
+  for(i in 1..120){if(ada("Edit lagi"))break;Thread.sleep(500);maju(500)}
+  tungguAda("Edit lagi","hasil akhir tidak tampil")
+  simpan("glass-final-"+suffix)
+ }
+ @Test fun glassEditorDark(){renderGlassEditor(true,"dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun glassEditorLight(){renderGlassEditor(false,"light")}
+ @Test @Config(qualifiers="w320dp-h640dp-night-xhdpi")
+ fun glassCompactDark(){renderGlassReport(true,"compact-dark")}
+ @Test @Config(qualifiers="w320dp-h640dp-notnight-xhdpi")
+ fun glassCompactLight(){renderGlassReport(false,"compact-light")}
+ @Test fun glassSettingsDark(){bukaAppPanelPengaturan("glass-dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun glassSettingsLight(){bukaAppPanelPengaturan("glass-light")}
 }

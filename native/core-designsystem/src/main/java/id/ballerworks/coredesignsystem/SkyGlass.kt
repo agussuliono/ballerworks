@@ -809,7 +809,7 @@ Color(0xFF181C22)
  val KartuHasilTerangTengah=Color(0xFFD9EFFF).copy(alpha=.46f)
  val KartuHasilTerangBawah=Color(0xFFECE4FF).copy(alpha=.53f)
  private val KartuHasilTerangBrush=Brush.linearGradient(listOf(KartuHasilTerangAtas,KartuHasilTerangTengah,KartuHasilTerangBawah))
- private val PanelGelapBrush=Brush.linearGradient(listOf(Color(0xFF203E54),Color(0xFF172D45),Color(0xFF282D48)))
+ private val PanelGelapBrush=Brush.linearGradient(listOf(Color(0xFF203E54).copy(alpha=.76f),Color(0xFF172D45).copy(alpha=.74f),Color(0xFF282D48).copy(alpha=.72f)))
  private val PanelTerangBrush=Brush.linearGradient(listOf(Color(0xFFF3FBFF),Color(0xFFE6EFFC),Color(0xFFF0EBFD)))
  private val DockGelapBrush=SolidColor(DockGelap)
  private val DockTerangBrush=SolidColor(DockTerang)
@@ -901,13 +901,13 @@ Color(0xFF181C22)
    hasil -> listOf(Color.White.copy(alpha=.81f),Color(0xFFF1E6FF).copy(alpha=.60f),Color(0xFFDAF5FF).copy(alpha=.66f))
    else -> listOf(Color.White.copy(alpha=.82f),Color(0xFFF9FCFF).copy(alpha=.61f),Color(0xFFEAF4FF).copy(alpha=.57f))
   })
- // Studio Precision: quiet directional aurora, one opaque optical glass
+ // Studio Precision: quiet directional aurora, one translucent optical glass
  // surface for the contextual controls, and one accent for the primary action.
  fun editorWorkspace(gelap:Boolean):Brush=Brush.linearGradient(
   if(gelap)listOf(Color(0xFF101820),Color(0xFF121A23))
   else listOf(Color(0xFFE3EAF2),Color(0xFFE7EDF4)))
  fun studioPanel(gelap:Boolean):Brush=Brush.linearGradient(
-  if(gelap)listOf(Color(0xFF1C2D3B),Color(0xFF1D2A38),Color(0xFF232C40))
+  if(gelap)listOf(Color(0xFF1C2D3B).copy(alpha=.72f),Color(0xFF1D2A38).copy(alpha=.74f),Color(0xFF232C40).copy(alpha=.70f))
   else listOf(Color(0xFFF4FAFC),Color(0xFFEEF4FA),Color(0xFFE6ECFA)))
  fun studioHeader(gelap:Boolean)=if(gelap)Color(0xFF192632) else Color(0xFFF7FAFE)
  fun studioField(gelap:Boolean)=if(gelap)Color(0xFF293B4C) else Color(0xFFE1E9F2)
@@ -1223,7 +1223,8 @@ fun Modifier.opticalGlass(gelap:Boolean,radius:Dp,isi:Brush,
     colors=if(gelap)listOf(Color(0xFFDAF7FF).copy(alpha=.92f),Color(0xFF91B1D9).copy(alpha=.20f),Color(0xFFC1AEFF).copy(alpha=.58f))
      else listOf(Color.White.copy(alpha=.97f),Color(0xFFDAE6FF).copy(alpha=.70f),Color(0xFF789BD1).copy(alpha=.58f)),
     start=Offset.Zero,end=Offset(size.width,size.height))
-   val smoke=SolidColor(Color(0xFF020711).copy(alpha=.68f))
+   // Reduce dark absorption, not the gloss/rim: the aurora remains visible.
+   val smoke=SolidColor(Color(0xFF020711).copy(alpha=.34f))
    onDrawBehind{
     drawPath(jalur,isi)
     if(gelap)drawPath(jalur,smoke)

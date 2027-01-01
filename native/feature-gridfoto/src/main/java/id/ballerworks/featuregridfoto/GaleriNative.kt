@@ -602,7 +602,7 @@ private val izinThumb=Semaphore(4)
    Text("Pilih Foto",color=teks,fontSize=23.sp,lineHeight=30.sp,
     fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f).semantics{heading()})}
   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp)
-   .opticalGlass(gelap,13.dp,SolidColor(palet.permukaan.copy(alpha=.95f))).then(latarSemantik),
+   .opticalGlass(gelap,13.dp,SolidColor(palet.permukaan.copy(alpha=if(gelap).74f else .95f))).then(latarSemantik),
    verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.weight(1f).heightIn(min=49.dp)
     .clickable(enabled=!panelTerbuka){
@@ -760,7 +760,7 @@ private val izinThumb=Semaphore(4)
   // Aksi utama berada di luar LazyGrid: tidak menutupi foto atau nav bar.
   // Tray hanya masuk komposisi saat ada pilihan. Tombol tetap 48dp
   // pada kedua kondisi, termasuk teks peringatan batas maksimum.
-  Column(Modifier.fillMaxWidth().opticalGlass(gelap,0.dp,SolidColor(panelKaca.copy(alpha=.95f)),flat=true)
+  Column(Modifier.fillMaxWidth().opticalGlass(gelap,0.dp,SolidColor(panelKaca.copy(alpha=if(gelap).78f else .95f)),flat=true)
    .then(latarSemantik).navigationBarsPadding()
    .testTag("g2-gallery-footer")){
    Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,

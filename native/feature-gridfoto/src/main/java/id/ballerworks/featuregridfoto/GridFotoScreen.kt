@@ -762,7 +762,8 @@ private fun Modifier.latarLumenEditor(p:PaletLumenEditor)=drawWithCache{
    drawRect(b,size=androidx.compose.ui.geometry.Size(1f,1f))}}}
 private fun Modifier.deckLumen(p:PaletLumenEditor):Modifier=
  opticalGlass(p.latar==Color(0xFF0D1B2B),20.dp,
-  Brush.linearGradient(listOf(p.panel.copy(alpha=.95f),p.panel2.copy(alpha=.92f))))
+  Brush.linearGradient(listOf(p.panel.copy(alpha=if(p.latar==Color(0xFF0D1B2B)).72f else .95f),
+   p.panel2.copy(alpha=if(p.latar==Color(0xFF0D1B2B)).70f else .92f))))
 
 internal fun studioVisibleOverlap(sheetHeightPx:Float,offsetPx:Float,
  dockReservedPx:Float,anchorBottomPx:Float,imeLiftPx:Float,gapPx:Float):Float=

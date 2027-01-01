@@ -1,0 +1,69 @@
+name: Glass transparency preview QA
+on:
+  push:
+    branches: ["preview/glass-transparency-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: glass-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        surface: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.surface == 'baseline'
+        with:
+          ref: f3c04a40b4a358962ab35276ffa53bb366404310
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+          cache-disabled: true
+      - name: Select exact source and same test harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.surface }}" == "baseline" ]]; then
+            cp native/ci/RenderV020Test.kt baseline/native/ci/RenderV020Test.kt
+            echo "NATIVE_DIR=$GITHUB_WORKSPACE/baseline/native" >> "$GITHUB_ENV"
+            git -C baseline rev-parse HEAD
+          else
+            echo "NATIVE_DIR=$GITHUB_WORKSPACE/native" >> "$GITHUB_ENV"
+            git rev-parse HEAD
+          fi
+      - name: Candidate regression tests
+        if: matrix.surface == 'candidate'
+        run: gradle --project-dir "$NATIVE_DIR" :core-domain:test testDebugUnitTest --no-daemon --max-workers=2
+      - name: Render actual Compose screens
+        if: always()
+        env:
+          RENDER_OUT: "${{ github.workspace }}/render-out"
+        run: |
+          set -euo pipefail
+          mkdir -p "$RENDER_OUT"
+          python3 "$NATIVE_DIR/ci/render-patch.py"
+          gradle --project-dir "$NATIVE_DIR" :app:testDebugUnitTest --no-daemon --max-workers=2 -PballerworksPreview=true --tests 'id.ballerworks.app.RenderV020Test.glass*'
+      - name: Upload screenshots and test evidence (even if failed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-${{ matrix.surface }}-${{ github.run_id }}
+          path: |
+            render-out/**
+            ${{ env.NATIVE_DIR }}/**/build/test-results/test*/**
+          if-no-files-found: warn
