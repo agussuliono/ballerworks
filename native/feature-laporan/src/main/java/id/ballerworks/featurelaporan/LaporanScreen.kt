@@ -27,14 +27,19 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -825,14 +830,21 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var tinggiDockDp by remember{mutableFloatStateOf(0f)}
   var tinggiNumpadDp by remember{mutableFloatStateOf(0f)}
   val densitasCadangan=LocalDensity.current
-  // Dua permukaan mengambang yang terpisah: ringkasan dan numpad.
-  // Satu pemilik ringkasan di luar kartu tombol, tidak berpindah
-  // saat Akhir Pekan berubah. Cadangan mencakup keduanya dan celah.
-  val minimumPad=300f
+  // Adaptive Glass: hanya numpad mengambang. Kartu Hasil asli
+  // tetap menjadi bagian dari satu viewport bersama Input.
+  val minimumPad=248f
+  val celahNumpad=16f
+  val tepiFade=24.dp
+  // Pertahankan header di atas viewport pada ukuran biasa saat
+  // masuk angka. Font besar/layar sangat pendek tetap satu guliran
+  // termasuk header supaya seluruh kontrol dapat dijangkau.
+  val padMasihTampil=remember{derivedStateOf{progresPad.value>0.001f}}.value
+  val headerTetap=(numpadTerbuka||padMasihTampil)&&skalaFont<=1.3f&&tinggiLayar>=600.dp
+  var tinggiHeaderTetapDp by remember{mutableFloatStateOf(0f)}
   val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
    padBawah.value,16f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
-   minimumPad+navBawah.value,8f)
+   minimumPad+navBawah.value,celahNumpad)
   // Scroll exists only if the measured content plus current dock clearance
   // extends beyond the viewport. Short screens can always reach the result.
   val bisaGulirState=remember{derivedStateOf{
@@ -857,22 +869,25 @@ private fun millisDariTanggal(t:LocalDate):Long=
   var mengikutiSel by remember{mutableStateOf(true)}
   var animasiGulirOtomatis by remember{mutableStateOf(false)}
   val aktifTerbaru by rememberUpdatedState(aktif)
-  LaunchedEffect(numpadTerbuka,aktif,tinggiLayar,padAtasKartu,navBawah){
+  LaunchedEffect(numpadTerbuka,aktif,tinggiLayar,padAtasKartu,navBawah,headerTetap){
    if(numpadTerbuka){
     pernahGulirOtomatis=true
     mengikutiSel=true
     val kunciAktif=aktif
     snapshotFlow{Triple(gulir.maxValue,batasSelAktif,
-     tinggiNumpadDp)}.collect{(maks,batas,tinggiPad)->
-     if(mengikutiSel&&maks>0&&batas!=null&&
+     tinggiNumpadDp to tinggiHeaderTetapDp)}.collect{(maks,batas,tinggi)->
+     val (tinggiPad,tinggiHeader)=tinggi
+     if(mengikutiSel&&maks>0&&maks!=Int.MAX_VALUE&&batas!=null&&
       batas.first==kunciAktif){
       val densitas=densitasCadangan.density
       val penghalangDp=cadanganBawahDp(tinggiPad,
-       minimumPad+navBawah.value,8f)
+       minimumPad+navBawah.value,celahNumpad)
       val targetPx=(targetGulirSelAktifDp(
        batas.second/densitas,batas.third/densitas,
        gulir.value/densitas,tinggiLayar.value,
-       penghalangDp,maks/densitas,atasAmanDp=padAtasKartu.value)*densitas).toInt()
+       penghalangDp,maks/densitas,celahDp=tepiFade.value,
+       atasAmanDp=padAtasKartu.value+
+        (if(headerTetap)tinggiHeader+jarakKartu.value else 0f))*densitas).toInt()
       if(targetPx<gulir.value-2||targetPx>gulir.value+2){
        animasiGulirOtomatis=true
        try{if(kurangiGerak)gulir.scrollTo(targetPx) else gulir.animateScrollTo(targetPx,pegasKritis(280))}
@@ -897,70 +912,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
       (nilai<nilaiSebelumnya-2||nilai>nilaiSebelumnya+2))
       mengikutiSel=false
      nilaiSebelumnya=nilai}}}
-  @Composable fun RingkasanSaatInput(){
-   val nilai=listOf("Counter Case" to hasilTampil.counterCase,
-    "Netto Pres" to hasilTampil.nettoPresTampil)
-   val teksRingkas=nilai.map{(label,angka)->
-    if(hasilTampil.status=="tidak"||angka==0)"–"
-    else if(label=="Netto Pres")HitungProduksi.fmt(angka) else "$angka"}
-   BoxWithConstraints(Modifier.fillMaxWidth().testTag("ringkasan-numpad")
-    .padding(horizontal=6.dp,vertical=2.dp)){
-    val panjang=teksRingkas.maxOf{it.length}.coerceAtLeast(1)
-    val ukuran=minOf(18f,(maxWidth.value-8f)/2f/(.62f*skalaFont*panjang))
-     .coerceAtLeast(8f)
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),
-     verticalAlignment=Alignment.CenterVertically){
-     nilai.forEachIndexed{i,(label,angka)->
-      Column(Modifier.weight(1f).semantics(mergeDescendants=true){
-       contentDescription=if(hasilTampil.status=="tidak")"$label: belum dihitung"
-        else labelAngkaHasil(label,angka,label=="Netto Pres")},
-       horizontalAlignment=Alignment.CenterHorizontally){
-       Text(label,color=SkyGlass.redup(gelap),fontSize=10.5.sp,
-        lineHeight=14.sp,fontWeight=FontWeight.Medium,
-        textAlign=TextAlign.Center,maxLines=2)
-       Text(teksRingkas[i],
-        fontSize=ukuran.sp,lineHeight=(ukuran*1.1f).sp,
-        fontWeight=FontWeight.ExtraBold,maxLines=1,softWrap=false,
-        overflow=TextOverflow.Visible,
-        style=TextStyle(brush=SkyGlass.brushOutputKecil(gelap),
-         fontFeatureSettings="tnum",fontFamily=FontPlusJakartaSans))
-      }
-     }
-    }
-   }
-  }
-  Box(Modifier.fillMaxSize()){
-   // TANPA detektor ketuk penutup numpad di induk mana pun.
-   // Artefak run 48721570022 membuktikan detektor pada wadah
-   // gulir tetap mengonsumsi ketuk anak clickable: sentuhan
-   // peringatan Case beda berakhir numpad=true detail=false
-   // dan header sesudah numpad tidak membuka panel, padahal
-   // bounds kedua node tampil penuh. Lapisan layar penuh
-   // sebelumnya terbukti sama pada run 48720100159.
-   // Numpad tetap bisa ditutup tanpa detektor itu: ketuk sel
-   // aktif lagi (bukaKolom toggle), header (aktif=null lalu
-   // panel), peringatan Case beda (aktif=null lalu detail),
-   // dan Back berjenjang (aktif=null). Ketuk area kosong
-   // tidak lagi menutup numpad; itu pengorbanan yang disengaja
-   // supaya ketuk anak tidak pernah ditelan induk.
-   // Measure the scroll viewport itself above the animated dock/keypad.
-   // No content can be "visible" to Compose while underneath its overlay.
-   Column(Modifier.fillMaxWidth().align(Alignment.TopCenter)
-    .widthIn(max=768.dp)
-    .layout{measurable,constraints->
-     val bawahPx=((cadanganDockDp+(cadanganNumpadDp-
-      cadanganDockDp)*progresPadState.value).dp).roundToPx()
-     val ruang=(constraints.maxHeight-bawahPx).coerceAtLeast(0)
-     val placeable=measurable.measure(constraints.copy(minHeight=ruang,maxHeight=ruang))
-     layout(placeable.width,ruang){placeable.placeRelative(0,0)}}
-    // Inset di LUAR viewport gulir: isi tidak pernah tergambar di
-    // belakang status bar, termasuk selama lipatan Akhir Pekan dan drag.
-    .padding(top=padAtasKartu)
-    .clipToBounds()
-    .verticalScroll(gulir,enabled=gulirManualHidup)
-    .padding(horizontal=16.dp),
-    verticalArrangement=Arrangement.spacedBy(jarakKartu)){
-    // ---- Kartu header ----
+  @Composable fun HeaderLaporan(){
     Column(Modifier.fillMaxWidth().padding(horizontal=4.dp)){
      // Judul dan kapsul bertumpuk pada font besar supaya judul
      // tidak terpotong ellipsis saat skala font dua kali.
@@ -1288,6 +1240,68 @@ private fun millisDariTanggal(t:LocalDate):Long=
          if(jenis!=bandTerakhir)
           Box(Modifier.fillMaxSize().telanGestur())}
        }}}}
+  }
+  Box(Modifier.fillMaxSize()){
+   // TANPA detektor ketuk penutup numpad di induk mana pun.
+   // Artefak run 48721570022 membuktikan detektor pada wadah
+   // gulir tetap mengonsumsi ketuk anak clickable: sentuhan
+   // peringatan Case beda berakhir numpad=true detail=false
+   // dan header sesudah numpad tidak membuka panel, padahal
+   // bounds kedua node tampil penuh. Lapisan layar penuh
+   // sebelumnya terbukti sama pada run 48720100159.
+   // Numpad tetap bisa ditutup tanpa detektor itu: ketuk sel
+   // aktif lagi (bukaKolom toggle), header (aktif=null lalu
+   // panel), peringatan Case beda (aktif=null lalu detail),
+   // dan Back berjenjang (aktif=null). Ketuk area kosong
+   // tidak lagi menutup numpad; itu pengorbanan yang disengaja
+   // supaya ketuk anak tidak pernah ditelan induk.
+   // Measure the scroll viewport itself above the animated dock/keypad.
+   // No content can be "visible" to Compose while underneath its overlay.
+   Column(Modifier.fillMaxWidth().align(Alignment.TopCenter)
+    .widthIn(max=768.dp)
+    .layout{measurable,constraints->
+     val bawahPx=((cadanganDockDp+(cadanganNumpadDp-
+      cadanganDockDp)*progresPadState.value).dp).roundToPx()
+     val ruang=(constraints.maxHeight-bawahPx).coerceAtLeast(0)
+     val placeable=measurable.measure(constraints.copy(minHeight=ruang,maxHeight=ruang))
+     layout(placeable.width,ruang){placeable.placeRelative(0,0)}}
+    // Inset di LUAR viewport gulir: isi tidak pernah tergambar di
+    // belakang status bar, termasuk selama lipatan Akhir Pekan dan drag.
+    .padding(top=padAtasKartu)
+    .clipToBounds()){
+    if(headerTetap){
+     Box(Modifier.fillMaxWidth().padding(horizontal=16.dp)
+      .onSizeChanged{tinggiHeaderTetapDp=
+       with(densitasCadangan){it.height.toDp().value}}){
+      HeaderLaporan()
+     }
+     Spacer(Modifier.height(jarakKartu))
+    }
+    Column(Modifier.fillMaxWidth().weight(1f)
+     .testTag("viewport-laporan")
+     .clipToBounds()
+     // Satu masker hanya pada batas bawah viewport, bukan kartu.
+     // Saat isi telah mencapai ujung atau numpad tertutup, masker
+     // menjadi identitas. Offscreen layer terbatas viewport saja.
+     .graphicsLayer{
+      compositingStrategy=if(progresPadState.value>0f)
+       CompositingStrategy.Offscreen else CompositingStrategy.Auto}
+     .drawWithContent{
+      drawContent()
+      val f=progresPadState.value.coerceIn(0f,1f)
+      if(f>0f&&gulir.maxValue!=Int.MAX_VALUE&&gulir.canScrollForward){
+       val panjang=tepiFade.toPx().coerceAtMost(size.height)
+       if(panjang>0f)drawRect(
+        brush=Brush.verticalGradient(
+         colors=listOf(Color.Black,Color.Black.copy(alpha=1f-f)),
+         startY=size.height-panjang,endY=size.height),
+        blendMode=BlendMode.DstIn)
+      }}
+     .verticalScroll(gulir,enabled=gulirManualHidup)
+     .padding(horizontal=16.dp)
+     .padding(bottom=if(numpadTerbuka)12.dp else 0.dp),
+     verticalArrangement=Arrangement.spacedBy(jarakKartu)){
+    if(!headerTetap)HeaderLaporan()
     Column(Modifier.fillMaxWidth()
      .workspaceGlass(gelap,22.dp,false).padding(16.dp)){
      Text("Input Produksi",color=teks,fontSize=16.sp,lineHeight=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.semantics{heading()})
@@ -1522,9 +1536,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
             isiPaksa=beku?.second?:"-",nonaktif=true)}}
         }}}}
      }
-    // Full result folds out during entry; live compact result is in the keypad.
-    LipatanGeser(!numpadTerbuka,progresDock,Modifier.fillMaxWidth()){
-    Column(Modifier.fillMaxWidth().workspaceGlass(gelap,24.dp,true).padding(16.dp)){
+    // Satu kartu Hasil asli, tidak dipasang/dilipat ulang saat
+    // numpad aktif; data, ukuran, status, dan semantik sama.
+    Column(Modifier.fillMaxWidth().testTag("kartu-hasil-produksi")
+     .workspaceGlass(gelap,24.dp,true).padding(16.dp)){
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){
@@ -1768,16 +1783,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     Column(Modifier.fillMaxWidth()
      .onSizeChanged{tinggiNumpadDp=
       with(densitasCadangan){it.height.toDp().value}}
-     .navigationBarsPadding().padding(start=12.dp,end=12.dp,bottom=10.dp),
-     verticalArrangement=Arrangement.spacedBy(14.dp)){
-     // Kartu hasil tersendiri, dipisahkan oleh celah transparan.
-     Column(Modifier.widthIn(max=744.dp)
-      .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .testTag("kartu-ringkasan-numpad")
-      .workspaceGlass(gelap,20.dp,true)
-      .padding(vertical=9.dp,horizontal=8.dp)){
-      RingkasanSaatInput()
-     }
+     .navigationBarsPadding().padding(start=12.dp,end=12.dp,bottom=10.dp)){
      Column(Modifier.widthIn(max=744.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .testTag("kartu-tombol-numpad")
@@ -1800,17 +1806,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
            "hapus"->if(gelap)SkyGlass.HapusGelap else SkyGlass.HapusTerang
            "+"->if(gelap)SkyGlass.TambahGelap else SkyGlass.TambahTerang
            else->teks}
-          val latarTombol by animateColorAsState(
-           when{
-            ditekan&&gelap->SkyGlass.TombolNumpadTekanGelap
-            ditekan->SkyGlass.pilihanWorkspace(false)
-            else->SkyGlass.workspaceField(gelap,false)},
-           pegasKritisSpec(220),label="numpad")
+          val progresTekan=animateFloatAsState(
+           if(ditekan)1f else 0f,pegasGerak(220),label="quartz-tekan")
           Box(Modifier.weight(if(indeks==3&&t=="0")2f else 1f).heightIn(min=48.dp)
+           .testTag("numpad-key-$t")
            .tekanSkala(sumber,0.96f)
-           .permukaanRata(12.dp,SolidColor(latarTombol),
-            if(ditekan)SkyGlass.aksen(gelap) else SkyGlass.workspaceFieldOutline(gelap),
-            if(gelap&&!ditekan)0.8.dp else 1.2.dp)
+           .permukaanQuartzNumpad(gelap,progresTekan)
            // Semua tombol bereaksi pada pointerdown. Aksi jalan
            // sekali saat jari menyentuh dan tidak menunggu lepas.
            // Hapus tetap berulang selama ditahan.
@@ -2598,6 +2599,63 @@ private fun millisDariTanggal(t:LocalDate):Long=
     platformStyle=androidx.compose.ui.text.PlatformTextStyle(
      includeFontPadding=false)),maxLines=1,softWrap=false,
    overflow=TextOverflow.Visible)}
+}
+
+/**
+ * Clear Quartz khusus tombol numpad. Radius/ukuran/target sentuh
+ * identik dengan tombol sebelumnya; kaca induk tetap terlihat melalui
+ * tint, bukan diisi warna solid. Satu jalur, pantulan statis lokal,
+ * kontur optik lembut, tanpa blur/capture atau kilatan berulang.
+ * Brush dibangun sekali per ukuran/tema. Respons tekan hanya fase
+ * draw dan skala tekan yang sudah ada, tidak memicu reflow.
+ */
+private fun Modifier.permukaanQuartzNumpad(gelap:Boolean,tekan:State<Float>):Modifier{
+ val bentuk=RoundedCornerShape(12.dp)
+ return clip(bentuk).drawWithCache{
+  val jalur=Path().apply{
+   when(val garis=bentuk.createOutline(size,layoutDirection,this@drawWithCache)){
+    is Outline.Rectangle->addRect(garis.rect)
+    is Outline.Rounded->addRoundRect(garis.roundRect)
+    is Outline.Generic->addPath(garis.path)
+   }}
+  val tint=if(gelap)Color(0xFF152738).copy(alpha=.18f)
+   else Color(0xFFD6E8F3).copy(alpha=.20f)
+  val terang=if(gelap)Color(0xFF85AFC9) else Color.White
+  val refleksi=Brush.radialGradient(
+   colors=listOf(terang.copy(alpha=if(gelap).16f else .25f),Color.Transparent),
+   center=Offset(size.width*.16f,size.height*.10f),
+   radius=maxOf(size.width*.57f,size.height*.60f,1f))
+  val kontur=Brush.verticalGradient(
+   colors=if(gelap)listOf(Color(0xFF07111E).copy(alpha=.10f),
+    Color(0xFF07111E).copy(alpha=.16f))
+    else listOf(Color(0xFF8BB3CE).copy(alpha=.045f),
+     Color(0xFF8BB3CE).copy(alpha=.16f)))
+  val tepi=Brush.linearGradient(
+   0f to (if(gelap)Color(0xFFBED9EA) else Color.White).copy(
+    alpha=if(gelap).55f else .80f),
+   .34f to (if(gelap)Color(0xFF9BB6C8) else Color.White).copy(
+    alpha=if(gelap).17f else .28f),
+   .70f to (if(gelap)Color(0xFF9BB6C8) else Color.White).copy(
+    alpha=if(gelap).11f else .19f),
+   1f to (if(gelap)Color(0xFFBED9EA) else Color.White).copy(
+    alpha=if(gelap).30f else .40f),
+   start=Offset.Zero,end=Offset(size.width,size.height))
+  val aksen=SkyGlass.aksen(gelap)
+  val filmTekan=if(gelap)Color(0xFF1D354B) else Color(0xFF97BFD9)
+  val tebalKontur=2.6.dp.toPx()
+  val tebalTepi=1.35.dp.toPx()
+  onDrawBehind{
+   val f=tekan.value.coerceIn(0f,1f)
+   drawPath(jalur,tint)
+   drawPath(jalur,refleksi,alpha=1f-f*.7f)
+   drawPath(jalur,kontur,style=Stroke(width=tebalKontur))
+   drawPath(jalur,tepi,alpha=1f-f*.35f,style=Stroke(width=tebalTepi))
+   if(f>0f){
+    drawPath(jalur,filmTekan.copy(alpha=.20f*f))
+    drawPath(jalur,aksen.copy(alpha=.38f*f),style=Stroke(width=tebalTepi))
+   }
+  }
+ }
 }
 
 @Composable private fun IkonAksiWorkspace(jenis:String,warna:Color)=

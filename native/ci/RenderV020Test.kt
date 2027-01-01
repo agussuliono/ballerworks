@@ -921,6 +921,10 @@ class RenderV020Test{
   laporan(true)
   klik("Case Sisa Awal"); maju(700)
   tungguAda("Angka 1","numpad tidak terbuka")
+  // Kartu Hasil tetap dapat dijangkau tanpa menutup numpad.
+  nodeTag("viewport-laporan").performSemanticsAction(
+   androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
+  maju(900)
   // Kartu Hasil tidak terpotong kepala numpad: split
   // Counter Case dan Netto Pres di dalam kartu berakhir
   // di atas tepi atas numpad, dan pesan penjelas tetap
@@ -1149,6 +1153,46 @@ class RenderV020Test{
   maju(700)
   simpan("117-panel-folder-dibuka-gelap") }
 
+ /** Numpad owns only its keys. Original result card lives in the
+  * very same scroll viewport, not a second summary. */
+ private fun cekAdaptiveNumpad(suffix:String,angkaCase:String){
+  tungguTagTampil("kartu-tombol-numpad","numpad tidak tampil")
+  tungguTagAda("kartu-hasil-produksi","kartu asli hilang saat numpad")
+  check(!adaTag("kartu-ringkasan-numpad")&&!adaTag("ringkasan-numpad")){
+   "Ringkasan duplikat masih terpasang"}
+  val viewport=nodeTag("viewport-laporan").fetchSemanticsNode().boundsInWindow
+  val keypad=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
+  val fokus=nodeTag("sel-sisaCase").fetchSemanticsNode().boundsInWindow
+  check(fokus.height>0f&&fokus.top>=viewport.top&&fokus.bottom<=viewport.bottom){
+   "Sel aktif di luar viewport: $fokus vs $viewport"}
+  check(keypad.top-viewport.bottom>=24f){"viewport dan numpad menempel"}
+  val header=nodeTag("header-ballerworks").fetchSemanticsNode().boundsInWindow
+  simpan("glass-numpad-"+suffix)
+  nodeTag("viewport-laporan").performSemanticsAction(
+   androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
+  maju(900)
+  tungguTagTampil("kartu-hasil-produksi","hasil asli tidak terjangkau lewat gulir")
+  val kartu=nodeTag("kartu-hasil-produksi").fetchSemanticsNode().boundsInWindow
+  val case=nodeTag("hero-counter-case").fetchSemanticsNode().boundsInWindow
+  val netto=nodeTag("hero-netto-pres").fetchSemanticsNode().boundsInWindow
+  check(kartu.height>0&&kartu.top>=viewport.top&&kartu.bottom<=viewport.bottom){
+   "Kartu tidak utuh setelah gulir: $kartu vs $viewport"}
+  check(case.height>0&&netto.height>0&&case.bottom<=kartu.bottom&&netto.bottom<=kartu.bottom)
+  rule.onNodeWithContentDescription("Counter Case: "+angkaCase).assertIsDisplayed()
+  rule.onNodeWithContentDescription("Netto Pres: 28.930").assertIsDisplayed()
+  check(nodeTag("header-ballerworks").fetchSemanticsNode().boundsInWindow==header){
+   "Header ikut bergulir saat numpad"}
+  check(nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow==keypad){
+   "Numpad ikut bergulir"}
+  simpan("glass-numpad-scroll-"+suffix)
+  // Panah ke field berikutnya harus mengembalikan fokus tanpa
+  // menarik layar saat pengguna sekadar menggulir hasil.
+  klik("Pindah ke kolom berikutnya"); maju(900)
+  val fokusBerikut=nodeTag("sel-sisaBal").fetchSemanticsNode().boundsInWindow
+  check(fokusBerikut.height>0f&&fokusBerikut.top>=viewport.top&&fokusBerikut.bottom<=viewport.bottom){
+   "Fokus berikutnya tertutup: $fokusBerikut"}
+  simpan("glass-numpad-focus-next-"+suffix)
+ }
  private fun renderGlassReport(gelap:Boolean,suffix:String){
   laporanSeed(gelap,"33|2|33|22|53|23|379|28900||",null)
   simpan("glass-home-"+suffix)
@@ -1156,19 +1200,14 @@ class RenderV020Test{
   simpan("glass-rincian-"+suffix)
   klik("Tutup Rincian"); maju(900)
   klik("Case Sisa Awal"); maju(900)
-  tungguTagTampil("kartu-ringkasan-numpad","ringkasan tidak tampil")
-  tungguTagTampil("kartu-tombol-numpad","numpad tidak tampil")
-  val ringkasan=nodeTag("kartu-ringkasan-numpad").fetchSemanticsNode().boundsInWindow
-  val keypad=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
-  check(keypad.top-ringkasan.bottom>=12f){"numpad dan ringkasan menempel: "+(keypad.top-ringkasan.bottom)}
-  simpan("glass-numpad-"+suffix)
-  tekanBack(); maju(800); klik("Akhir Pekan"); maju(900)
+  cekAdaptiveNumpad(suffix,"349")
+  tekanBack(); maju(800)
+  check(!adaTag("kartu-tombol-numpad")){"numpad gagal menutup"}
+  simpan("glass-numpad-closed-"+suffix)
+  klik("Akhir Pekan"); maju(900)
   simpan("glass-weekend-"+suffix)
   klik("Case Sisa Awal"); maju(900)
-  val r=nodeTag("kartu-ringkasan-numpad").fetchSemanticsNode().boundsInWindow
-  val k=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
-  check(k.top-r.bottom>=12f){"numpad akhir pekan menempel"}
-  simpan("glass-weekend-numpad-"+suffix)
+  cekAdaptiveNumpad("weekend-"+suffix,"348")
  }
  @Test fun glassReportDark(){renderGlassReport(true,"dark")}
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
@@ -1197,6 +1236,67 @@ class RenderV020Test{
  fun glassCompactDark(){renderGlassReport(true,"compact-dark")}
  @Test @Config(qualifiers="w320dp-h640dp-notnight-xhdpi")
  fun glassCompactLight(){renderGlassReport(false,"compact-light")}
+ @Test @Config(qualifiers="w360dp-h780dp-night-xhdpi")
+ fun glassAdaptive360Dark(){renderGlassReport(true,"360-dark")}
+ @Test @Config(qualifiers="w360dp-h780dp-notnight-xhdpi")
+ fun glassAdaptive360Light(){renderGlassReport(false,"360-light")}
+ @Test @Config(qualifiers="w320dp-h640dp-night-xhdpi",fontScale=2.0f)
+ fun glassAdaptiveFontBesar(){
+  laporanSeed(true,"33|2|33|22|53|23|379|28900||",null)
+  klikTagSesudahGulirBilaPerlu("sel-sisaCase",true)
+  tungguTagTampil("kartu-tombol-numpad","numpad font besar")
+  tungguTagTampil("sel-sisaCase","sel aktif tertutup")
+  val viewport=nodeTag("viewport-laporan").fetchSemanticsNode().boundsInWindow
+  val keypad=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
+  check(keypad.top>=viewport.bottom)
+  simpan("glass-adaptive-font2-focus")
+  nodeTag("viewport-laporan").performSemanticsAction(
+   androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
+  maju(900)
+  check(adaTag("hero-counter-case")&&adaTag("hero-netto-pres"))
+  simpan("glass-adaptive-font2-scroll")
+ }
+ @Test fun glassQuartzPressDark(){renderQuartzPress(true,"dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun glassQuartzPressLight(){renderQuartzPress(false,"light")}
+ private fun renderQuartzPress(gelap:Boolean,suffix:String){
+  laporanSeed(gelap,"33|2|33|22|53|23|379|28900||",null)
+  klik("Case Sisa Awal"); maju(900)
+  val awal=nodeTag("sel-sisaCase").fetchSemanticsNode().config
+   .get(SemanticsProperties.ContentDescription).joinToString()
+  check(awal.contains("33"))
+  val tombol=nodeTag("numpad-key-5")
+  val bounds=tombol.fetchSemanticsNode().boundsInWindow
+  check(bounds.width>=96f&&bounds.height>=96f){"Target tombol <48dp: $bounds"}
+  simpan("glass-quartz-"+suffix+"-idle")
+  tombol.performTouchInput{down(center)}
+  maju(130)
+  simpan("glass-quartz-"+suffix+"-pressed")
+  tombol.performTouchInput{up()}
+  maju(900)
+  val akhir=nodeTag("sel-sisaCase").fetchSemanticsNode().config
+   .get(SemanticsProperties.ContentDescription).joinToString()
+  check(akhir.contains("335")&&!akhir.contains("3355")){"Digit tidak tepat satu kali: $akhir"}
+  simpan("glass-quartz-"+suffix+"-released")
+  klik("Hapus angka terakhir"); maju(900)
+  val kembali=nodeTag("sel-sisaCase").fetchSemanticsNode().config
+   .get(SemanticsProperties.ContentDescription).joinToString()
+  check(kembali==awal){"Hapus tidak mengembalikan input: $kembali / $awal"}
+ }
+ @Test fun glassAdaptiveZero(){
+  laporanSeed(true,"0|0|0|0|0|0|0|0||",null)
+  val sebelum=nodeTag("hero-counter-case").fetchSemanticsNode().config
+   .get(SemanticsProperties.ContentDescription)
+  klik("Case Sisa Awal"); maju(900)
+  nodeTag("viewport-laporan").performSemanticsAction(
+   androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
+  maju(900)
+  val sesudah=nodeTag("hero-counter-case").fetchSemanticsNode().config
+   .get(SemanticsProperties.ContentDescription)
+  check(sebelum==sesudah){"Semantik nol berubah: $sebelum / $sesudah"}
+  check(!adaTag("ringkasan-numpad"))
+  simpan("glass-adaptive-zero")
+ }
  @Test fun glassSettingsDark(){bukaAppPanelPengaturan("glass-dark")}
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
  fun glassSettingsLight(){bukaAppPanelPengaturan("glass-light")}
