@@ -1055,35 +1055,51 @@ private fun millisDariTanggal(t:LocalDate):Long=
       verticalAlignment=Alignment.Top){
       JudulHeader(Modifier.weight(1f,false))
       KapsulPekan()}
-     Row(Modifier.fillMaxWidth().padding(top=1.dp),
+     // Pada lebar efektif kecil (terutama font 200%) tanggal
+     // dan shift tidak boleh menghabiskan seluruh ruang mesin.
+     // Layout asli tetap identik untuk ukuran normal.
+     val konteksBertumpuk=skalaFont>1.3f&&lebarLayar.value/skalaFont<280f
+     @Composable fun Konteks(label:String,jenis:String,modifier:Modifier){
+      val sumberKonteks=remember(jenis){MutableInteractionSource()}
+      Box(modifier.heightIn(min=44.dp)
+       .clip(RoundedCornerShape(8.dp))
+       .background(if(band==jenis)SkyGlass.pilihanWorkspace(gelap) else Color.Transparent)
+       .tekanSkala(sumberKonteks)
+       .clickable(sumberKonteks,indication=null){
+        getarHalus(ctx,getar);aktif=null
+        ubahBand(if(band==jenis)null else jenis)}
+       .padding(horizontal=4.dp)
+       .testTag("konteks-$jenis")
+       .semantics(mergeDescendants=true){
+        contentDescription="$label — ketuk untuk mengubah"
+        if(band==jenis)selected=true},
+       contentAlignment=Alignment.Center){
+       Text(label,color=if(band==jenis)SkyGlass.aksen(gelap) else teks,
+        fontSize=13.sp,lineHeight=18.sp,
+        fontWeight=if(band==jenis)FontWeight.Bold else FontWeight.Medium,
+        maxLines=if(konteksBertumpuk)3 else 2,softWrap=true,
+        overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Start)}
+     }
+     val labelMesin=mesin.ifBlank{"Mesin"}
+     if(konteksBertumpuk)
+      Column(Modifier.fillMaxWidth().padding(top=1.dp)){
+       Konteks(fmtTgl,"tanggal",Modifier)
+       Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp),
+        verticalAlignment=Alignment.CenterVertically){
+        Konteks(labelMesin,"mesin",Modifier.weight(1f,false))
+        Text("·",color=SkyGlass.redup(gelap),fontSize=14.sp)
+        Konteks("Shift $shift","shift",Modifier)
+       }
+      }
+     else Row(Modifier.fillMaxWidth().padding(top=1.dp),
       horizontalArrangement=Arrangement.spacedBy(2.dp),
       verticalAlignment=Alignment.CenterVertically){
-      listOf(fmtTgl to "tanggal",
-       mesin.ifBlank{"Mesin"} to "mesin","Shift $shift" to "shift")
-       .forEachIndexed{i,(label,jenis)->
-        val sumberKonteks=remember(jenis){MutableInteractionSource()}
-        Box((if(jenis=="mesin")
-          Modifier.heightIn(min=44.dp).weight(1f,false)
-          else Modifier.heightIn(min=44.dp))
-          .clip(RoundedCornerShape(8.dp))
-          .background(if(band==jenis)SkyGlass.pilihanWorkspace(gelap) else Color.Transparent)
-          .tekanSkala(sumberKonteks)
-          .clickable(sumberKonteks,indication=null){
-           getarHalus(ctx,getar);aktif=null
-           ubahBand(if(band==jenis)null else jenis)}
-          .padding(horizontal=4.dp)
-          .semantics(mergeDescendants=true){
-           contentDescription="$label — ketuk untuk mengubah"
-           if(band==jenis)selected=true},
-         contentAlignment=Alignment.Center){
-         Text(label,
-          color=if(band==jenis)SkyGlass.aksen(gelap) else teks,
-          fontSize=13.sp,lineHeight=18.sp,
-          fontWeight=if(band==jenis)FontWeight.Bold
-           else FontWeight.Medium,
-          maxLines=2,softWrap=true,
-          overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Start)}
-        if(i<2)Text("·",color=SkyGlass.redup(gelap),fontSize=14.sp)}}
+      Konteks(fmtTgl,"tanggal",Modifier)
+      Text("·",color=SkyGlass.redup(gelap),fontSize=14.sp)
+      Konteks(labelMesin,"mesin",Modifier.weight(1f,false))
+      Text("·",color=SkyGlass.redup(gelap),fontSize=14.sp)
+      Konteks("Shift $shift","shift",Modifier)
+     }
      // Band melar satu progres untuk tinggi dan alpha dan tinggi
      // kartu entry. Isi dibekukan selama exit sehingga tidak
      // menyusut mendadak dan tidak bermorfologi jadi Mesin.
@@ -1461,6 +1477,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         horizontalArrangement=Arrangement.spacedBy(8.dp)){
         Text("Flexlink",color=SkyGlass.redup(gelap),fontSize=11.sp,
          lineHeight=16.5.sp,fontWeight=FontWeight.SemiBold)
+        val statusMembungkus=skalaFont>1.3f
         val selisih=hasilTampil.selisihFlexlink
         val teksSelisih=selisih?.let{
          if(it>0)"+${HitungProduksi.fmt(it)}"
@@ -1474,7 +1491,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
         when{
          selisih==null->Text("Belum diperiksa",fontSize=12.sp,
           lineHeight=16.sp,fontWeight=FontWeight.SemiBold,
-          color=warnaFlex,maxLines=1,softWrap=false,
+          color=warnaFlex,maxLines=if(statusMembungkus)3 else 1,softWrap=statusMembungkus,
           overflow=TextOverflow.Ellipsis,
           modifier=Modifier.weight(1f).testTag("status-flexlink")
            .padding(vertical=6.dp))
@@ -1483,7 +1500,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
           fontWeight=FontWeight.Bold,color=warnaFlex,
           style=TextStyle(fontFeatureSettings="tnum",
            fontFamily=FontPlusJakartaSans),
-          maxLines=1,softWrap=false,
+          maxLines=if(statusMembungkus)3 else 1,softWrap=statusMembungkus,
           overflow=TextOverflow.Ellipsis,
           modifier=Modifier.weight(1f).testTag("status-flexlink")
            .padding(vertical=6.dp)
@@ -1497,7 +1514,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
            else SkyGlass.warn(gelap),
           style=TextStyle(fontFeatureSettings="tnum",
            fontFamily=FontPlusJakartaSans),
-          maxLines=1,softWrap=false,
+          maxLines=if(statusMembungkus)3 else 1,softWrap=statusMembungkus,
           overflow=TextOverflow.Ellipsis,
           modifier=Modifier.weight(1f).testTag("status-flexlink")
            .padding(vertical=6.dp)
@@ -1858,7 +1875,16 @@ private fun millisDariTanggal(t:LocalDate):Long=
             "+"->IkonFacet("plus",warnaIkon,34.dp)
             "kiri"->IkonChevron(warnaIkon,30.dp,kiri=true,tebal=2.2f)
             "kanan"->IkonChevron(warnaIkon,26.dp,tebal=2.1f)
-            "tutup"->Text("Tutup",color=SkyGlass.aksen(gelap),fontSize=12.sp,lineHeight=16.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
+            "tutup"->if(skalaFont>1.3f)
+             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=4.dp),
+              contentAlignment=Alignment.Center){
+              val ukuran=ukuranLabelPasSp(12f,maxWidth.value,5,skalaFont)
+              Text("Tutup",color=SkyGlass.aksen(gelap),fontSize=ukuran.sp,
+               lineHeight=(ukuran*1.35f).sp,fontWeight=FontWeight.SemiBold,
+               maxLines=1,softWrap=false)
+             }
+            else Text("Tutup",color=SkyGlass.aksen(gelap),fontSize=12.sp,
+             lineHeight=16.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
             else->Text(t,color=warnaIkon,fontSize=23.sp,
              lineHeight=32.sp,fontWeight=FontWeight.SemiBold,
              style=TextStyle(fontFeatureSettings="tnum",

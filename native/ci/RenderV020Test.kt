@@ -1245,8 +1245,15 @@ class RenderV020Test{
  @Test @Config(qualifiers="w360dp-h780dp-notnight-xhdpi")
  fun glassAdaptive360Light(){renderGlassReport(false,"360-light")}
  @Test @Config(qualifiers="w320dp-h640dp-night-xhdpi",fontScale=2.0f)
- fun glassAdaptiveFontBesar(){
-  laporanSeed(true,"33|2|33|22|53|23|379|28900||",null)
+ fun glassAdaptiveFontBesar(){renderAdaptiveFontBesar(true,"dark")}
+ @Test @Config(qualifiers="w320dp-h640dp-notnight-xhdpi",fontScale=2.0f)
+ fun glassAdaptiveFontBesarLight(){renderAdaptiveFontBesar(false,"light")}
+ private fun renderAdaptiveFontBesar(gelap:Boolean,suffix:String){
+  laporanSeed(gelap,"33|2|33|22|53|23|379|28900||",null)
+  val mesin=nodeTag("konteks-mesin").fetchSemanticsNode().boundsInWindow
+  check(mesin.width>=140f){"Ruang nama mesin terlalu sempit: $mesin"}
+  rule.onNodeWithText("LPM3",useUnmergedTree=true).assertIsDisplayed()
+  simpan("glass-adaptive-font2-home-"+suffix)
   klikTagSesudahGulirBilaPerlu("sel-sisaCase",true)
   tungguTagTampil("kartu-tombol-numpad","numpad font besar")
   tungguTagTampil("sel-sisaCase","sel aktif tertutup")
@@ -1254,7 +1261,7 @@ class RenderV020Test{
   maju(1200); rule.waitForIdle()
   val viewport=nodeTag("viewport-laporan").fetchSemanticsNode().boundsInWindow
   val keypad=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
-  simpan("glass-adaptive-font2-focus")
+  simpan("glass-adaptive-font2-focus-"+suffix)
   check(keypad.top-viewport.bottom>=24f){
    "Font 200%: keypad $keypad vs viewport $viewport"}
   val fokus=nodeTag("sel-sisaCase").fetchSemanticsNode().boundsInWindow
@@ -1264,7 +1271,12 @@ class RenderV020Test{
    androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
   maju(900)
   check(adaTag("hero-counter-case")&&adaTag("hero-netto-pres"))
-  simpan("glass-adaptive-font2-scroll")
+  simpan("glass-adaptive-font2-scroll-"+suffix)
+  // The status itself can be brought fully into the safe viewport.
+  nodeTag("status-flexlink").performScrollTo()
+  maju(900)
+  rule.onNodeWithText("Cocok +30 Pres",useUnmergedTree=true).assertIsDisplayed()
+  simpan("glass-adaptive-font2-status-"+suffix)
  }
  @Test fun glassQuartzPressDark(){renderQuartzPress(true,"dark")}
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
