@@ -48,7 +48,20 @@ jobs:
       - name: Candidate regression tests
         if: matrix.surface == 'candidate'
         run: gradle --project-dir "$NATIVE_DIR" :core-domain:test testDebugUnitTest --no-daemon --max-workers=2
-      - name: Render actual Compose screens
+      - name: Build side-by-side preview from unpatched source
+        if: matrix.surface == 'candidate'
+        run: |
+          set -euo pipefail
+          gradle --project-dir "$NATIVE_DIR" :app:assembleDebug --no-daemon --max-workers=2 -PballerworksPreview=true
+          mkdir -p "$GITHUB_WORKSPACE/preview-apk"
+          cp "$NATIVE_DIR/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/preview-apk/BallerWorks-Preview.apk"
+          cd "$GITHUB_WORKSPACE/preview-apk"
+          sha256sum BallerWorks-Preview.apk > BallerWorks-Preview.apk.sha256
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD HEAD^{tree} > source.txt
+          sdk_tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$sdk_tools/apksigner" verify --verbose --print-certs BallerWorks-Preview.apk > signing.txt
+          "$sdk_tools/aapt" dump badging BallerWorks-Preview.apk > badging.txt
+      - name: Render actual Compose screens (full suite)
         if: always()
         env:
           RENDER_OUT: "${{ github.workspace }}/render-out"
@@ -56,7 +69,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RENDER_OUT"
           python3 "$NATIVE_DIR/ci/render-patch.py"
-          gradle --project-dir "$NATIVE_DIR" :app:testDebugUnitTest --no-daemon --max-workers=2 -PballerworksPreview=true --tests 'id.ballerworks.app.RenderV020Test.glass*'
+          gradle --project-dir "$NATIVE_DIR" :app:testDebugUnitTest --no-daemon --max-workers=2 -PballerworksPreview=true --tests 'id.ballerworks.app.RenderV020Test'
       - name: Upload screenshots and test evidence (even if failed)
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,3 +79,10 @@ jobs:
             render-out/**
             ${{ env.NATIVE_DIR }}/**/build/test-results/test*/**
           if-no-files-found: warn
+      - name: Upload preview only after candidate tests pass
+        if: success() && matrix.surface == 'candidate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-preview-${{ github.run_id }}
+          path: preview-apk/**
+          if-no-files-found: error
