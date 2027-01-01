@@ -1751,7 +1751,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      .navigationBarsPadding().padding(start=16.dp,end=16.dp,bottom=12.dp)){
      Column(Modifier.widthIn(max=736.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
-      .workspaceGlass(gelap,22.dp,false)
+      .trayCeramic(gelap,22.dp)
       .padding(horizontal=8.dp,vertical=6.dp),
       verticalArrangement=Arrangement.spacedBy(2.dp)){
       @Composable fun TombolDock(label:String,tinggi:Dp,
@@ -1773,7 +1773,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
          getarHalus(ctx,getar);aksi()},
         contentAlignment=Alignment.Center){
         Box(Modifier.fillMaxWidth().heightIn(min=tinggi)
-         .then(if(label=="Kirim ke WA")Modifier.permukaanRata(15.dp,SkyGlass.brushTombolUtama(gelap),Color.White.copy(alpha=if(gelap).07f else .10f),0.5.dp)
+         .then(if(label=="Kirim ke WA")Modifier.aksiCeramic(gelap,15.dp)
           else Modifier),
          contentAlignment=Alignment.Center){
          val warnaAksi=if(label=="Kirim ke WA")SkyGlass.diAksen(gelap) else teks
@@ -1823,7 +1823,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
      Column(Modifier.widthIn(max=744.dp)
       .align(Alignment.CenterHorizontally).fillMaxWidth()
       .testTag("kartu-tombol-numpad")
-      .workspaceGlass(gelap,22.dp,false)
+      .trayCeramic(gelap,22.dp)
       .padding(horizontal=8.dp,vertical=8.dp),
       verticalArrangement=Arrangement.spacedBy(6.dp)){
       // Four-column grid; wide zero spans two columns in bottom row.
@@ -1944,7 +1944,8 @@ private fun millisDariTanggal(t:LocalDate):Long=
     .graphicsLayer{
      val f=faktorBayangan.value.coerceIn(0f,1f)
      // Bayangan lembar dikurangi selama bergerak.
-     shadowElevation=with(densitasDialog){0.dp.toPx()}*f*f
+     shadowElevation=with(densitasDialog){CeramicSlate.ElevasiPanel.toPx()}*f*f
+     ambientShadowColor=SkyGlass.bayanganKartu(gelap);spotShadowColor=SkyGlass.bayanganKartu(gelap)
      shape=RoundedCornerShape(topStart=SkyGlass.radius(gelap),topEnd=SkyGlass.radius(gelap))
      clip=false}
     .permukaanRata(
@@ -2210,7 +2211,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
   val dDus=n("totalCase")-n("sisaCase")
   val dBal=totalBalR-n("sisaBal");val dPres=totalPresR-n("sisaPres")
   Box(Modifier.fillMaxSize()
-   .background(SkyGlass.permukaanLembar(gelap))
+   .latarCeramic(gelap)
    .telanGestur()){
    BoxWithConstraints(Modifier.fillMaxSize()){
    Column(Modifier.align(Alignment.TopCenter)
@@ -2238,8 +2239,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        modifier=Modifier.padding(top=2.dp))}
      val sumberTutup=remember{MutableInteractionSource()}
      Box(Modifier.heightIn(min=48.dp).widthIn(min=48.dp)
-      .permukaanRata(SkyGlass.RadiusKartu,
-       SkyGlass.permukaanDalam(gelap),null)
+      .keyCeramic(gelap,SkyGlass.RadiusKartu)
       .tekanSkala(sumberTutup)
       .clickable(sumberTutup,indication=null){
        getarHalus(ctx,getar);rincian=false}
@@ -2654,37 +2654,15 @@ private fun millisDariTanggal(t:LocalDate):Long=
  * Brush dibangun sekali per ukuran/tema. Respons tekan hanya fase
  * draw dan skala tekan yang sudah ada, tidak memicu reflow.
  */
-private fun Modifier.permukaanQuartzNumpad(gelap:Boolean,tekan:State<Float>):Modifier{
- val bentuk=RoundedCornerShape(12.dp)
- return clip(bentuk).drawWithCache{
-  val jalur=Path().apply{
-   when(val garis=bentuk.createOutline(size,layoutDirection,this@drawWithCache)){
-    is Outline.Rectangle->addRect(garis.rect)
-    is Outline.Rounded->addRoundRect(garis.roundRect)
-    is Outline.Generic->addPath(garis.path)
-   }}
-  val tint=SkyGlass.quartzTint(gelap)
-  val refleksi=Brush.radialGradient(
-   colors=listOf(SkyGlass.quartzRefleksi(gelap),Color.Transparent),
-   center=Offset(size.width*.16f,size.height*.10f),
-   radius=maxOf(size.width*.72f,size.height*.76f,1f))
-  // One quiet edge, no double contour. Shape and touch target unchanged.
-  val tepi=SkyGlass.brushTepiKaca(gelap)
-  val aksen=SkyGlass.aksen(gelap)
-  val filmTekan=if(gelap)Color(0xFF1D354B) else Color(0xFF97BFD9)
-  val tebalTepi=SkyGlass.LebarRimDekoratif.toPx()
+private fun Modifier.permukaanQuartzNumpad(gelap:Boolean,tekan:State<Float>):Modifier=
+ keyCeramic(gelap,12.dp).drawWithCache{
+  val p=CeramicSlate.palet(gelap)
+  // Existing press progress changes only the local key tone and scale; no rim.
   onDrawBehind{
    val f=tekan.value.coerceIn(0f,1f)
-   drawPath(jalur,tint)
-   drawPath(jalur,refleksi,alpha=1f-f*.7f)
-   drawPath(jalur,tepi,alpha=1f-f*.35f,style=Stroke(width=tebalTepi))
-   if(f>0f){
-    drawPath(jalur,filmTekan.copy(alpha=.20f*f))
-    drawPath(jalur,aksen.copy(alpha=.26f*f),style=Stroke(width=tebalTepi))
-   }
+   if(f>0f)drawRect(p.bayanganDalam.copy(alpha=.24f*f))
   }
  }
-}
 
 @Composable private fun IkonAksiWorkspace(jenis:String,warna:Color)=
  IkonFacet(if(jenis=="rincian")"details" else "send",warna,18.dp)

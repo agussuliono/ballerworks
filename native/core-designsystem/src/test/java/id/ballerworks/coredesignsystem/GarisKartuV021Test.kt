@@ -56,44 +56,20 @@ class GarisKartuV021Test{
   assertEquals(1f,SkyGlass.tepi(true).alpha)
   assertEquals(1f,SkyGlass.tepi(false).alpha)}
 
- @Test fun tepiKecilDanSelTidakTerang(){
-  // Pil, tombol kecil, bidang teks tidak fokus, dan sel
-  // entry tidak aktif memakai token ini: wajib menyatu.
-  assertTrue(kontras(campur(SkyGlass.tepi(true),SkyGlass.PermukaanGelap),
-   SkyGlass.PermukaanGelap)<2.0)
-  assertTrue(kontras(SkyGlass.tepi(false),
-   SkyGlass.PermukaanTerang)<2.0)
-  // v0.28 sel Gelap diperdalam tembus cahaya
-  // (BF060A20) dan border sel tidak aktif kini
-  // gradasi ungu biru brushTepiInput yang memang
-  // terlihat; tepiSel tinggal alas di bawahnya.
-  // Kontras alas persis 1,353 Gelap dan 1,212
-  // Terang terhadap RGB sel, jadi batas alas 1,4
-  // dan gradasi di atasnya wajib terlihat tetapi
-  // tidak neon: komposit stop v0.29 persis Gelap
-  // 4,274 dan 7,562 dan Terang 3,030 dan 1,752
-  // sesudah border input ungu biru dipertegas menuju
-  // kedekatan 95; batas atas 8,0 dinyatakan terbuka.
-  assertTrue(kontras(SkyGlass.tepiSel(true),
-   SkyGlass.SelCekungGelapAtas)<1.4)
-  assertTrue(kontras(SkyGlass.tepiSel(true),
-   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))<2.0)
-  assertTrue(kontras(SkyGlass.tepiSel(false),
-   SkyGlass.SelCekungTerangAtas)<1.4)
-  assertTrue(kontras(SkyGlass.tepiSel(false),
-   campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang))<1.4)
-  val selGelap=campur(SkyGlass.SelCekungGelapAtas,
-   campur(SkyGlass.KartuAuroraGelapAtas,SkyGlass.LatarGelap))
-  listOf(SkyGlass.TepiInputGelapA,
-   SkyGlass.TepiInputGelapB).forEach{
-   assertTrue(kontras(campur(it,selGelap),selGelap)
-    in 1.05..8.0)}
-  val selTerang=campur(SkyGlass.SelCekungTerangAtas,
-   campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang))
-  listOf(SkyGlass.TepiInputTerangA,
-   SkyGlass.TepiInputTerangB).forEach{
-   assertTrue(kontras(campur(it,selTerang),selTerang)
-    in 1.4..8.0)}}
+ @Test fun selCeramicCekungTanpaOutlineBawaan(){
+  for(gelap in listOf(true,false)){
+   val p=CeramicSlate.palet(gelap)
+   assertNull(SkyGlass.workspaceFieldOutline(gelap))
+   assertEquals(0f,SkyGlass.LebarTepiFieldTenang.value)
+   listOf(p.fieldAtas,p.fieldBawah).forEach{
+    assertEquals(1f,it.alpha)
+    assertTrue(luminansi(it)<luminansi(p.panelBawah))
+    assertTrue(kontras(SkyGlass.angkaEntry(gelap),it)>=4.5)
+   }
+   assertTrue(kontras(p.fokus,p.fieldAtas)>=3.0)
+   assertTrue(kontras(p.fokus,p.panelAtas)>=3.0)
+  }
+ }
 
  @Test fun gradasiDanBayanganMembedakanKartu(){
   // Tanpa garis, gradasi kartu wajib tetap terpisah dari
@@ -109,27 +85,26 @@ class GarisKartuV021Test{
   kartuTerang.forEach{
    assertTrue(kontras(it,SkyGlass.LatarTerang)>1.01,
     "kartu Terang vs latar ${kontras(it,SkyGlass.LatarTerang)}")}
-  assertTrue(SkyGlass.elevasiKartu(true).value==0f)
-  assertTrue(SkyGlass.elevasiKartu(false).value==0f)
-  assertTrue(SkyGlass.bayanganKartu(true).alpha==0f)
-  assertTrue(SkyGlass.bayanganKartu(false).alpha==0f)
-  // Highlight tepi atas ada tetapi tipis dan tidak pekat.
-  assertTrue(SkyGlass.sorotTepiAtas(true).alpha in 0.05f..0.10f)
-  assertTrue(SkyGlass.sorotTepiAtas(false).alpha in 0.10f..0.20f)}
+  assertEquals(CeramicSlate.ElevasiPanel,SkyGlass.elevasiKartu(true))
+  assertEquals(CeramicSlate.ElevasiPanel,SkyGlass.elevasiKartu(false))
+  assertTrue(SkyGlass.bayanganKartu(true).alpha in .37f..0.39f)
+  assertTrue(SkyGlass.bayanganKartu(false).alpha in .23f..0.25f)
+  assertEquals(0f,SkyGlass.sorotTepiAtas(true).alpha)
+  assertEquals(0f,SkyGlass.sorotTepiAtas(false).alpha)
+ }
 
- @Test fun materialQuietGlassSeparatesDecorationFromFeedback(){
-  // Decorative highlights may not compete with focus and error states.
-  assertTrue(SkyGlass.LebarRimDekoratif.value<=1f)
-  assertTrue(SkyGlass.LebarTepiFieldTenang.value<SkyGlass.LebarGarisAktif.value)
-  for (gelap in listOf(true,false)){
-   assertTrue(SkyGlass.refleksiKaca(gelap).alpha<=.125f)
-   assertTrue(SkyGlass.pantulanKaca(gelap).alpha<=.08f)
-   assertTrue(SkyGlass.quartzRefleksi(gelap).alpha<=.105f)
-   assertTrue(SkyGlass.quartzTint(gelap).alpha in .18f..0.45f)
+ @Test fun ceramicRemovesOpticalDecorationKeepsState(){
+  assertEquals(0f,SkyGlass.LebarRimDekoratif.value)
+  assertEquals(0f,SkyGlass.LebarTepiFieldTenang.value)
+  assertTrue(CeramicSlate.LebarFokus.value>=1f)
+  for(gelap in listOf(true,false)){
+   assertEquals(0f,SkyGlass.refleksiKaca(gelap).alpha)
+   assertEquals(0f,SkyGlass.pantulanKaca(gelap).alpha)
+   assertEquals(0f,SkyGlass.quartzRefleksi(gelap).alpha)
+   assertEquals(1f,SkyGlass.quartzTint(gelap).alpha)
   }
-  for (tepi in listOf(SkyGlass.TepiKacaGelapA,SkyGlass.TepiKacaGelapB,
-   SkyGlass.TepiKacaTerangA,SkyGlass.TepiKacaTerangB))
-   assertTrue(tepi.alpha<=.15f)
+  for(tepi in listOf(SkyGlass.TepiKacaGelapA,SkyGlass.TepiKacaGelapB,
+    SkyGlass.TepiKacaTerangA,SkyGlass.TepiKacaTerangB))assertEquals(0f,tepi.alpha)
  }
 
  @Test fun garisAktifSangatTipisTetapiTerlihat(){

@@ -185,30 +185,18 @@ internal fun indeksFotoTerakhirGaleri(kunciTerlihat:List<Any>,indeksFoto:Map<Str
 internal fun perluHalamanGaleri(jumlahFoto:Int,indeksTerakhir:Int):Boolean=
  jumlahFoto>0&&indeksTerakhir>=0&&indeksTerakhir>=jumlahFoto-24
 
-/** Token G2 yang disetujui: aurora lembut, satu permukaan filter/aksi.
- * Warna lokal ini sengaja tidak merombak editor atau tema Laporan. */
-private data class PaletGaleriG2(val latar:Color,val permukaan:Color,
+/** G2 geometry/selection stay native. Ceramic Slate is shared chrome only. */
+private data class PaletGaleriG2(val gelap:Boolean,val permukaan:Color,
  val garis:Color,val teks:Color,val redup:Color,val aksen:Color,val diAksen:Color,
- val field:Color,val pilihan:Color,val auroraA:Color,val auroraB:Color)
-private fun paletGaleriG2(gelap:Boolean)=if(gelap)PaletGaleriG2(
- Color(0xFF0D1B2B),Color(0xFF1A2B3D),Color(0xFF496476),Color(0xFFF1F7FC),
- Color(0xFFB7CCDD),Color(0xFF81E4EB),Color(0xFF132B35),Color(0xFF172C3E),
- Color(0xFF315A6C),Color(0xFF215567),Color(0xFF43385F))
- else PaletGaleriG2(Color(0xFFEAF1FA),Color(0xFFF4F9FF),Color(0xFFB7CEDF),
- Color(0xFF18334B),Color(0xFF4A6178),Color(0xFF245DB2),Color.White,
- Color(0xFFE1EAF4),Color(0xFFD4E4FB),Color(0xFFB4E9F2),Color(0xFFD1C7F5))
-private fun Modifier.latarGaleriG2(palet:PaletGaleriG2)=drawWithCache{
- // Dua medan cahaya eliptis statis dalam koordinat normalisasi;
- // mengikuti geometri preview G2 tanpa blur/capture atau animasi berat.
- val a=Brush.radialGradient(listOf(palet.auroraA.copy(alpha=.8f),palet.auroraA.copy(alpha=0f)),
-  center=Offset(.03f,.08f),radius=.75f)
- val b=Brush.radialGradient(listOf(palet.auroraB.copy(alpha=.8f),palet.auroraB.copy(alpha=0f)),
-  center=Offset(.98f,.86f),radius=.75f)
- onDrawBehind{
-  drawRect(palet.latar)
-  scale(size.width,size.height,pivot=Offset.Zero){
-   drawRect(a,size=ComposeSize(1f,1f));drawRect(b,size=ComposeSize(1f,1f))}}}
-
+ val field:Color,val pilihan:Color)
+private fun paletGaleriG2(gelap:Boolean):PaletGaleriG2{
+ val p=CeramicSlate.palet(gelap)
+ return if(gelap)PaletGaleriG2(true,p.panelAtas,p.sekat,Color(0xFFF1F7FC),
+  Color(0xFFB7CCDD),Color(0xFF81E4EB),Color(0xFF132B35),p.fieldAtas,p.pilihanAtas)
+ else PaletGaleriG2(false,p.panelAtas,p.sekat,Color(0xFF18334B),
+  Color(0xFF4A6178),Color(0xFF245DB2),Color.White,p.fieldAtas,p.pilihanAtas)
+}
+private fun Modifier.latarGaleriG2(palet:PaletGaleriG2)=latarCeramic(palet.gelap)
 
 /** Status izin galeri: TERBATAS hanya Android 14+ saat pengguna
  * memilih sebagian foto (READ_MEDIA_VISUAL_USER_SELECTED) tanpa
@@ -602,7 +590,7 @@ private val izinThumb=Semaphore(4)
    Text("Pilih Foto",color=teks,fontSize=23.sp,lineHeight=30.sp,
     fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f).semantics{heading()})}
   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp)
-   .opticalGlass(gelap,13.dp,SolidColor(palet.permukaan.copy(alpha=if(gelap).74f else .95f))).then(latarSemantik),
+   .panelCeramic(gelap,13.dp).then(latarSemantik),
    verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.weight(1f).heightIn(min=49.dp)
     .clickable(enabled=!panelTerbuka){
@@ -643,9 +631,7 @@ private val izinThumb=Semaphore(4)
      fontSize=13.sp,lineHeight=19.5.sp,
      fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
     Box(Modifier.heightIn(min=48.dp)
-     .clip(BentukRadiusKartu)
-     .background(SkyGlass.permukaanSel(gelap))
-     .border(1.dp,garis,BentukRadiusKartu)
+     .keyCeramic(gelap,SkyGlass.RadiusKartu)
      .clickable(enabled=!panelTerbuka){
       pernahMinta=true;mintaIzin.launch(izinGaleriDiminta())}
      .padding(horizontal=14.dp,vertical=10.dp)
@@ -760,7 +746,7 @@ private val izinThumb=Semaphore(4)
   // Aksi utama berada di luar LazyGrid: tidak menutupi foto atau nav bar.
   // Tray hanya masuk komposisi saat ada pilihan. Tombol tetap 48dp
   // pada kedua kondisi, termasuk teks peringatan batas maksimum.
-  Column(Modifier.fillMaxWidth().opticalGlass(gelap,0.dp,SolidColor(panelKaca.copy(alpha=if(gelap).78f else .95f)),flat=true)
+  Column(Modifier.fillMaxWidth().trayCeramic(gelap,0.dp,flat=true)
    .then(latarSemantik).navigationBarsPadding()
    .testTag("g2-gallery-footer")){
    Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,
@@ -808,8 +794,8 @@ private val izinThumb=Semaphore(4)
        .semantics{liveRegion=LiveRegionMode.Polite;contentDescription=pesan})}
     val aktif=dipilih.isNotEmpty()
     Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
-     .clip(RoundedCornerShape(13.dp))
-     .background(if(aktif)aksen else palet.field)
+     .then(if(aktif)Modifier.aksiCeramic(gelap,13.dp)
+      else Modifier.fieldCeramic(gelap,RoundedCornerShape(13.dp)))
      .clickable(enabled=aktif&&!panelTerbuka){onSelesai(dipilih)}
      .padding(horizontal=16.dp,vertical=6.dp)
      .testTag("g2-gallery-selesai")

@@ -56,7 +56,7 @@ class TemaV022Test{
   // Sapphire: latar biru pekat, kartu glass biru lebih
   // terang dari latar di semua stop.
   assertEquals(Color(0xFF091525),SkyGlass.LatarGelap)
-  assertEquals(Color(0xFF68A8D0).copy(alpha=.36f),SkyGlass.KartuAuroraGelapAtas)
+  assertEquals(Color(0xFF293C51),SkyGlass.KartuAuroraGelapAtas)
   kartuGelap.forEach{
    // Kontrak material baru: permukaan kartu terpisah lembut
    // dari latar charcoal, tanpa mengunci hue ke Sapphire lama.
@@ -64,7 +64,7 @@ class TemaV022Test{
     "kartu Gelap vs latar ${kontras(it,SkyGlass.LatarGelap)}")}
   // Tema terang: latar ivory, kartu off-white dengan pemisahan halus.
   assertEquals(Color(0xFFD0E5F9),SkyGlass.LatarTerang)
-  assertEquals(Color(0xFFFFFFFF).copy(alpha=.74f),SkyGlass.KartuAuroraTerangAtas)
+  assertEquals(Color(0xFFFCFDFF),SkyGlass.KartuAuroraTerangAtas)
   kartuTerang.forEach{
    // Stop bawah E4EFF5 sengaja sedikit lebih gelap dari
    // latar EDEFF8 (luminansi 0,848 lawan 0,865) supaya
@@ -93,8 +93,7 @@ class TemaV022Test{
    SkyGlass.KartuHasilTerangAtas,
    SkyGlass.KartuHasilTerangTengah,
    SkyGlass.KartuHasilTerangBawah).forEach{
-   assertTrue(it.alpha in .20f..0.85f,
-    "alpha kaca halus ${it.alpha}")}
+   assertEquals(1f,it.alpha)}
   assertEquals(Color(0xFF33465F),SkyGlass.SekatKilatGelap)
   assertEquals(Color(0xFFFFFFFF),SkyGlass.SekatKilatTerang)
   (angkaGelap+angkaTerang).forEach{
@@ -120,29 +119,18 @@ class TemaV022Test{
    assertTrue(kontras(SkyGlass.angkaEntry(true),sel)>=4.5)
    assertTrue(kontras(SkyGlass.redupPlaceholder(true),sel)>=4.5)}}
 
- @Test fun entryTerangPutihBersihSedikitTimbul(){
-  // Putih Bersih persis di atas, hampir putih di bawah:
-  // lebih terang dari stop tengah/bawah kartu Pearl
-  // sehingga terbaca timbul, bukan cekung pekat lama.
-  assertEquals(Color.White,SkyGlass.SelCekungTerangAtas)
-  assertEquals(Color(0xFFF5FBFF),SkyGlass.SelCekungTerangBawah)
-  // v5.12 asli: sel putih bersih sama stop tengah
-  // kartu putih dan lebih terang dari stop bawah
-  // kartu EDE7FB sehingga terbaca timbul.
-  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>
-   luminansi(SkyGlass.KartuAuroraTerangTengah))
-  assertTrue(luminansi(SkyGlass.SelCekungTerangAtas)>
-   luminansi(SkyGlass.KartuAuroraTerangBawah))
-  listOf(SkyGlass.SelCekungTerangAtas,
-   SkyGlass.SelCekungTerangBawah).forEach{sel->
+ @Test fun entryTerangKeramikCekungKontras(){
+  assertEquals(Color(0xFFE0E7EF),SkyGlass.SelCekungTerangAtas)
+  assertEquals(Color(0xFFE9EEF4),SkyGlass.SelCekungTerangBawah)
+  for(sel in listOf(SkyGlass.SelCekungTerangAtas,SkyGlass.SelCekungTerangBawah)){
+   assertTrue(luminansi(sel)<luminansi(SkyGlass.KartuAuroraTerangBawah))
    assertTrue(kontras(SkyGlass.angkaEntry(false),sel)>=4.5)
    assertTrue(kontras(SkyGlass.teks(false),sel)>=4.5)
-   assertTrue(kontras(SkyGlass.redupPlaceholder(false),sel)>=4.5)}
-  // Bayangan halus penopang timbul tetap ada dan tipis.
-  // Alpha v0.26 0,22 tersimpan terkuantisasi
-  // 56/255=0,2196 pada Color; batas atas 0,24.
-  assertTrue(SkyGlass.BayanganTerang.alpha ==0f)
-  assertTrue(SkyGlass.elevasiKartu(false).value==0f)}
+   assertTrue(kontras(SkyGlass.redupPlaceholder(false),sel)>=4.5)
+  }
+  assertTrue(SkyGlass.BayanganTerang.alpha in .23f..0.25f)
+  assertEquals(CeramicSlate.ElevasiPanel,SkyGlass.elevasiKartu(false))
+ }
 
  @Test fun angkaHasilV512KontrasDanSetara(){
   // v5.12 asli: hasil Gelap lime A3E635 dengan stop

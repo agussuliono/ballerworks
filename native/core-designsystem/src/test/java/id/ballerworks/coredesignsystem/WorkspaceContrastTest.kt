@@ -29,14 +29,19 @@ class WorkspaceContrastTest {
    }
   }
  }
- @Test fun obsidianDarkControlsRemainDistinctWithoutChangingLightTheme(){
-  val edge=requireNotNull(SkyGlass.workspaceFieldOutline(true))
-  assertEquals(null,SkyGlass.workspaceFieldOutline(false))
-  for(bg in listOf(Color(0xFF0C1826),Color(0xFF172235),Color(0xFF28374B),Color(0xFF3A4756))){
-   assertTrue(contrast(edge,bg)>=3.0,"Boundary on $bg")
-   val field=SkyGlass.workspaceField(true,false).compositeOver(bg)
-   assertTrue(contrast(edge,field)>=3.0,"Boundary against field $field")
-   assertTrue(contrast(SkyGlass.angkaEntry(true),field)>=4.5)
+ @Test fun ceramicFieldsUseDepthAndRetainFocusErrorContrast(){
+  for(gelap in listOf(true,false)){
+   val p=CeramicSlate.palet(gelap)
+   assertEquals(null,SkyGlass.workspaceFieldOutline(gelap))
+   for(panel in listOf(p.panelAtas,p.panelBawah)){
+    for(field in listOf(p.fieldAtas,p.fieldBawah)){
+     assertTrue(lum(field)<lum(panel),"Recessed field $gelap")
+     assertTrue(contrast(SkyGlass.angkaEntry(gelap),field)>=4.5)
+     assertTrue(contrast(p.fokus,field)>=3.0)
+     assertTrue(contrast(p.fokus,panel)>=3.0)
+     assertTrue(contrast(SkyGlass.warn(gelap),field)>=3.0)
+    }
+   }
   }
  }
  @Test fun darkEditableNumbersUseOneFamily(){

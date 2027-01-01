@@ -738,31 +738,21 @@ internal fun lumenUkuranPola(lebarDp:Float,jumlah:Int,celahDp:Float=6f):Float{
  return ((lebar-(n-1)*celah)/n).coerceIn(48f,60f)
 }
 
-/** Approved B palette, local to editor so Laporan/Hasil Akhir are unchanged. */
-private data class PaletLumenEditor(val latar:Color,val panel:Color,val panel2:Color,
- val garis:Color,val teks:Color,val redup:Color,val aksen:Color,val tinta:Color,
- val bahaya:Color,val field:Color,val pilihan:Color,val auroraA:Color,val auroraB:Color)
-private fun paletLumenEditor(gelap:Boolean)=if(gelap)PaletLumenEditor(
- Color(0xFF0D1B2B),Color(0xFF243B4D),Color(0xFF272D48),Color(0xFF496476),
- Color(0xFFF1F7FC),Color(0xFFB7CCDD),Color(0xFF81E4EB),Color(0xFF132B35),
- Color(0xFFFF99A3),Color(0xFF172C3E),Color(0xFF315A6C),Color(0xFF215567),Color(0xFF43385F))
- else PaletLumenEditor(Color(0xFFEAF1FA),Color(0xFFF8FCFF),Color(0xFFEAEAF8),
- Color(0xFFB7CEDF),Color(0xFF18334B),Color(0xFF4A6178),Color(0xFF245DB2),Color.White,
- Color(0xFFAC3150),Color(0xFFE1EAF4),Color(0xFFD4E4FB),Color(0xFFB4E9F2),Color(0xFFD1C7F5))
-private fun Modifier.latarLumenEditor(p:PaletLumenEditor)=drawWithCache{
- val a=Brush.radialGradient(listOf(p.auroraA.copy(alpha=.8f),p.auroraA.copy(alpha=0f)),
-  center=Offset(.03f,.08f),radius=.75f)
- val b=Brush.radialGradient(listOf(p.auroraB.copy(alpha=.8f),p.auroraB.copy(alpha=0f)),
-  center=Offset(.98f,.86f),radius=.75f)
- onDrawBehind{
-  drawRect(p.latar)
-  scale(size.width,size.height,pivot=Offset.Zero){
-   drawRect(a,size=androidx.compose.ui.geometry.Size(1f,1f))
-   drawRect(b,size=androidx.compose.ui.geometry.Size(1f,1f))}}}
-private fun Modifier.deckLumen(p:PaletLumenEditor):Modifier=
- opticalGlass(p.latar==Color(0xFF0D1B2B),20.dp,
-  Brush.linearGradient(listOf(p.panel.copy(alpha=if(p.latar==Color(0xFF0D1B2B)).72f else .95f),
-   p.panel2.copy(alpha=if(p.latar==Color(0xFF0D1B2B)).70f else .92f))))
+/** Same geometry and photo ink, shared Ceramic material for the editor chrome. */
+private data class PaletLumenEditor(val gelap:Boolean,val garis:Color,
+ val teks:Color,val redup:Color,val aksen:Color,val tinta:Color,
+ val bahaya:Color,val field:Color,val pilihan:Color)
+private fun paletLumenEditor(gelap:Boolean):PaletLumenEditor{
+ val p=CeramicSlate.palet(gelap)
+ return if(gelap)PaletLumenEditor(true,p.sekat,Color(0xFFF1F7FC),
+  Color(0xFFB7CCDD),Color(0xFF81E4EB),Color(0xFF132B35),
+  Color(0xFFFF99A3),p.fieldAtas,p.pilihanAtas)
+ else PaletLumenEditor(false,p.sekat,Color(0xFF18334B),
+  Color(0xFF4A6178),Color(0xFF245DB2),Color.White,
+  Color(0xFFAC3150),p.fieldAtas,p.pilihanAtas)
+}
+private fun Modifier.latarLumenEditor(p:PaletLumenEditor)=latarCeramic(p.gelap)
+private fun Modifier.deckLumen(p:PaletLumenEditor)=panelCeramic(p.gelap,20.dp)
 
 internal fun studioVisibleOverlap(sheetHeightPx:Float,offsetPx:Float,
  dockReservedPx:Float,anchorBottomPx:Float,imeLiftPx:Float,gapPx:Float):Float=
@@ -1316,7 +1306,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Box(modifierSimpan.heightIn(min=48.dp).widthIn(min=83.dp)
      .clip(RoundedCornerShape(13.dp))
      .alpha(if(eksporBerjalan||memuatFoto||bitmaps.isEmpty())0.55f else 1f)
-     .background(lumen.aksen)
+     .background(CeramicSlate.palet(gelap).aksi)
      .tekanSkala(sumberSimpan)
      .clickable(sumberSimpan,indication=null,
       enabled=!eksporBerjalan&&!memuatFoto&&bitmaps.isNotEmpty()){
@@ -1364,9 +1354,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     if(langkah=="pratinjau"){
      val sumberKeluar=remember{MutableInteractionSource()}
      Box(Modifier.heightIn(min=48.dp).widthIn(min=76.dp)
-      .clip(RoundedCornerShape(13.dp))
-      .background(Brush.linearGradient(listOf(lumen.panel,lumen.panel2)))
-      .border(.8.dp,lumen.garis,RoundedCornerShape(13.dp))
+      .keyCeramic(gelap,13.dp)
       .tekanSkala(sumberKeluar)
       .clickable(sumberKeluar,indication=null,
        enabled=!sibuk){keluarKeLaporan(false)}
@@ -1516,9 +1504,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      Box(Modifier.size(papanPreview)
      .onSizeChanged{ukuranPreview=it}
      .clip(RoundedCornerShape(7.dp))
-     .border(.5.dp,lumen.garis,RoundedCornerShape(7.dp))
      .testTag("editorial-preview-image")
-     .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
+     .background(CeramicSlate.palet(gelap).field)
      .pointerInput(Unit){
       detectTapGestures(onDoubleTap={titik->
        alihZoomPreview(titik)})}
@@ -1565,7 +1552,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     // the left control retains extra space for its longer label.
     BoxWithConstraints(Modifier.fillMaxWidth()
      .testTag("editorial-preview-deck")
-     .workspaceGlass(gelap,18.dp)
+     .trayCeramic(gelap,18.dp)
      .padding(horizontal=10.dp,vertical=13.dp)){
      val skala=LocalDensity.current.fontScale.coerceAtLeast(1f)
      val gap=8.dp
@@ -1577,9 +1564,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
      @Composable fun Edit(modifier:Modifier){
       val sumber=remember{MutableInteractionSource()}
       Box(modifier.heightIn(min=52.dp)
-       .clip(RoundedCornerShape(12.dp))
-       .background(lumen.field)
-       .border(.8.dp,lumen.garis,RoundedCornerShape(12.dp))
+       .keyCeramic(gelap,12.dp)
        .tekanSkala(sumber,0.985f)
        .clickable(sumber,indication=null){
         bebasPratinjau();langkah="editor"}
@@ -1636,10 +1621,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Column(horizontalAlignment=Alignment.CenterHorizontally){
      if(bitmaps.isEmpty()){
       Column(Modifier.size(papan)
-       .clip(RoundedCornerShape(10.dp))
-       .background(if(gelap)SkyGlass.NavyGridFotoBrush else SkyGlass.permukaanLembar(gelap))
-       .border(1.dp,SkyGlass.tepiKartu(gelap),
-        RoundedCornerShape(12.dp))
+       .panelCeramic(gelap,10.dp)
        .padding(32.dp),
        horizontalAlignment=Alignment.CenterHorizontally,
        verticalArrangement=Arrangement.Center){
@@ -1647,15 +1629,13 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        Spacer(Modifier.height(26.dp))
        val sumberTambah=remember{MutableInteractionSource()}
        if(!memuatFoto)Box(Modifier.fillMaxWidth().heightIn(min=52.dp)
-        .shadow(8.dp,RoundedCornerShape(SkyGlass.RadiusKartu))
-        .clip(RoundedCornerShape(SkyGlass.RadiusKartu))
-        .background(SkyGlass.brushTombolUtama(gelap))
+        .aksiCeramic(gelap,SkyGlass.RadiusKartu)
         .tekanSkala(sumberTambah,0.985f)
         .clickable(sumberTambah,indication=null,
          enabled=!sibuk){bukaGaleri(ModeGaleri.AWAL)}
         .semantics{contentDescription="Tambah Foto"},
         contentAlignment=Alignment.Center){
-        Text("Tambah Foto",color=Color.White,
+        Text("Tambah Foto",color=SkyGlass.diAksen(gelap),
          fontSize=15.sp,lineHeight=21.sp,
          fontWeight=FontWeight.ExtraBold)}}}
      else BoxWithConstraints(Modifier.size(papan)
@@ -3248,11 +3228,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   (34f+15f*LocalDensity.current.fontScale).dp)
  BoxWithConstraints(Modifier.fillMaxWidth().height(tinggiSeg)
   .alpha(if(enabled)1f else 0.45f)
-  .clip(RoundedCornerShape(10.dp))
-  // Permukaan sel kaca bersama SkyGlass, opak penuh.
-  .background(lumen.field)
-  .border(1.dp,lumen.garis,
-   RoundedCornerShape(10.dp)).padding(2.dp)){
+  .fieldCeramic(gelap,RoundedCornerShape(10.dp)).padding(2.dp)){
   val lebarItem=maxWidth/opsi.size.coerceAtLeast(1) // Layout 102: maxWidth sudah di dalam padding 4dp
   Box(Modifier.width(lebarItem).fillMaxHeight()
    .graphicsLayer{
@@ -3804,7 +3780,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
       Box(Modifier.size(sisi).clip(bentuk)
        .alpha(if(kontenSibuk).55f else 1f)
        .background(if(aktif)lumen.pilihan else lumen.field)
-       .border(if(aktif)1.6.dp else .8.dp,if(aktif)lumen.aksen else lumen.garis,bentuk)
+       .then(if(aktif)Modifier.border(1.6.dp,lumen.aksen,bentuk) else Modifier)
        .tekanSkala(sumber,.97f)
        .selectable(aktif,sumber,indication=null,role=Role.RadioButton,enabled=!kontenSibuk){onPola(p)}
        .testTag("studio-pola-"+p.kunci)
@@ -3901,7 +3877,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  Box(modifier){
    BidangTeksBallerWorks(setup.gfTeks,
     {onSetup(setup.copy(gfTeks=potongGrapheme(it,40)))},gelap,
-    Modifier.fillMaxWidth().border(.8.dp,lumen.garis,RoundedCornerShape(11.dp)),
+    Modifier.fillMaxWidth(),
     placeholder="Tulis teks…",tinggi=48.dp,radius=11.dp,
     ukuranFont=14.sp,deskripsi="Isi teks",warnaTeks=lumen.teks,warnaAlas=lumen.field,
     fokusRequester=fokusRequester)

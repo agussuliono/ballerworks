@@ -739,9 +739,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
    val sumber=remember(nilai){MutableInteractionSource()}
    val warna=if(terpilih)SkyGlass.pengaturanIkon(gelap) else SkyGlass.redup(gelap)
    Column(Modifier.weight(1f).heightIn(min=58.dp)
-    .clip(radius)
-    .background(if(terpilih)SkyGlass.pilTemaAktif(gelap) else Color.Transparent)
-    .then(if(terpilih)Modifier.border(SkyGlass.LebarTepiFieldTenang,warna,radius) else Modifier)
+    .then(if(terpilih)Modifier.pilihanCeramic(gelap,radius,true) else Modifier.clip(radius))
     .tekanSkala(sumber)
     .selectable(terpilih,sumber,indication=null,role=Role.RadioButton){pilih(nilai)}
     .semantics{contentDescription=if(nilai=="sistem")"Tema Sesuai Sistem" else "Tema $label"}

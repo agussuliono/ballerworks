@@ -629,10 +629,14 @@ class RenderV020Test{
    down(0,center)
    repeat(6){updatePointerBy(0,Offset(-12f,-6f));move()}
   }
-  maju(100);simpan("teks-gestur-satu-awal-"+suffix)
+  // Pointer still DOWN. Await moved semantics, then allow the
+  // settled Compose draw before capturing the live artwork frame.
+  // Old drag regression intentionally used this same bound→draw order.
+  tungguKondisi(8000){teks.fetchSemanticsNode().boundsInWindow.center.x<t0.center.x-12f}
   val tSatu=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
   println("TEXT_FIRST_DRAG $suffix original=$t0 moved=$tSatu")
   check(tSatu.center.x<t0.center.x-12f){"drag satu jari awal tidak bergerak: $t0 -> $tSatu"}
+  maju(300);simpan("teks-gestur-satu-awal-"+suffix)
   canvas.performTouchInput{
    // Input state is still down from the first scope. Ask Compose for
    // its true current position on the stationary board before #1.
@@ -647,7 +651,11 @@ class RenderV020Test{
     updatePointerTo(0,c-d);updatePointerTo(1,c+d);move()
    }
   }
-  maju(100);simpan("teks-gestur-frame-"+suffix)
+  // Capture while both pointers are down only after the actual
+  // rotated/zoomed bounds become visible and draw has followed.
+  tungguKondisi(8000){teks.fetchSemanticsNode().boundsInWindow.height>tSatu.height+10f}
+  val tFrame=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  maju(300);simpan("teks-gestur-frame-"+suffix)
   canvas.performTouchInput{
    updatePointerTo(0,c-Offset(51f,51f));updatePointerTo(1,c+Offset(51f,51f));move()
   }
@@ -718,15 +726,27 @@ class RenderV020Test{
    m1.take(4).zip(m2.take(4)).all{kotlin.math.abs(it.first-it.second)<ambang}
   val m0=mask("teks-gestur-awal-"+suffix,papanAwal)
   val mSatu=mask("teks-gestur-satu-awal-"+suffix,papanAwal)
-  check(m0[0]-mSatu[0]>.02f&&m0[1]-mSatu[1]>.008f&&
-   kotlin.math.abs((m0[2]-m0[0])-(mSatu[2]-mSatu[0]))<.01f){
-   "piksel benar-benar harus bergerak pada satu jari (ukuran tetap): $m0 -> $mSatu"}
+  fun pusatMask(m:List<Float>)=Offset((m[0]+m[2])/2f,(m[1]+m[3])/2f)
+  // Assert pixel motion follows the measured live node displacement,
+  // not an assumed raw finger delta (snapping/slop may modify path).
+  val dPiksel=pusatMask(mSatu)-pusatMask(m0)
+  val dNode=Offset((tSatu.center.x-t0.center.x)/papanAwal.width,
+   (tSatu.center.y-t0.center.y)/papanAwal.height)
+  println("TEXT_LIVE_DRAG $suffix raster=$dPiksel semantik=$dNode")
+  check(dPiksel.x<-12f/papanAwal.width&&
+   (dPiksel-dNode).getDistance()<.012f&&
+   kotlin.math.abs((m0[2]-m0[0])-(mSatu[2]-mSatu[0]))<.01f&&
+   kotlin.math.abs((m0[3]-m0[1])-(mSatu[3]-mSatu[1]))<.01f){
+   "piksel harus mengikuti gerak satu jari, ukuran tetap: $m0 -> $mSatu; node $dNode"}
   val m1=mask("teks-gestur-akhir-"+suffix,papanGestur)
   check(m1[3]-m1[1]>m0[3]-m0[1]+.04f&&m1[4]>.0005f){
    "piksel teks belum membesar dan berputar: $m0 -> $m1"}
   val mFrame=mask("teks-gestur-frame-"+suffix,papanAwal)
-  check(mFrame[3]-mFrame[1]>m0[3]-m0[1]+.015f){
-   "teks belum mengikuti jari pada frame tengah: $m0 -> $mFrame"}
+  val pusatFrame=Offset((tFrame.center.x-papanAwal.left)/papanAwal.width,
+   (tFrame.center.y-papanAwal.top)/papanAwal.height)
+  check(mFrame[3]-mFrame[1]>m0[3]-m0[1]+.015f&&
+   (pusatMask(mFrame)-pusatFrame).getDistance()<.025f){
+   "teks belum mengikuti jari pada frame tengah: $m0 -> $mFrame; node $pusatFrame"}
   // Scan all four photo regions, including the cell directly under
   // text. Exclude ONLY the two artwork bounds + outline allowance.
   // Comparing just top rows could miss an unintended center/bottom

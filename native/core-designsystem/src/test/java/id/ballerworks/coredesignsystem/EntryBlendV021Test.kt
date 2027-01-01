@@ -45,27 +45,18 @@ class EntryBlendV021Test{
  @Test fun radiusSelHampirKotak(){
   assertEquals(8f,SkyGlass.RadiusSel.value)}
 
- @Test fun selFrostedTerpisahDariKartu(){
-  // Sedikit lebih gelap: luminansi di bawah semua stop
-  // kartu, tetapi kontras terhadap stop kartu terdekat
-  // kecil (blend), bukan blok pekat v0.20 yang kontrasnya
-  // 1,36 ke atas terhadap kartu Gelap.
-  selGelap.forEach{sel->
-   // v0.32 input preview sedikit lebih terang kartu.
-   assertTrue(kartuGelap.minOf{kontras(sel,it)}<2.2,
-    "blend Gelap ${kartuGelap.minOf{kontras(sel,it)}}")}
-  // Studio: bidang input sedikit lebih gelap dari semua stop kartu terang.
-  assertEquals(Color(0xFFFFFFFF),SkyGlass.SelCekungTerangAtas)
-  selTerang.forEach{sel->
-   assertTrue(luminansi(sel)>
-    luminansi(campur(SkyGlass.KartuAuroraTerangBawah,SkyGlass.LatarTerang)))
-   // Sel tint E8EFF8 sedikit lebih gelap dari kartu putih
-   // supaya terlihat; border input menegaskannya.
-   assertTrue(luminansi(sel)>=
-    luminansi(campur(SkyGlass.KartuAuroraTerangTengah,SkyGlass.LatarTerang)))}
-  // Token tetap opak: fill tembus cahaya menghidupkan
-  // persegi dalam blend ganda v0.18.
-  (selGelap+selTerang).forEach{assertTrue(it.alpha in 0.50f..1.0f)}}
+ @Test fun selCeramicCekungKeduaTema(){
+  for(gelap in listOf(true,false)){
+   val p=CeramicSlate.palet(gelap)
+   val sel=listOf(p.fieldAtas,p.fieldBawah)
+   for(c in sel){
+    assertEquals(1f,c.alpha)
+    assertTrue(luminansi(c)<luminansi(p.panelBawah))
+    assertTrue(kontras(c,p.panelAtas)>1.05)
+    assertTrue(kontras(p.fokus,c)>=3.0)
+   }
+  }
+ }
 
  @Test fun angkaEntryDanTeksSelKontras(){
   selGelap.forEach{sel->

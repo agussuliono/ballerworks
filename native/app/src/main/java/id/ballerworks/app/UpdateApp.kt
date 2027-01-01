@@ -28,7 +28,9 @@ import id.ballerworks.coredata.Pengaturan
 import id.ballerworks.coredesignsystem.IkonFacet
 import id.ballerworks.coredesignsystem.SaklarBallerWorks
 import id.ballerworks.coredesignsystem.SkyGlass
-import id.ballerworks.coredesignsystem.permukaanRata
+import id.ballerworks.coredesignsystem.aksiCeramic
+import id.ballerworks.coredesignsystem.pilihanCeramic
+import androidx.compose.foundation.shape.RoundedCornerShape
 import id.ballerworks.coredesignsystem.tekanSkala
 import org.json.JSONArray
 import java.io.File
@@ -376,9 +378,8 @@ object UpdateApp{
     val sumber=remember(label){MutableInteractionSource()}
     Box(modifier.heightIn(min=48.dp).widthIn(min=48.dp)
      .alpha(if(aktif)1f else .45f)
-     .permukaanRata(12.dp,if(utama)SkyGlass.aksen(gelap)
-      else SkyGlass.pilTemaAktif(gelap),
-      if(utama)null else SkyGlass.pengaturanIkon(gelap),SkyGlass.LebarTepiFieldTenang)
+     .then(if(utama)Modifier.aksiCeramic(gelap,12.dp)
+      else Modifier.pilihanCeramic(gelap,RoundedCornerShape(12.dp)))
      .tekanSkala(sumber)
      .clickable(sumber,indication=null,enabled=aktif){aksi()}
      .padding(horizontal=8.dp,vertical=10.dp)

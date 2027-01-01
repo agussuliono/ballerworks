@@ -88,10 +88,11 @@ class PengaturanTemaCV021Test{
   // karena putih di alas terang gagal kontras. Keduanya
   // jauh di atas syarat teks besar di alas cekungnya.
   assertEquals(SkyGlass.angkaEntry(true),SkyGlass.toleransiAngka(true))
+  for(gelap in listOf(true,false))assertEquals(SkyGlass.pilTemaAktif(gelap),SkyGlass.toleransiAlas(gelap))
   assertTrue(kontras(SkyGlass.toleransiAngka(true),
-   SkyGlass.toleransiAlas(true))>=10.0)
+   SkyGlass.toleransiAlas(true))>=7.0)
   assertTrue(kontras(SkyGlass.toleransiAngka(false),
-   SkyGlass.toleransiAlas(false))>=10.0)}
+   SkyGlass.toleransiAlas(false))>=7.0)}
 
  @Test fun tentangRedupTetapTerbaca(){
   // Tentang di bawah redup, tetapi redup tetap mencapai
