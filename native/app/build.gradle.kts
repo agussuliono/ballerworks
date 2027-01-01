@@ -1,4 +1,6 @@
 plugins{alias(libs.plugins.android.application);alias(libs.plugins.kotlin.android);alias(libs.plugins.kotlin.compose)}
+// Dedicated QA identity is opt-in; it never replaces the stable or legacy preview package.
+val qaPreview=providers.gradleProperty("ballerworksQa").orNull=="true"
 android{namespace="id.ballerworks.app";compileSdk=34
  defaultConfig{applicationId="id.ballerworks.native";minSdk=26;targetSdk=34;versionCode=300;versionName="1.0.30";manifestPlaceholders["appLabel"]="BallerWorks";resValue("string","pintasan_target_package","id.ballerworks.native")}
  buildFeatures{compose=true}
@@ -17,18 +19,28 @@ android{namespace="id.ballerworks.app";compileSdk=34
   if(!berkasKunci.isNullOrBlank())signingConfig=signingConfigs.getByName("tetap")
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")}
  debug{isMinifyEnabled=true;isShrinkResources=true
-  if(preview){
+  if(preview||qaPreview){
    // Preview untuk QA cepat. Release tetap dioptimasi R8.
    isMinifyEnabled=false;isShrinkResources=false
-   applicationIdSuffix=".preview";versionNameSuffix="-preview"
-   manifestPlaceholders["appLabel"]="BallerWorks Sky Glass Preview"
-   resValue("string","pintasan_target_package","id.ballerworks.native.preview")
+   applicationIdSuffix=if(qaPreview)".qa.preview" else ".preview";versionNameSuffix="-preview"
+   manifestPlaceholders["appLabel"]=if(qaPreview)"BallerWorks QA" else "BallerWorks Sky Glass Preview"
+   resValue("string","pintasan_target_package",
+    if(qaPreview)"id.ballerworks.native.qa.preview" else "id.ballerworks.native.preview")
   }
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),
    "proguard-rules.pro")}}
  compileOptions{sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17}
  kotlinOptions{jvmTarget="17"}
  testOptions{unitTests{all{it.useJUnitPlatform()}}}}
+// Change only the QA debug output; release identity and version remain intact.
+androidComponents{
+ onVariants(selector().withBuildType("debug")){variant->
+  if(qaPreview)variant.outputs.forEach{output->
+   output.versionCode.set(301)
+   output.versionName.set("1.0.31-preview")
+  }
+ }
+}
 dependencies{
  implementation(project(":core-domain"));implementation(project(":core-data"))
  implementation(project(":core-designsystem"));implementation(project(":feature-laporan"));implementation(project(":feature-gridfoto"))

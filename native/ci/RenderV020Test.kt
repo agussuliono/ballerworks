@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -508,12 +509,13 @@ class RenderV020Test{
  private var setupTerakhir:Pengaturan?=null
  private var keluar=false
  private fun bukaGridFoto(awal:Pengaturan=Pengaturan(
-  gfPetunjukSembunyi=true),gelap:Boolean=true){
+  gfPetunjukSembunyi=true),gelap:Boolean=true,sinkronSetup:Boolean=false){
   setupTerakhir=null;keluar=false
   val sesi=++seedSesi
   pasangIsi{key(sesi){TemaBallerWorks(gelap){
-   GridFotoScreen(gelap,awal,
-    onPengaturanBerubah={setupTerakhir=it},
+   var hoisted by remember{mutableStateOf(awal)}
+   GridFotoScreen(gelap,if(sinkronSetup)hoisted else awal,
+    onPengaturanBerubah={setupTerakhir=it;if(sinkronSetup)hoisted=it},
     onKembali={keluar=true})}}}
   maju(1000); Thread.sleep(1200); maju(1500) }
  /** Editor siap hanya sesudah decode selesai: kepala editor
@@ -535,7 +537,7 @@ class RenderV020Test{
   tungguEditorSiap(jumlah) }
 
  @Test fun dockCiutSliderScrollDanPosisi(){
-  pasangGaleri(6); bukaGridFoto()
+  pasangGaleri(6); bukaGridFoto(sinkronSetup=true)
   pilihDanSelesai(6)
   bukaFacet("jarak")
   tungguTampil("Jarak antar foto")
@@ -560,18 +562,43 @@ class RenderV020Test{
   // Drag the actual text on the collage, preserving its style.
   val teks=node("Teks BCP G5, ketuk untuk pengaturan teks, seret untuk geser")
   teks.assertIsDisplayed()
+  val awalTeks=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
   teks.performTouchInput{swipe(center,center+Offset(-65f,-90f),400)}
   tungguKondisi(8000){setupTerakhir?.let{
    it.gfTeksX<.49f&&it.gfTeksY<.79f}==true}
   check(setupTerakhir?.gfTeksGaya=="kustom"){"drag mengubah gaya teks"}
-  simpan("63-facet-teks-drag-gelap")
+  // Callback alone is not visual evidence. Wait for the actual text
+  // overlay node to move on the board, then allow a settled draw.
+  tungguKondisi(8000){
+   val b=teks.fetchSemanticsNode().boundsInWindow
+   b.center.x<awalTeks.center.x-20f&&b.center.y<awalTeks.center.y-20f}
+  val geserTeks=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  maju(300); simpan("63-facet-teks-drag-gelap")
+  println("DRAG_BOUNDS awal=$awalTeks geser=$geserTeks")
+  val sebelum=android.graphics.BitmapFactory.decodeFile(File(outDir,"62-facet-teks-scroll-gelap.png").absolutePath)
+  val sesudah=android.graphics.BitmapFactory.decodeFile(File(outDir,"63-facet-teks-drag-gelap.png").absolutePath)
+  try{
+   check(sebelum.width==sesudah.width&&sebelum.height==sesudah.height)
+   var berubah=0
+   for(y in canvas.top.toInt().coerceAtLeast(0) until canvas.bottom.toInt().coerceAtMost(sebelum.height) step 2)
+    for(x in canvas.left.toInt().coerceAtLeast(0) until canvas.right.toInt().coerceAtMost(sebelum.width) step 2)
+     if(sebelum.getPixel(x,y)!=sesudah.getPixel(x,y))berubah++
+   println("DRAG_CANVAS_CHANGED_SAMPLE_PIXELS=$berubah")
+   check(berubah>30){"gambar teks tidak berubah sesudah drag"}
+  }finally{sebelum.recycle();sesudah.recycle()}
   nodeTag("facet-controls").performTouchInput{swipeDown()}
   maju(800)
   node("Reset posisi teks").performScrollTo(); maju(600)
   klikKoordinat("Reset posisi teks")
   tungguKondisi(8000){setupTerakhir?.let{
    it.gfTeksX==.5f&&it.gfTeksY==.8f}==true}
-  simpan("176-facet-teks-reset-gelap") }
+  tungguKondisi(8000){
+   val b=teks.fetchSemanticsNode().boundsInWindow
+   kotlin.math.abs(b.center.x-awalTeks.center.x)<=2f&&
+    kotlin.math.abs(b.center.y-awalTeks.center.y)<=2f}
+  maju(300); simpan("176-facet-teks-reset-gelap")
+  println("DRAG_RESET_BOUNDS "+teks.fetchSemanticsNode().boundsInWindow)
+ }
 
  @Test fun alurKembaliDanTrayTerakhir(){
   pasangGaleri(6); bukaGridFoto()
