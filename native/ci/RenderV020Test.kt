@@ -701,6 +701,20 @@ class RenderV020Test{
   }
   val app=RuntimeEnvironment.getApplication()
   val eksporDir=File(app.cacheDir,"ekspor")
+  // Robolectric creates a different dataDir for each test but the
+  // AndroidX static PathStrategy cache is keyed only by authority.
+  // Attach/register the REAL manifest provider for this sandbox, just
+  // like Android does in a fresh app process (attachInfo resets cache).
+  // Do not replace file_paths, invent an authority or mock URI bytes.
+  val authority="${app.packageName}.fileprovider"
+  val infoProvider=requireNotNull(app.packageManager.resolveContentProvider(
+   authority,android.content.pm.PackageManager.GET_META_DATA))
+  check(infoProvider.authority==authority&&!infoProvider.exported&&infoProvider.grantUriPermissions&&
+   (infoProvider.metaData?.getInt("android.support.FILE_PROVIDER_PATHS",0)?:0)!=0){
+   "FileProvider manifest tidak sesuai konfigurasi produksi: $authority"}
+  val providerEkspor=androidx.core.content.FileProvider()
+  providerEkspor.attachInfo(app,infoProvider)
+  ShadowContentResolver.registerProviderInternal(authority,providerEkspor)
   fun daftarJpeg()=eksporDir.listFiles{file->file.name.endsWith(".jpg")}
    ?.toList().orEmpty()
   fun jpegBaru(sebelum:Set<String>):File{
@@ -709,9 +723,11 @@ class RenderV020Test{
    return baru.single()
   }
   fun uriDanMask(file:File):Triple<Uri,String,List<Float>>{
-   val uri=androidx.core.content.FileProvider.getUriForFile(app,
-    "${app.packageName}.fileprovider",file)
+   val uri=androidx.core.content.FileProvider.getUriForFile(app,authority,file)
+   check(uri.scheme=="content"&&uri.authority==authority&&
+    uri.pathSegments.firstOrNull()=="ekspor"){"URI ekspor manifest tidak sesuai: $uri"}
    val bytes=requireNotNull(app.contentResolver.openInputStream(uri)).use{it.readBytes()}
+   check(bytes.contentEquals(file.readBytes())){"URI tidak menunjuk JPEG sebenarnya"}
    val hash=java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
     .joinToString(""){"%02x".format(it)}
    val info=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
@@ -732,7 +748,7 @@ class RenderV020Test{
   val dPiksel=pusatMask(mSatu)-pusatMask(m0)
   val dNode=Offset((tSatu.center.x-t0.center.x)/papanAwal.width,
    (tSatu.center.y-t0.center.y)/papanAwal.height)
-  println("TEXT_LIVE_DRAG $suffix raster=$dPiksel semantik=$dNode")
+  println("TEXT_LIVE_DRAG $suffix raster=(${dPiksel.x},${dPiksel.y}) semantik=(${dNode.x},${dNode.y})")
   check(dPiksel.x<-12f/papanAwal.width&&
    (dPiksel-dNode).getDistance()<.012f&&
    kotlin.math.abs((m0[2]-m0[0])-(mSatu[2]-mSatu[0]))<.01f&&
@@ -795,11 +811,24 @@ class RenderV020Test{
   check(dekatTepi.gfTeksUkuran==sebelumnya.gfTeksUkuran&&
    dekatTepi.gfTeksRotasi==sebelumnya.gfTeksRotasi&&dekatTepi.gfLatarOn&&
    dekatTepi.gfBayanganOn&&dekatTepi.gfTepiOn&&dekatTepi.gfTimbul)
-  maju(500);simpan("teks-gestur-tepi-"+suffix)
+  // Autosave callback is not visual evidence: native screenshot can
+  // still show the previous text position (run 53150474067). Require
+  // exactly the new node position first and let its actual draw settle.
+  val pusatHarapanTepi=Offset(papanTepi.left+dekatTepi.gfTeksX*papanTepi.width,
+   papanTepi.top+dekatTepi.gfTeksY*papanTepi.height)
+  tungguKondisi(8000){
+   (teks.fetchSemanticsNode().boundsInWindow.center-pusatHarapanTepi).getDistance()<3f}
+  val tTepi=batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  println("TEXT_EDGE_RENDER $suffix expected=$pusatHarapanTepi node=${tTepi.center}")
+  maju(300);simpan("teks-gestur-tepi-"+suffix)
   val mTepi=mask("teks-gestur-tepi-"+suffix,papanTepi)
+  val pusatTepiNormal=Offset(dekatTepi.gfTeksX,dekatTepi.gfTeksY)
   check(mTepi[0]>.015f&&mTepi[1]>.015f&&mTepi[0]<.18f&&mTepi[1]<.18f&&
-   mTepi[2]-mTepi[0]>m1[2]-m1[0]-.02f&&mTepi[3]-mTepi[1]>m1[3]-m1[1]-.02f){
-   "teks bergaya terpotong/tersangkut saat dekat tepi: $mTepi vs $m1"}
+   (pusatMask(mTepi)-pusatTepiNormal).getDistance()<.02f&&
+   kotlin.math.abs((mTepi[2]-mTepi[0])-(m1[2]-m1[0]))<.02f&&
+   kotlin.math.abs((mTepi[3]-mTepi[1])-(m1[3]-m1[1]))<.02f&&
+   kotlin.math.abs(mTepi[4]-m1[4])<.001f){
+   "teks bergaya terpotong/tersangkut saat dekat tepi: $mTepi vs $m1; pusat $pusatTepiNormal"}
   // Re-export actual new JPEG after transform; prove URI/hash and
   // decoded raster changed, not just preview metadata.
   val namaSebelumKedua=daftarJpeg().map{it.name}.toSet()
@@ -822,7 +851,16 @@ class RenderV020Test{
   reset.performScrollTo();maju(300);klikKoordinat("Reset posisi teks")
   tungguKondisi(8000){setupTerakhir?.let{it.gfTeksX==.5f&&it.gfTeksY==.8f&&
    it.gfTeksUkuran==11f&&it.gfTeksRotasi==0f}==true}
-  maju(500);simpan("teks-gestur-reset-"+suffix)
+  val papanReset=batasStabil{canvas.fetchSemanticsNode().boundsInWindow}
+  val pusatReset=Offset(papanReset.left+papanReset.width*.5f,
+   papanReset.top+papanReset.height*.8f)
+  tungguKondisi(8000){
+   (teks.fetchSemanticsNode().boundsInWindow.center-pusatReset).getDistance()<3f}
+  batasStabil{teks.fetchSemanticsNode().boundsInWindow}
+  maju(300);simpan("teks-gestur-reset-"+suffix)
+  val mReset=mask("teks-gestur-reset-"+suffix,papanReset)
+  check(dekatMask(m0,mReset,.015f)&&kotlin.math.abs(mReset[4])<.0002f){
+   "reset belum mengembalikan piksel posisi/ukuran/rotasi: $m0 -> $mReset"}
   // Double tap text requests focus on the existing text field, not
   // photo Pas/Penuh.
   teks.performTouchInput{doubleClick()}
