@@ -432,19 +432,22 @@ class RenderV020Test{
   val semua=rule.onAllNodesWithContentDescription(desc)
   maju(700)
   semua[pilihIndeks(semua,desc)].performClick(); maju(600) }
- /** Dock nonaktif selama decode/ekspor (selectable
-  * enabled=!sibuk + semantics disabled): klik koordinat pada
-  * saat itu ditelan dan sheet tidak pernah terbuka, jadi
-  * tunggu dock benar-benar aktif dulu sebelum mengetuk. */
- private fun tungguDockAktif(){
-  tungguKondisi(15000){ada("Tata Letak")&&
-   !ada("Memuat foto")&&!ada("Ekspor berjalan")&&
-   !node("Tata Letak").fetchSemanticsNode().config
-    .contains(SemanticsProperties.Disabled)} }
+ /** Lumen B: five direct tools share a fixed ribbon and scrollable body.
+  * Verify the actual enabled/selected tab and its reachable controls. */
+ private fun bukaFacet(k:String){
+  val tag="facet-tool-"+k
+  tungguKondisi(15000){adaTag(tag)&&!ada("Memuat foto")&&
+   !ada("Ekspor berjalan")&&!nodeTag(tag).fetchSemanticsNode()
+    .config.contains(SemanticsProperties.Disabled)}
+  tungguTagTampil(tag,"facet tidak tampil")
+  ketukNode(nodeTag(tag)); maju(900)
+  nodeTag(tag).assertIsSelected()
+  tungguTagTampil("facet-controls","kontrol facet tidak tampil")
+ }
  private fun bukaSheetTataFoto(){
-  tungguDockAktif()
-  klikKoordinat("Tata Letak")
-  tungguAda("Jarak","sheet Tata panel pola gagal") }
+  bukaFacet("jarak")
+  tungguAda("Jarak antar foto","kontrol jarak tidak tampil")
+ }
  /** Panel dipasang lewat LaunchedEffect lapisan geser:
   * tunggu semantics baris panel benar-benar ada, bukan
   * check seketika sesudah maju clock. Skenario sentuhan
@@ -532,25 +535,41 @@ class RenderV020Test{
   tungguEditorSiap(jumlah) }
 
  @Test fun dockCiutSliderScrollDanPosisi(){
-  pasangGaleri(6); bukaGridFoto(); pilihDanSelesai(6)
-  bukaSheetTataFoto()
-  simpan("60-sheet-tata-ciut-gelap")
-  // Seret vertikal mulai dari slider di area scroll: badan
-  // sheet meluas dan seg subtab tetap terlihat.
-  seretVertikalKoordinat("Jarak",-260f)
-  tungguTampil("Sudut")
-  // Dock tidak tertutup sheet ciut: ketuk koordinat dock Teks.
-  klikKoordinat("Teks")
-  tungguAda("Warna","sheet Teks tidak terbuka dari dock")
-  simpan("61-sheet-teks-ciut-gelap")
-  seretVertikalKoordinat("Warna huruf",-260f)
-  simpan("62-sheet-teks-scroll-gelap")
-  klikTepat("Setup teks Posisi"); maju(600)
-  tungguAda("Posisi bebas","subtab Posisi tidak terbuka")
-  check(setupTerakhir?.gfTeksGaya!="posisi"){
-   "pil Posisi menghapus gaya: ${setupTerakhir?.gfTeksGaya}"}
-  simpan("63-sheet-teks-posisi-gelap")
-  simpan("176-sheet-teks-seg-gelap") }
+  pasangGaleri(6); bukaGridFoto()
+  pilihDanSelesai(6)
+  bukaFacet("jarak")
+  tungguTampil("Jarak antar foto")
+  simpan("60-facet-jarak-gelap")
+  val ribbon=nodeTag("lumen-ribbon").fetchSemanticsNode().boundsInWindow
+  val canvas=nodeTag("studio-canvas").fetchSemanticsNode().boundsInWindow
+  bukaFacet("sudut")
+  tungguAda("Sudut membulat","kontrol sudut tidak tampil")
+  bukaFacet("teks")
+  tungguAda("Warna huruf","kontrol warna tidak tampil")
+  simpan("61-facet-teks-gelap")
+  // Scroll the body, not the ribbon or the photo board.
+  nodeTag("facet-controls").performTouchInput{swipeUp()}
+  maju(800)
+  check(nodeTag("lumen-ribbon").fetchSemanticsNode().boundsInWindow==ribbon){
+   "ribbon berpindah saat kontrol digulir"}
+  check(nodeTag("studio-canvas").fetchSemanticsNode().boundsInWindow==canvas){
+   "papan foto berpindah saat kontrol digulir"}
+  simpan("62-facet-teks-scroll-gelap")
+  check(!ada("Setup teks Posisi")){"menu Posisi lama masih tampil"}
+  // Drag the actual text on the collage, preserving its style.
+  val teks=node("Teks BCP G5, ketuk untuk pengaturan teks, seret untuk geser")
+  teks.assertIsDisplayed()
+  teks.performTouchInput{swipe(center,center+Offset(-65f,-90f),400)}
+  tungguKondisi(8000){setupTerakhir?.let{
+   it.gfTeksX<.49f&&it.gfTeksY<.79f}==true}
+  check(setupTerakhir?.gfTeksGaya=="kustom"){"drag mengubah gaya teks"}
+  simpan("63-facet-teks-drag-gelap")
+  nodeTag("facet-controls").performTouchInput{swipeDown()}
+  maju(800)
+  klikKoordinat("Reset posisi teks")
+  tungguKondisi(8000){setupTerakhir?.let{
+   it.gfTeksX==.5f&&it.gfTeksY==.8f}==true}
+  simpan("176-facet-teks-reset-gelap") }
 
  @Test fun alurKembaliDanTrayTerakhir(){
   pasangGaleri(6); bukaGridFoto()
@@ -609,7 +628,7 @@ class RenderV020Test{
   bukaGridFoto(Pengaturan(gfPetunjukSembunyi=true,gfGap=16))
   pilihDanSelesai(8)
   bukaSheetTataFoto()
-  klikTepat("Foto"); maju(600)
+  bukaFacet("foto")
   simpan("175-sheet-foto-seg-gelap")
   tungguAda("Reset transformasi foto terpilih",
    "reset transformasi tidak ada di subtab Foto")
@@ -619,14 +638,14 @@ class RenderV020Test{
   // berpindah seg dulu sebelum menunggunya (CI 163
   // tungguAda timeout karena Acuan tidak terkomposisi
   // selama subtab Foto aktif).
-  klikTepat("Pola"); maju(600)
+  bukaFacet("pola")
   tungguAda("Acuan 8 Foto","thumbnail Acuan 8 tidak ada")
   klik("Acuan 8 Foto"); maju(600)
   check(setupTerakhir==null||setupTerakhir?.gfGap==16){
    "Acuan 8 mereset gap diam-diam: ${setupTerakhir?.gfGap}"}
-  klikTepat("Pola"); maju(600)
+  bukaFacet("pola")
   simpan("66-subtab-pola-gelap")
-  klikTepat("Sudut"); maju(600)
+  bukaFacet("sudut")
   tungguAda("Warna latar papan","subtab Sudut tidak terbuka")
   simpan("67-subtab-sudut-bulat-gelap") }
 
@@ -690,32 +709,25 @@ class RenderV020Test{
   cekRincianTerbuka()
   simpan("73-rincian-terang") }
 
- /** Rincian Flexlink luar toleransi v0.21: keterangan
-  * visual hilang, tinggal angka oranye mencolok +115.
-  * Seed kasus emas A (Sisa 8/7/14, Total 29/9/9, netto
-  * tampil 28.115) dengan Counter Flexlink 28.000, jadi
-  * selisih +115 di luar toleransi bawaan -10..+60 dan
-  * Palet tetap 11. TalkBack tetap menyebut Flexlink dan
-  * status lengkapnya walau teks Cocok/Periksa/Belum
-  * diperiksa tidak tampil visual di pohon merged. */
+ /** Current approved report shows the status with its numeric delta.
+  * Golden seed still requires +115, the out-of-tolerance status and
+  * complete accessibility description in both themes. */
  private fun cekRincianFlexlinkLuar(){
   klik("Lihat Rincian"); maju(900)
   cekRincianTerbuka()
   tungguTagTampil("rincian-flexlink",
    "angka Flexlink Rincian tidak tampil")
-  nodeTag("rincian-flexlink").assertTextEquals("+115")
+  nodeTag("rincian-flexlink").assertTextEquals("Periksa +115").assertIsDisplayed()
   tungguAdaMerged("Flexlink di luar toleransi. "+
    "Periksa +115 Pres dari Counter Flexlink",
    "deskripsi TalkBack Flexlink luar toleransi tidak ada")
-  check(rule.onAllNodesWithText("Periksa",
-   substring=true).fetchSemanticsNodes().isEmpty()){
-   "keterangan visual Periksa masih tampil di Rincian"}
   check(rule.onAllNodesWithText("Cocok",
    substring=true).fetchSemanticsNodes().isEmpty()){
-   "keterangan visual Cocok masih tampil di Rincian"}
+   "status Cocok salah tampil di luar toleransi"}
   check(rule.onAllNodesWithText("Belum diperiksa",
    substring=true).fetchSemanticsNodes().isEmpty()){
-   "keterangan visual Belum diperiksa masih tampil"} }
+   "status belum diperiksa salah tampil"}
+ }
 
  @Test fun laporanRincianFlexlinkLuarGelap(){
   laporanSeed(true,"8|7|14|29|9|9||28000||",null)
@@ -761,16 +773,16 @@ class RenderV020Test{
   tungguEditorSiap(6)
   simpan("75-grid-editor-terang")
   bukaSheetTataFoto()
-  klikTepat("Foto"); maju(600)
+  bukaFacet("foto")
   simpan("76-sheet-tata-terang")
-  klikTepat("Pola"); maju(600)
+  bukaFacet("pola")
   simpan("77-subtab-pola-terang")
-  klikTepat("Jarak"); maju(600)
+  bukaFacet("jarak")
   simpan("78-subtab-jarak-terang")
-  klikTepat("Sudut"); maju(600)
+  bukaFacet("sudut")
   simpan("79-subtab-sudut-terang")
-  klikKoordinat("Teks")
-  tungguAda("Warna","sheet Teks terang gagal")
+  bukaFacet("teks")
+  tungguAda("Warna huruf","panel Teks terang gagal")
   simpan("80-sheet-teks-terang") }
 
  @Test fun gridEditorSimpanGelap(){
@@ -881,7 +893,7 @@ class RenderV020Test{
   // subtab Foto (bawaan sheet Pola): berpindah seg dulu
   // (CI 163 klikSemantik timeout menunggu node yang
   // tidak ada di subtab Pola).
-  klikTepat("Foto"); maju(600)
+  bukaFacet("foto")
   klikSemantik("Hapus semua foto")
   tungguTeks("Hapus semua foto?","dialog Hapus Semua tidak terbuka")
   simpan("166-dialog-hapus-semua-gelap",true)
@@ -890,12 +902,9 @@ class RenderV020Test{
    "Hapus semua foto?",useUnmergedTree=true)
    .fetchSemanticsNodes().isEmpty()}
   // Edit kotor lalu chevron: konfirmasi Buang Edit.
-  // Sheet wajib ditutup dulu: selama sheet terbuka
-  // chevron berlabel "Tutup sheet", bukan "Kembali ke
-  // Pilih Foto", dan aksinya hanya menutup sheet.
+  // Fixed ribbon has no close-sheet action; header remains directly reachable.
   klikSemantik("Putar Kanan")
-  klikSemantik("Tutup sheet")
-  tungguAda("Kembali ke Pilih Foto","sheet tidak tertutup")
+  tungguAda("Kembali ke Pilih Foto","chevron editor tidak tampil")
   klikKoordinat("Kembali ke Pilih Foto"); maju(700)
   tungguTeks("Buang edit?","dialog Buang Edit tidak terbuka")
   simpan("167-dialog-buang-edit-gelap",true)
@@ -1135,7 +1144,7 @@ class RenderV020Test{
    gelap=false)
   pilihDanSelesai(8)
   bukaSheetTataFoto()
-  tungguAda("Jarak","sheet Tata terang gagal")
+  tungguTampil("Jarak antar foto")
   check(setupTerakhir==null||setupTerakhir?.gfGap==16){
    "gap maksimum berubah sebelum render: ${setupTerakhir?.gfGap}"}
   simpan("116-slider-maksimum-terang") }

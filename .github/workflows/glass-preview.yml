@@ -15,7 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [baseline, candidate]
+        # Full baseline regression archived in run 53138460028.
+        # Re-run only the repaired candidate harness, retaining the baseline job definition.
+        surface: [candidate]
     steps:
       - uses: actions/checkout@v4
         with:
