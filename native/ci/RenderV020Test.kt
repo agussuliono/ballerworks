@@ -1201,8 +1201,12 @@ class RenderV020Test{
   klik("Tutup Rincian"); maju(900)
   klik("Case Sisa Awal"); maju(900)
   cekAdaptiveNumpad(suffix,"349")
-  tekanBack(); maju(800)
-  check(!adaTag("kartu-tombol-numpad")){"numpad gagal menutup"}
+  // Dispatch Back on the UI thread and wait for the actual exit
+  // invariant, not a fixed delay from a test-thread state write.
+  rule.runOnIdle{rule.activity.onBackPressedDispatcher.onBackPressed()}
+  maju(800)
+  tungguTagHilang("kartu-tombol-numpad","numpad gagal menutup")
+  tungguAda("Kirim ke WA","dock tidak kembali sesudah Back")
   simpan("glass-numpad-closed-"+suffix)
   klik("Akhir Pekan"); maju(900)
   simpan("glass-weekend-"+suffix)
@@ -1246,10 +1250,16 @@ class RenderV020Test{
   klikTagSesudahGulirBilaPerlu("sel-sisaCase",true)
   tungguTagTampil("kartu-tombol-numpad","numpad font besar")
   tungguTagTampil("sel-sisaCase","sel aktif tertutup")
+  // First displayed can occur mid-enter; establish settled geometry.
+  maju(1200); rule.waitForIdle()
   val viewport=nodeTag("viewport-laporan").fetchSemanticsNode().boundsInWindow
   val keypad=nodeTag("kartu-tombol-numpad").fetchSemanticsNode().boundsInWindow
-  check(keypad.top>=viewport.bottom)
   simpan("glass-adaptive-font2-focus")
+  check(keypad.top-viewport.bottom>=24f){
+   "Font 200%: keypad $keypad vs viewport $viewport"}
+  val fokus=nodeTag("sel-sisaCase").fetchSemanticsNode().boundsInWindow
+  check(fokus.height>0f&&fokus.top>=viewport.top&&fokus.bottom<=viewport.bottom){
+   "Font 200%: sel aktif $fokus vs viewport $viewport"}
   nodeTag("viewport-laporan").performSemanticsAction(
    androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
   maju(900)

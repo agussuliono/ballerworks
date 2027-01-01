@@ -33,12 +33,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -1280,22 +1281,31 @@ private fun millisDariTanggal(t:LocalDate):Long=
     Column(Modifier.fillMaxWidth().weight(1f)
      .testTag("viewport-laporan")
      .clipToBounds()
-     // Satu masker hanya pada batas bawah viewport, bukan kartu.
-     // Saat isi telah mencapai ujung atau numpad tertutup, masker
-     // menjadi identitas. Offscreen layer terbatas viewport saja.
-     .graphicsLayer{
-      compositingStrategy=if(progresPadState.value>0f)
-       CompositingStrategy.Offscreen else CompositingStrategy.Auto}
+     // Masker viewport (bukan kartu) pada tepi yang masih bisa
+     // digulir. Isolasi saveLayer Canvas eksplisit: render native
+     // pertama menunjukkan alpha hilang dari latar saat DstIn
+     // diterapkan lewat GraphicsLayer Offscreen. Lapisan eksplisit
+     // menyatukan hasil mask kembali ke latar aurora, bukan memotong
+     // kanal alpha root. Tanpa lapisan jika tidak ada mask.
      .drawWithContent{
-      drawContent()
       val f=progresPadState.value.coerceIn(0f,1f)
-      if(f>0f&&gulir.maxValue!=Int.MAX_VALUE&&gulir.canScrollForward){
-       val panjang=tepiFade.toPx().coerceAtMost(size.height)
-       if(panjang>0f)drawRect(
-        brush=Brush.verticalGradient(
-         colors=listOf(Color.Black,Color.Black.copy(alpha=1f-f)),
-         startY=size.height-panjang,endY=size.height),
-        blendMode=BlendMode.DstIn)
+      val bisaAtas=gulir.value>0
+      val bisaBawah=gulir.maxValue!=Int.MAX_VALUE&&gulir.canScrollForward
+      if(f<=0f||size.height<=0f||(!bisaAtas&&!bisaBawah))drawContent()
+      else{
+       val bagian=(tepiFade.toPx()/size.height).coerceIn(0f,.49f)
+       val mask=Brush.verticalGradient(
+        0f to Color.Black.copy(alpha=if(bisaAtas)1f-f else 1f),
+        bagian to Color.Black,
+        (1f-bagian) to Color.Black,
+        1f to Color.Black.copy(alpha=if(bisaBawah)1f-f else 1f),
+        startY=0f,endY=size.height)
+       val kanvas=drawContext.canvas
+       kanvas.saveLayer(Rect(Offset.Zero,size),Paint())
+       try{
+        drawContent()
+        drawRect(brush=mask,blendMode=BlendMode.DstIn)
+       }finally{kanvas.restore()}
       }}
      .verticalScroll(gulir,enabled=gulirManualHidup)
      .padding(horizontal=16.dp)
