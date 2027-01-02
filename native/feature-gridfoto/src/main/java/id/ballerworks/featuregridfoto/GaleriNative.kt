@@ -324,9 +324,21 @@ internal suspend fun <T> muatThumbnailTerbatas(
  }
  return null
 }
+// The selection tray is smaller than the grid. It can borrow a ready
+// grid thumbnail at equal or higher resolution (same URI + modification).
+internal fun kelasThumbSekurangnya(ukuran:Int):List<Int> =
+ ((((ukuran.coerceIn(256,768)+63)/64)*64)..768 step 64).toList()
+private fun kunciThumb(f:FotoGaleri,ukuran:Int)="${f.uri}|${f.diubah}|$ukuran"
+private fun thumbSiap(f:FotoGaleri,ukuran:Int):Bitmap?{
+ for(kelas in kelasThumbSekurangnya(ukuran)){
+  val b=cacheThumb.get(kunciThumb(f,kelas))
+  if(b!=null&&!b.isRecycled)return b
+ }
+ return null
+}
 private fun ambilThumb(ctx:Context,foto:FotoGaleri,ukuran:Int=256):HasilMuatThumbnail<Bitmap>{
- val kunci="${foto.uri}|${foto.diubah}|$ukuran"
- cacheThumb.get(kunci)?.let{if(!it.isRecycled)return HasilMuatThumbnail(it,false)}
+ val kunci=kunciThumb(foto,ukuran)
+ thumbSiap(foto,ukuran)?.let{return HasilMuatThumbnail(it,false)}
  // Native MediaStore thumbnails can be unavailable for a valid source.
  // Decode the actual source as fallback before treating a read as transient.
  val native=if(Build.VERSION.SDK_INT>=29)try{
@@ -354,9 +366,10 @@ private val izinThumb=Semaphore(4)
  // tidak mengosongkan gambar. Decode sementara dicoba ulang secara terbatas;
  // slot IO dilepas selama jeda, dan scroll tetap
  // dapat membatalkan coroutine. Tidak ada loop retry tanpa batas.
- val bitmap by produceState<Bitmap?>(null,foto?.uri,foto?.diubah,ukuran){
-  value=null
-  if(foto==null)return@produceState
+ val siap=remember(foto?.uri,foto?.diubah,ukuran){foto?.let{thumbSiap(it,ukuran)}}
+ val bitmap by produceState<Bitmap?>(siap,foto?.uri,foto?.diubah,ukuran){
+  value=siap
+  if(foto==null||siap!=null)return@produceState
   value=muatThumbnailTerbatas(ambil={
    izinThumb.withPermit{withContext(Dispatchers.IO){ambilThumb(ctx,foto,ukuran)}}
   })}
@@ -839,9 +852,9 @@ private val izinThumb=Semaphore(4)
     ThumbGaleri(f,gelap,Modifier.fillMaxSize(),
      animasiMasuk=!keadaanGrid.isScrollInProgress,ukuran=ukuranGridThumb)
     if(urutanPilih>=0){
-     Box(Modifier.fillMaxSize().border(2.dp,aksen,bentuk))
+     Box(Modifier.fillMaxSize().border(1.5.dp,aksen,bentuk))
      Box(Modifier.align(Alignment.TopEnd).padding(5.dp)
-      .size(24.dp).clip(RoundedCornerShape(7.dp)).background(aksen),
+      .size(24.dp).clip(RoundedCornerShape(8.dp)).background(aksen),
       contentAlignment=Alignment.Center){
       Text("${urutanPilih+1}",color=diAksen,fontSize=12.sp,
        fontWeight=FontWeight.Bold)}}}}

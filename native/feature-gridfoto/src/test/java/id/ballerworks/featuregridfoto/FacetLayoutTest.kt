@@ -53,4 +53,19 @@ class FacetLayoutTest {
   assertEquals(576,facetThumbSize(553f))
   assertEquals(768,facetThumbSize(2000f))
  }
+ @Test fun shortViewportReservesAtLeastOneThirdCanvasBeforeScrollableTools(){
+  for(h in listOf(240f,360f,480f,550f,640f)) for(scale in listOf(1f,1.3f,2f)){
+   val margin=minOf(8f,h*.1f)
+   val remaining=h-lumenConsoleHeight(h,"teks-warna",scale)-margin
+   assertTrue(remaining>=minOf(208f,h*.32f)-.01f,"canvas=$remaining h=$h font=$scale")
+  }
+  assertEquals(176f,lumenCanvasMin(550f),.01f)
+  assertEquals(208f,lumenCanvasMin(760f),.01f)
+  assertEquals(0f,lumenCanvasMin(Float.NaN),.01f)
+ }
+ @Test fun trayCanBorrowOnlyEqualOrLargerCachedThumbClasses(){
+  assertEquals(listOf(256,320,384,448,512,576,640,704,768),kelasThumbSekurangnya(256))
+  assertEquals(listOf(576,640,704,768),kelasThumbSekurangnya(576))
+  assertEquals(listOf(768),kelasThumbSekurangnya(768))
+ }
 }

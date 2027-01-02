@@ -34,10 +34,35 @@ def tap(a):
     shell("input","tap",str((x1+x2)//2),str((y1+y2)//2))
 def text_is(value):
     return lambda a:a.get("text")==value or a.get("content-desc")==value
-def menu():
+def start_home():
     shell("am","start","-W","-n",PKG+"/id.ballerworks.app.MainActivity")
-    tap(find(lambda a: "BallerWorks — sentuh untuk membuka menu" in a.get("content-desc","") or a.get("text")=="BallerWorks","home"))
-    tap(find(lambda a:"Grid Foto" in a.get("content-desc","") or a.get("text")=="Grid Foto","grid-menu"))
+    find(lambda a:"BallerWorks — sentuh untuk membuka menu" in a.get("content-desc","") or a.get("text")=="BallerWorks","home")
+def open_menu(label):
+    tap(find(lambda a:"BallerWorks — sentuh untuk membuka menu" in a.get("content-desc","") or a.get("text")=="BallerWorks","home-menu"))
+    tap(find(lambda a:label+" — buka "+label in a.get("content-desc","") or a.get("text")==label,"menu-"+label))
+def menu():
+    start_home()
+    open_menu("Grid Foto")
+def workspace_smoke():
+    start_home()
+    tap(find(lambda a:"Case Sisa Awal:" in a.get("content-desc",""),"sisa-case"))
+    tap(find(text_is("Angka 7"),"key-7"))
+    find(lambda a:"Case Sisa Awal: 7" in a.get("content-desc",""),"value-7")
+    snap("00a-numpad")
+    tap(find(text_is("Tutup numpad"),"close-numpad"))
+    tap(find(text_is("Lihat Rincian"),"open-report"))
+    find(text_is("Rincian Laporan"),"report")
+    snap("00b-report")
+    tap(find(text_is("Tutup Rincian"),"close-report"))
+    open_menu("Pengaturan")
+    find(text_is("Pengaturan"),"settings")
+    theme="Gelap" if int(shell("getprop","ro.build.version.sdk").strip())<34 else "Terang"
+    tap(find(text_is("Tema "+theme),"theme-"+theme))
+    find(lambda a:(a.get("selected")=="true" or a.get("checked")=="true") and (a.get("content-desc")=="Tema "+theme or a.get("text")==theme),"theme-selected")
+    snap("00c-settings-"+theme.lower())
+    tap(find(text_is("Kembali dari Pengaturan"),"settings-back"))
+    assert_alive()
+    print("PASS: actual home input, numpad, report, settings and "+theme)
 def assert_alive():
     assert shell("pidof",PKG,check=False).strip(),"App not running"
     crash=adb("logcat","-d","-b","crash").decode(errors="replace")
@@ -49,6 +74,7 @@ def png(path,r,g,b):
 def main():
     adb("logcat","-c")
     shell("pm","clear",PKG)
+    workspace_smoke()
     menu()
     # Deny first, exercise actual denial handling; then relaunch with full permission.
     deny=find(lambda a:a.get("resource-id","").endswith(":id/permission_deny_button"),"permission-deny")

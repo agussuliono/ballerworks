@@ -720,6 +720,10 @@ fun fitPapanDiAtasSheet(panggungPx:Float,papanPx:Float,
 /** Lumen B: satu deck berukuran sesuai mode; layar kecil/IME
  * mengurangi viewport isi yang memiliki scroll, bukan menutupi panggung.
  * Tinggi deck termasuk ribbon; margin bawah disisakan terpisah. */
+internal fun lumenCanvasMin(bodyDp:Float):Float{
+ val h=bodyDp.takeIf{it.isFinite()}?.coerceAtLeast(0f)?:0f
+ return minOf(208f,h*.32f)
+}
 internal fun lumenConsoleHeight(bodyDp:Float,mode:String,fontScale:Float):Float{
  val h=bodyDp.takeIf{it.isFinite()}?.coerceAtLeast(0f)?:0f
  val preferred=when(mode){
@@ -727,7 +731,7 @@ internal fun lumenConsoleHeight(bodyDp:Float,mode:String,fontScale:Float):Float{
   "foto"->308f;"jarak"->236f;"sudut"->316f
   "teks-warna"->414f;else->372f}
  val extra=((fontScale.takeIf{it.isFinite()}?:1f).coerceIn(1f,2f)-1f)*72f
- val canvasMin=minOf(96f,h*.22f)
+ val canvasMin=lumenCanvasMin(h)
  return minOf(preferred+extra,(h-canvasMin-minOf(8f,h*.1f)).coerceAtLeast(0f))
 }
 /** Every pattern tile stays at least 48dp; if not all fit, scroll sideways. */
@@ -1506,7 +1510,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     // shrinks the square photograph without cropping its contents.
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
      .padding(vertical=8.dp),contentAlignment=Alignment.Center){
-     val padFrame=minOf(10.dp,maxWidth*.05f,maxHeight*.1f)
+     val padFrame=minOf(8.dp,maxWidth*.04f,maxHeight*.08f)
      val papanPreview=(minOf(maxWidth,maxHeight)-2*padFrame).coerceAtLeast(0.dp)
      Box(Modifier.size(papanPreview+2*padFrame)
       .testTag("editorial-preview-frame")
@@ -1621,10 +1625,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    // Stage and deck are siblings in a measured Column. Animated
    // height changes never overlay the collage or system/IME insets.
    val tinggiLumenAnimasi by androidx.compose.animation.core.animateDpAsState(sasaran,
-    animationSpec=tween(durasiGerak(180)),label="lumen-console-height")
+    animationSpec=tween(durasiGerak(180),easing=SkyGlass.Kurva),label="lumen-console-height")
    val marginDeck=minOf(8.dp,maxHeight*.1f)
    val tinggiLumen=minOf(tinggiLumenAnimasi,
-    (maxHeight-minOf(96.dp,maxHeight*.22f)-marginDeck).coerceAtLeast(0.dp)).coerceAtLeast(0.dp)
+    (maxHeight-lumenCanvasMin(maxHeight.value).dp-marginDeck).coerceAtLeast(0.dp)).coerceAtLeast(0.dp)
    Column(Modifier.fillMaxSize()){
    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
     .padding(horizontal=12.dp,vertical=8.dp),contentAlignment=Alignment.Center){
@@ -2236,6 +2240,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       val pil by androidx.compose.animation.animateColorAsState(
        if(aktif)lumen.pilihan else Color.Transparent,tween(durasiGerak(180)),label="lumen-pill-$k")
       Column(Modifier.weight(1f).heightIn(min=56.dp)
+       .tekanSkala(sumber,0.985f)
        .selectable(aktif,sumber,indication=null,role=Role.Tab,enabled=!sibuk){
         jobKetukTeks?.cancel();jobKetukTeks=null;mintaFokusTeks=0
         ketukTeksTerakhir.longValue=-1000L;posisiKetukTeksTerakhir.value=null
@@ -2247,8 +2252,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
        verticalArrangement=Arrangement.Center){
        Box(Modifier.size(40.dp,30.dp).clip(RoundedCornerShape(12.dp)).background(pil),
         contentAlignment=Alignment.Center){IkonGF(ikon,warna,23.dp)}
-       Text(label,color=warna,fontSize=12.sp,lineHeight=16.sp,
-        fontWeight=if(aktif)FontWeight.Bold else FontWeight.Medium,
+       Text(label,color=if(aktif)warna else lumen.teks,fontSize=12.sp,lineHeight=16.sp,
+        fontWeight=if(aktif)FontWeight.Bold else FontWeight.SemiBold,
         maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
        Spacer(Modifier.height(4.dp))
        Box(Modifier.width(20.dp).height(2.5.dp).clip(RoundedCornerShape(50))

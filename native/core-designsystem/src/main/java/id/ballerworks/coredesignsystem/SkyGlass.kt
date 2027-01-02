@@ -922,7 +922,11 @@ Color(0xFF181C22)
 object MotionBallerWorks {
  const val LAYAR_MS=240
  const val TEKAN_MS=110
- const val LEPAS_MS=190
+ const val LEPAS_MS=155
+ // Frequent keypad presses are local, with a reversible press/release.
+ const val NUMPAD_TEKAN_MS=90
+ const val NUMPAD_LEPAS_MS=135
+ const val NUMPAD_SKALA=0.975f
  const val PREVIEW_MS=230
  const val SHEET_MS=240
  const val RINCIAN_MASUK_MS=230
@@ -1304,16 +1308,17 @@ fun Modifier.telanSeret():Modifier=this
     if(!terlihat)Box(Modifier.matchParentSize().telanGestur())}}}}
 
 /**
- * Skala tekan bersama v5.12: 0,97 tombol / 0,92 numpad, pegas
- * teredam kritis sasaran 220ms, tanpa ripple, mati saat reduced-motion.
+ * Skala tekan bersama: 0,97 untuk tombol biasa; numpad memakai
+ * token lokal yang lebih singkat. Pegas kritis tanpa overshoot, mati saat reduced-motion.
  */
 @Composable fun Modifier.tekanSkala(
- sumber:MutableInteractionSource,skalaTekan:Float=0.97f):Modifier{
+ sumber:MutableInteractionSource,skalaTekan:Float=0.97f,
+ tekanMs:Int=MotionBallerWorks.TEKAN_MS,lepasMs:Int=MotionBallerWorks.LEPAS_MS):Modifier{
  val ditekan by sumber.collectIsPressedAsState()
  val kurangi=LocalGerakKurangi.current
  val skala=animateFloatAsState(
   if(ditekan&&!kurangi)skalaTekan else 1f,
-  if(kurangi)snap() else pegasKritis(if(ditekan)MotionBallerWorks.TEKAN_MS else MotionBallerWorks.LEPAS_MS),label="tekan")
+  if(kurangi)snap() else pegasKritis(if(ditekan)tekanMs else lepasMs),label="tekan")
  return this.graphicsLayer{scaleX=skala.value;scaleY=skala.value}
 }
 

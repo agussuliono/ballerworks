@@ -404,7 +404,6 @@ class MainActivity:ComponentActivity(){
        isTraversalGroup=true}){
       val teksPanel=if(gelap)SkyGlass.PanelTeksGelap
        else SkyGlass.PanelTeksTerang
-      val garis=teksPanel.copy(alpha=if(gelap)0.10f else 0.09f)
       // Distribusi jendela 80dvh: Grid Foto di atas tanpa
       // garis, pengisi fleksibel di tengah badan panel, lalu
       // satu garis tipis tepat di atas Pengaturan di bawah.
@@ -415,8 +414,8 @@ class MainActivity:ComponentActivity(){
       Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
        .padding(horizontal=12.dp)){
        Spacer(Modifier.height(16.dp))
-       Text("BALLERWORKS",color=SkyGlass.aksen(gelap),fontSize=10.sp,
-        fontWeight=FontWeight.ExtraBold,letterSpacing=1.6.sp,
+       Text("BallerWorks",color=SkyGlass.redup(gelap),fontSize=11.sp,
+        fontWeight=FontWeight.SemiBold,letterSpacing=.25.sp,
         modifier=Modifier.padding(horizontal=8.dp))
        Text("Menu",color=teksPanel,fontSize=21.sp,
         fontWeight=FontWeight.ExtraBold,
@@ -431,8 +430,8 @@ class MainActivity:ComponentActivity(){
         IkonGrid(if(gelap)SkyGlass.PanelIkonGelap
          else SkyGlass.PanelIkonTerang,21.dp)}
        Spacer(Modifier.height(22.dp))
-       HorizontalDivider(color=garis,thickness=1.dp,
-        modifier=Modifier.padding(horizontal=0.dp))
+       HorizontalDivider(color=SkyGlass.workspaceDivider(gelap),thickness=1.dp,
+        modifier=Modifier.padding(horizontal=4.dp))
        Spacer(Modifier.height(10.dp))
        BarisPanel(gelap,teksPanel,"Pengaturan",pengaturan.getar,
         {pengaturanPernahDibuka=true;layar=2;panel=false},aktif=layar==2,subjudul="Tema dan preferensi"){
@@ -703,7 +702,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
     lineHeight=(skalaLabel*1.35f).sp,fontWeight=FontWeight.Bold,
     maxLines=1,overflow=TextOverflow.Ellipsis)
    if(subjudul.isNotBlank())Text(subjudul,color=SkyGlass.redup(gelap),
-    fontSize=10.sp,lineHeight=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+    fontSize=11.sp,lineHeight=15.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
   }
   IkonChevron(teksPanel.copy(alpha=if(gelap)0.62f else 0.68f),18.dp)}}
 
@@ -812,7 +811,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      Text("Pengaturan",color=teks,fontSize=(22f*skalaKartu).sp,
       lineHeight=(28f*skalaKartu).sp,fontWeight=FontWeight.ExtraBold,
       modifier=Modifier.semantics{heading()})
-     Text("Sesuaikan workspace",color=SkyGlass.redup(gelap),
+     Text("Tema dan preferensi",color=SkyGlass.redup(gelap),
       fontSize=(12f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp)
     }}
    @Composable fun Kelompok(label:String){
@@ -839,7 +838,7 @@ private class PemilikSiklusLayar:LifecycleOwner{
      Box(Modifier.size(24.dp),contentAlignment=Alignment.Center){
       IkonFacet("theme",SkyGlass.pengaturanIkon(gelap),22.dp)}
      Text("Tema",fontWeight=FontWeight.Bold,color=teks,
-      fontSize=(15f*skalaKartu).sp,lineHeight=(20f*skalaKartu).sp)
+      fontSize=(14f*skalaKartu).sp,lineHeight=(19f*skalaKartu).sp)
     }
     Spacer(Modifier.height(10.dp))
     TemaPengaturanLumen(gelap,pengaturan.tema,skalaKartu){tema->
