@@ -14,16 +14,38 @@ def tree():
     (OUT/"latest-window.xml").write_bytes(data)
     try:return ET.fromstring(data)
     except ET.ParseError:return None
+def check_app_anr():
+    events=adb("logcat","-d","-b","events","-s","am_anr",check=False).decode(errors="replace")
+    assert not any(PKG in line for line in events.splitlines() if "am_anr" in line),events
 def find(predicate, label, seconds=40):
     end=time.monotonic()+seconds
+    launcher_waited=False
     while time.monotonic()<end:
+        check_app_anr()
         crash=adb("logcat","-d","-b","crash").decode(errors="replace")
         if "Process: "+PKG in crash:
             snap("app-crashed")
             raise AssertionError(crash)
         root=tree()
         if root is not None:
-            for node in root.iter("node"):
+            # A fresh API34 emulator has occasionally overlaid its *own* Pixel
+            # Launcher ANR on a successfully rendered BallerWorks home. Record
+            # the exact system dialog and allow one Wait, never an app ANR.
+            nodes=list(root.iter("node"))
+            if label=="home" and not launcher_waited and any(
+                n.get("package")=="android" and n.get("resource-id")=="android:id/alertTitle"
+                and n.get("text")=="Pixel Launcher isn't responding" for n in nodes):
+                wait=next((n.attrib for n in nodes if n.get("package")=="android"
+                    and n.get("resource-id")=="android:id/aerr_wait"),None)
+                if wait is not None:
+                    snap("system-pixel-launcher-anr")
+                    (OUT/"system-pixel-launcher-anr.xml").write_bytes((OUT/"latest-window.xml").read_bytes())
+                    print("INFRA: Pixel Launcher ANR; waited once, still require all BallerWorks checks")
+                    tap(wait)
+                    launcher_waited=True
+                    time.sleep(2)
+                    continue
+            for node in nodes:
                 if predicate(node.attrib):
                     return node.attrib
         time.sleep(1)
@@ -111,6 +133,7 @@ def workspace_smoke():
     assert_alive()
     print("PASS: actual home input, numpad, report, settings and "+theme)
 def assert_alive():
+    check_app_anr()
     assert shell("pidof",PKG,check=False).strip(),"App not running"
     crash=adb("logcat","-d","-b","crash").decode(errors="replace")
     assert "Process: "+PKG not in crash,crash
@@ -190,3 +213,4 @@ if __name__=="__main__":
     finally:
         (OUT/"crash.txt").write_bytes(adb("logcat","-d","-b","crash",check=False))
         (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))
+        (OUT/"anr-events.txt").write_bytes(adb("logcat","-d","-b","events","-s","am_anr",check=False))
