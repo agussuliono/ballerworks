@@ -677,6 +677,17 @@ class RenderV020Test{
   check(setupTerakhir?.let{it.gfLatarOn&&it.gfBayanganOn&&it.gfBayanganSet&&it.gfTepiOn&&it.gfTimbul}==true){
    "transform mengubah gaya latar/bayangan/tepi teks"}
   simpan("teks-gestur-akhir-"+suffix)
+  // Undo/redo is one action for the entire drag + pinch + rotate.
+  // Actual previous and next transform must reach the same saved setup.
+  val transformAkhir=requireNotNull(setupTerakhir)
+  val urungkan=node("Urungkan transformasi teks")
+  urungkan.performScrollTo();maju(300);klik("Urungkan transformasi teks")
+  tungguKondisi(8000){setupTerakhir?.let{it.gfTeksUkuran==11f&&it.gfTeksRotasi==0f}==true}
+  simpan("precision-undo-"+suffix)
+  val ulangi=node("Ulangi transformasi teks")
+  ulangi.performScrollTo();maju(300);klik("Ulangi transformasi teks")
+  tungguKondisi(8000){setupTerakhir==transformAkhir}
+  maju(300);simpan("precision-redo-"+suffix)
   fun maskBitmap(bmp:Bitmap,b:androidx.compose.ui.geometry.Rect,nama:String):List<Float>{
     var kiri=bmp.width;var atas=bmp.height;var kanan=-1;var bawah=-1;var jumlah=0
     var sx=0.0;var sy=0.0;var sxy=0.0
@@ -1660,7 +1671,39 @@ class RenderV020Test{
   val kembali=nodeTag("sel-sisaCase").fetchSemanticsNode().config
    .get(SemanticsProperties.ContentDescription).joinToString()
   check(kembali==awal){"Hapus tidak mengembalikan input: $kembali / $awal"}
+  nodeTag("numpad-key-7").performTouchInput{repeat(3){click(center)}}
+  maju(700)
+  val cepat=nodeTag("sel-sisaCase").fetchSemanticsNode().config
+   .get(SemanticsProperties.ContentDescription).joinToString()
+  check(cepat.contains("33777")&&!cepat.contains("337777")){"Ketukan cepat hilang/ganda: $cepat"}
  }
+ private fun renderBandPendek(gelap:Boolean,suffix:String){
+  laporanSeed(gelap,"33|2|33|22|53|23|379|28900||",null)
+  klik("Akhir Pekan");maju(900)
+  val viewport=nodeTag("viewport-laporan")
+  for(jenis in listOf("shift","mesin","tanggal")){
+   viewport.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,-10000f)}
+   maju(700);klikSemantikTag("konteks-"+jenis);maju(900)
+   simpan("precision-band-"+jenis+"-"+suffix)
+   // Scroll intentionally, not a duplicated summary nor a panel hidden by dock.
+   viewport.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,10000f)}
+   maju(900)
+   val v=viewport.fetchSemanticsNode().boundsInWindow
+   val kartu=nodeTag("kartu-hasil-produksi").fetchSemanticsNode().boundsInWindow
+   val case=nodeTag("hero-counter-case").fetchSemanticsNode().boundsInWindow
+   val netto=nodeTag("hero-netto-pres").fetchSemanticsNode().boundsInWindow
+   check(kartu.height>0f&&kartu.top>=v.top&&kartu.bottom<=v.bottom){"Hasil tidak terjangkau saat band $jenis: $kartu vs $v"}
+   check(case.height>0f&&netto.height>0f&&case.bottom<=kartu.bottom&&netto.bottom<=kartu.bottom)
+   check(!adaTag("kartu-ringkasan-numpad"))
+   simpan("precision-band-hasil-"+jenis+"-"+suffix)
+   viewport.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,-10000f)}
+   maju(700);klikSemantikTag("konteks-"+jenis);maju(700)
+  }
+ }
+ @Test @Config(qualifiers="w360dp-h780dp-night-xhdpi")
+ fun precisionBandWeekendDark(){renderBandPendek(true,"dark")}
+ @Test @Config(qualifiers="w360dp-h780dp-notnight-xhdpi")
+ fun precisionBandWeekendLight(){renderBandPendek(false,"light")}
  @Test fun glassAdaptiveZero(){
   laporanSeed(true,"0|0|0|0|0|0|0|0||",null)
   val sebelum=nodeTag("hero-counter-case").fetchSemanticsNode().config

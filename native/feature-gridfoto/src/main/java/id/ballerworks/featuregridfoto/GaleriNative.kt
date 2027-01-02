@@ -609,12 +609,12 @@ private val izinThumb=Semaphore(4)
     keadaan=="memuat"->KeadaanGaleri(gelap,teks,redup,
      "Memuat foto…",null,null,memuat=true){}
     keadaan=="kosong"->KeadaanGaleri(gelap,teks,redup,
-     "Belum ada foto","Pilih folder lain.",
+     "Belum ada foto",if(album.size>1)"Pilih folder lain." else "Foto baru akan muncul setelah tersedia di perangkat.",
      if(album.size>1)"Pilih Folder" else null){
       fokusCariOtomatis=false;cariFolder=""
       panelUrutan=false;panelFolder=true}
     keadaan=="error"->KeadaanGaleri(gelap,teks,redup,
-     "Galeri tidak bisa dibaca","Coba lagi.",
+     "Galeri tidak bisa dibaca",if(dipilih.isNotEmpty())"Pilihan foto tetap ada. Coba muat ulang galeri." else "Coba muat ulang galeri.",
      "Coba lagi"){scope.launch{
       val a=albumAktif
       if(a!=null)bukaAlbum(a,urutan) else{
@@ -640,10 +640,10 @@ private val izinThumb=Semaphore(4)
    onLepas={i->dipilih=dipilih.filterIndexed{j,_->j!=i}},onSelesai=onSelesai)
  }
    // Scrim penelan sentuh panel (ketuk luar menutup, tidak memilih).
-   // Progres pegas kritis 360ms yang sama dengan panel dan selama
+   // Progres pegas kritis satu token yang sama dengan panel dan selama
    // panel keluar sentuhan tetap ditelan lapisan ini.
    LapisanGeser(panelFolder||panelUrutan,
-    durasiMasuk=360,durasiKeluar=360,penuh=true){
+    durasiMasuk=MotionBallerWorks.SHEET_MS,durasiKeluar=MotionBallerWorks.SHEET_MS,penuh=true){
     val sumberScrim=remember{MutableInteractionSource()}
     Box(Modifier.fillMaxSize()
      .background(Color.Black.copy(alpha=0.35f))
@@ -973,13 +973,16 @@ private val izinThumb=Semaphore(4)
 @Composable private fun KeadaanGaleri(gelap:Boolean,teks:Color,redup:Color,
  judul:String,sub:String?,aksi:String?,memuat:Boolean=false,
  aksiSekunder:String?=null,onSekunder:()->Unit={},onAksi:()->Unit){
- Column(Modifier.fillMaxSize().padding(24.dp),
+ BoxWithConstraints(Modifier.fillMaxSize()){
+ Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+  .heightIn(min=maxHeight).padding(24.dp),
   horizontalAlignment=Alignment.CenterHorizontally,
   verticalArrangement=Arrangement.Center){
   if(memuat){CircularProgressIndicator(color=SkyGlass.aksen(gelap),
    modifier=Modifier.size(40.dp));Spacer(Modifier.height(16.dp))}
   Text(judul,color=teks,fontSize=16.sp,lineHeight=24.sp,
-   fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+   fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,
+   modifier=Modifier.semantics{heading();liveRegion=LiveRegionMode.Polite})
   if(sub!=null){Spacer(Modifier.height(8.dp))
    Text(sub,color=redup,fontSize=13.sp,lineHeight=19.5.sp,
     textAlign=TextAlign.Center)}
@@ -987,7 +990,7 @@ private val izinThumb=Semaphore(4)
    TombolKeadaanGaleri(gelap,aksi,utama=aksiSekunder==null,onKlik=onAksi)}
   if(aksiSekunder!=null){Spacer(Modifier.height(8.dp))
    TombolKeadaanGaleri(gelap,aksiSekunder,utama=true,onKlik=onSekunder)}
- }
+ }}
 }
 
 @Composable private fun TombolKeadaanGaleri(gelap:Boolean,label:String,
@@ -1009,12 +1012,12 @@ private val izinThumb=Semaphore(4)
 
 
 
-// Panel bawah galeri: pegas teredam kritis sasaran 360ms naik
+// Panel bawah galeri: pegas teredam kritis, jarak pendek naik
 // dan turun dengan satu progres alpha dan translasi.
 @Composable private fun BoxScope.PanelGaleri(terbuka:Boolean,modifier:Modifier,
  isi:@Composable ()->Unit){
  // Alpha dan translasi graphicsLayer saja tanpa animasi ukuran.
  // Bayangan panel diturunkan supaya gerak tidak berat.
- LapisanGeser(terbuka,modifier,geserY=460.dp,
-  durasiMasuk=360,durasiKeluar=360){isi()}
+ LapisanGeser(terbuka,modifier,geserY=80.dp,
+  durasiMasuk=MotionBallerWorks.SHEET_MS,durasiKeluar=MotionBallerWorks.SHEET_MS){isi()}
 }

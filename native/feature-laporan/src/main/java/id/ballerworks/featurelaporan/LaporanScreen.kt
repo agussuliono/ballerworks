@@ -97,6 +97,19 @@ internal fun tinggiBandTerbukaDp(jenis:String?):Float=
  8f+if(jenis=="shift")54f else 48f
 /** Batas panjang ekspresi numpad, mis. empat suku lima digit. */
 internal const val MAKS_PANJANG_EKSPRESI=23
+
+/** Nilai berikutnya hanya jika tombol menghasilkan perubahan nyata. */
+internal fun nilaiKetikanBerikut(awal:String,tombol:String):String?{
+ if(tombol=="+"&&(awal.isEmpty()||awal.endsWith("+")))return null
+ val baru=when(tombol){"⌫"->awal.dropLast(1)
+  else->if(awal=="0"&&tombol!="+")tombol else awal+tombol}
+ return baru.takeIf{it!=awal&&it.length<=MAKS_PANJANG_EKSPRESI}
+}
+/** Hanya jarak vertikal, bukan tinggi target sentuh/ukuran angka. */
+internal fun rapatRuangInput(tinggiDp:Float,fontScale:Float,
+ padAktif:Boolean,bandAktif:Boolean)=fontScale<=1.3f&&
+ ((padAktif&&tinggiDp<720f)||(bandAktif&&tinggiDp<840f))
+
 /** Jeda anti-dobel Kirim WA hanya sesudah intent berhasil. */
 internal fun bolehKirimWA(kini:Long,kirimTerakhir:Long):Boolean=
  kini-kirimTerakhir>=4000L
@@ -279,8 +292,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
  // Satu pintu perubahan band: sesi naik pada tiap buka tutup dan
  // ganti jenis supaya timer tutup Shift sesi lama gugur. Jenis
  // terakhir dipertahankan selama exit agar isi tidak bermorfologi.
+ val fokusKonteks=LocalFocusManager.current
+ val keyboardKonteks=LocalSoftwareKeyboardController.current
  fun ubahBand(jenisBaru:String?){
   if(band==jenisBaru)return
+  if(band=="mesin"&&jenisBaru!="mesin"){
+   fokusKonteks.clearFocus();keyboardKonteks?.hide()
+  }
   band=jenisBaru;sesiBand++
   if(jenisBaru!=null)bandTerakhir=jenisBaru}
  // Antre draft terbaru di IO supaya ketikan tidak menunggu
@@ -384,17 +402,17 @@ private fun millisDariTanggal(t:LocalDate):Long=
     val besok=LocalDate.now(ZONA_JAKARTA).plusDays(1)
      .atStartOfDay(ZONA_JAKARTA).toInstant().toEpochMilli()
     delay((besok-System.currentTimeMillis()).coerceAtLeast(1000)+500)}}}
- fun ketik(t:String){val k=aktif?:return
+ fun ketik(t:String,kunciHarapan:String?=null):Boolean{
+  val k=aktif?:return false
+  if(kunciHarapan!=null&&k!=kunciHarapan)return false
+  val baru=nilaiKetikanBerikut(nilai[k]?:"",t)?:return false
+  nilai[k]=baru
   getarHalus(ctx,getar)
-  var v=nilai[k]?:""
-  if(t=="+"&&(v.isEmpty()||v.endsWith("+")))return
-  v=when(t){"⌫"->v.dropLast(1)
-   else->if(v=="0"&&t!="+")t else v+t}
-  // Batas 23 char supaya penjumlahan beberapa suku muat;
-  // parser tetap aman overflow untuk galat "Terlalu besar" dan
-  // bobot melar serta pengecilan font sel mengikuti panjangnya.
-  if(v.length<=MAKS_PANJANG_EKSPRESI)nilai[k]=v}
- val ketikTerbaru by rememberUpdatedState<(String)->Unit>({ketik(it)})
+  return true
+ }
+ // Akses state langsung: ulang hapus tidak pernah mengikuti fokus baru.
+ val kunciPadTerkini=rememberUpdatedState<()->String?>({aktif})
+ val hapusUlangTerbaru=rememberUpdatedState<(String)->Boolean>({k->ketik("⌫",k)})
  val urutanPad=buildList{
   addAll(listOf("sisaCase","sisaBal","sisaPres","totalCase"))
   if(!akhirPekan)addAll(listOf("totalBal","totalPres"))
@@ -806,8 +824,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
    snapshotFlow{progresPekan.value}.collect{f->
     if((akhirPekan&&f>=0.999f)||(!akhirPekan&&f<=0.001f))
      ujungPekan=null}}
-  val jarakKartu=if(maxHeight>=840.dp)20.dp else 14.dp
   val skalaFont=LocalDensity.current.fontScale
+  val bandMasihTampil=remember{derivedStateOf{pecahanBandState.value>0.001f}}.value
+  val padMasihTerlihat=remember{derivedStateOf{progresPad.value>0.001f}}.value
+  val rapatInput=rapatRuangInput(maxHeight.value,skalaFont,
+   aktif!=null||padMasihTerlihat,band!=null||bandMasihTampil)
+  val jarakKartu=when{rapatInput->10.dp;maxHeight>=840.dp->20.dp;else->14.dp}
   val padAtasKartu=maxOf(12.dp,
    WindowInsets.statusBars.asPaddingValues()
     .calculateTopPadding()+8.dp)
@@ -844,15 +866,20 @@ private fun millisDariTanggal(t:LocalDate):Long=
   // tetap menjadi bagian dari satu viewport bersama Input.
   val minimumPad=248f
   val celahNumpad=16f
-  val tepiFade=24.dp
+  val tepiFade=if(rapatInput)16.dp else 24.dp
   // Pertahankan header di atas viewport pada ukuran biasa saat
   // masuk angka. Font besar/layar sangat pendek tetap satu guliran
   // termasuk header supaya seluruh kontrol dapat dijangkau.
   val padMasihTampil=remember{derivedStateOf{progresPad.value>0.001f}}.value
   val headerTetap=(numpadTerbuka||padMasihTampil)&&skalaFont<=1.3f&&tinggiLayar>=600.dp
   var tinggiHeaderTetapDp by remember{mutableFloatStateOf(0f)}
-  val cadanganDockDp=cadanganBawahDp(tinggiDockDp,
-   padBawah.value,16f)
+  val imeInsetsLaporan=WindowInsets.ime
+  val imeDp=with(densitasCadangan){imeInsetsLaporan.getBottom(this).toDp().value}
+  val imeMesin=(band=="mesin"||bandTerakhir=="mesin")&&imeDp>navBawah.value+8f
+  val progresDockAman=remember(imeMesin){derivedStateOf{
+   if(imeMesin)0f else progresDock.value}}
+  val cadanganDockDp=if(imeMesin)maxOf(imeDp+8f,padBawah.value)
+   else cadanganBawahDp(tinggiDockDp,padBawah.value,16f)
   val cadanganNumpadDp=cadanganBawahDp(tinggiNumpadDp,
    minimumPad+navBawah.value,celahNumpad)
   // Scroll exists only if the measured content plus current dock clearance
@@ -1306,6 +1333,16 @@ private fun millisDariTanggal(t:LocalDate):Long=
     Column(Modifier.fillMaxWidth().weight(1f)
      .testTag("viewport-laporan")
      .clipToBounds()
+     .drawWithContent{
+      drawContent()
+      if((band!=null||numpadTerbuka)&&gulir.maxValue in 1 until Int.MAX_VALUE&&size.height>0f){
+       val tinggi=(size.height*size.height/(size.height+gulir.maxValue)).coerceIn(minOf(20.dp.toPx(),size.height),size.height)
+       val atas=(size.height-tinggi)*gulir.value/gulir.maxValue
+       drawRoundRect(SkyGlass.redup(gelap).copy(alpha=.35f),
+        topLeft=Offset(size.width-4.dp.toPx(),atas),
+        size=androidx.compose.ui.geometry.Size(2.dp.toPx(),tinggi),
+        cornerRadius=CornerRadius(1.dp.toPx()))
+      }}
      // Masker viewport (bukan kartu) pada tepi yang masih bisa
      // digulir. Isolasi saveLayer Canvas eksplisit: render native
      // pertama menunjukkan alpha hilang dari latar saat DstIn
@@ -1338,9 +1375,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
      verticalArrangement=Arrangement.spacedBy(jarakKartu)){
     if(!headerTetap)HeaderLaporan()
     Column(Modifier.fillMaxWidth()
-     .workspaceGlass(gelap,22.dp,false).padding(16.dp)){
+     .workspaceGlass(gelap,22.dp,false).padding(horizontal=16.dp,vertical=if(rapatInput)12.dp else 16.dp)){
      Text("Input Produksi",color=teks,fontSize=16.sp,lineHeight=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.semantics{heading()})
-     Spacer(Modifier.height(14.dp))
+     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
      // Sisa tinggi dibagi antar blok (SpaceBetween) agar tidak kosong di bawah Flexlink; celah eksplisit 12, blok Aktual membawa
      // celahnya di dalam lipatan, supaya jumlah celah tidak
      // berubah saat lipatan terpasang atau dilepas.
@@ -1465,10 +1502,10 @@ private fun millisDariTanggal(t:LocalDate):Long=
           modifier=Modifier.weight(1f,false))
          IkonChevron(SkyGlass.warn(gelap),14.dp)}}
       }
-      Spacer(Modifier.height(16.dp))
+      Spacer(Modifier.height(if(rapatInput)10.dp else 16.dp))
       Column{
        HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
-       Spacer(Modifier.height(12.dp))
+       Spacer(Modifier.height(if(rapatInput)8.dp else 12.dp))
        val bobotPrinting=bobotPasangan("printing","flex",
         tampilSel(Kolom("printing","Counter Printing",false)).isi,
         tampilSel(Kolom("flex","Counter Flexlink",false)).isi,
@@ -1575,7 +1612,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
     // Satu kartu Hasil asli, tidak dipasang/dilipat ulang saat
     // numpad aktif; data, ukuran, status, dan semantik sama.
     Column(Modifier.fillMaxWidth().testTag("kartu-hasil-produksi")
-     .workspaceGlass(gelap,24.dp,true).padding(16.dp)){
+     .workspaceGlass(gelap,24.dp,true).padding(horizontal=16.dp,vertical=if(rapatInput)12.dp else 16.dp)){
      Row(Modifier.fillMaxWidth(),
       horizontalArrangement=Arrangement.SpaceBetween,
       verticalAlignment=Alignment.CenterVertically){
@@ -1646,7 +1683,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
        maxLines=3,
        softWrap=true,overflow=TextOverflow.Ellipsis,
        modifier=Modifier.padding(top=6.dp))
-     Spacer(Modifier.height(14.dp))
+     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
      val gradasiHasil=remember(gelap){SkyGlass.brushAngkaHasil(gelap)}
      // Kedua metrik utama satu tingkat visual: ukuran bersama
      // ditentukan oleh angka terpanjang, warna dan bobot identik.
@@ -1687,9 +1724,9 @@ private fun millisDariTanggal(t:LocalDate):Long=
        }
       }
      }
-     Spacer(Modifier.height(16.dp))
+     Spacer(Modifier.height(if(rapatInput)10.dp else 16.dp))
      HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
-     Spacer(Modifier.height(14.dp))
+     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
      if(pesanTampil.status=="tidak")
       Text("Belum dihitung",color=SkyGlass.redup(gelap),
        fontSize=15.sp,lineHeight=22.5.sp,
@@ -1743,7 +1780,7 @@ private fun millisDariTanggal(t:LocalDate):Long=
    // Dock dan numpad satu progres pegas kritis. Fase berurutan
    // mencegah label dock menembus permukaan numpad transparan.
    // Transform hanya alpha dan translationY graphicsLayer.
-   LapisanGeserProgres(dockTampil,progresDock,
+   LapisanGeserProgres(dockTampil&&!imeMesin,progresDockAman,
     modifier=Modifier.align(Alignment.BottomCenter),
     geserY=12.dp){
     Column(Modifier.fillMaxWidth()
@@ -1856,11 +1893,13 @@ private fun millisDariTanggal(t:LocalDate):Long=
             detectTapGestures(onPress={titik->
              val tekan=PressInteraction.Press(titik)
              lingkupPad.launch{sumber.emit(tekan)}
+             val kunciHapus=if(t=="hapus")kunciPadTerkini.value() else null
              if(t=="hapus")hapusDitekan=true
              aksiPadTerbaru(if(t=="hapus")"⌫" else t)
-             val ulangi=if(t=="hapus")lingkupPad.launch{
+             val ulangi=if(kunciHapus!=null)lingkupPad.launch{
               delay(400)
-              while(true){ketikTerbaru("⌫");delay(70)}}
+              while(kunciPadTerkini.value()==kunciHapus&&
+               hapusUlangTerbaru.value(kunciHapus)){delay(70)}}
               else null
              var lepas=false
              try{lepas=tryAwaitRelease()}

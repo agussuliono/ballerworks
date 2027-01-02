@@ -1,7 +1,7 @@
 """Smoke exact shipped QA APK using Android's actual permission UI and MediaStore."""
 import pathlib, re, subprocess, time, xml.etree.ElementTree as ET
 OUT=pathlib.Path("grid-device-out"); OUT.mkdir(exist_ok=True)
-PKG="id.ballerworks.native.qa.refine.preview"
+PKG="id.ballerworks.native.qa.precision.preview"
 def adb(*args, check=True):
     return subprocess.run(["adb",*args],check=check,stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout
 def shell(*args,check=True):
@@ -70,6 +70,32 @@ def workspace_smoke():
     find(lambda a:"Case Sisa Awal: 7" in a.get("content-desc",""),"value-7")
     snap("00a-numpad")
     tap(find(text_is("Tutup numpad"),"close-numpad"))
+    # Physical recording reproduced: context controls and weekend coexist.
+    tap(find(text_is("Akhir Pekan"),"weekend-on"))
+    tap(find(lambda a:"Shift 1 — ketuk untuk mengubah" in a.get("content-desc",""),"shift-context"))
+    tap_target=find(text_is("Shift 2"),"shift-option")
+    snap("00d-weekend-shift")
+    tap(tap_target)
+    find(lambda a:"Shift 2 — ketuk untuk mengubah" in a.get("content-desc",""),"shift-changed")
+    tap(find(lambda a:"Mesin — ketuk untuk mengubah" in a.get("content-desc","") or
+        a.get("content-desc","").endswith(" — ketuk untuk mengubah") and
+        not a.get("content-desc","").startswith("Shift") and
+        not re.match(r"\d{2}/\d{2}/\d{4}",a.get("content-desc","")),"machine-context"))
+    machine=find(text_is("Nama mesin"),"machine-field")
+    tap(machine)
+    shell("input","text","BWQA")
+    find(lambda a:"BWQA" in a.get("text","") or a.get("content-desc","").startswith("BWQA"),"machine-typed")
+    (OUT/"machine-ime.txt").write_text(shell("dumpsys","input_method"))
+    snap("00e-weekend-machine-ime")
+    tap(find(lambda a:a.get("package")==PKG and text_is("Selesai")(a),"machine-done"))
+    find(lambda a:"BWQA — ketuk untuk mengubah" in a.get("content-desc",""),"machine-saved")
+    tap(find(lambda a:re.match(r"\d{2}/\d{2}/\d{4} — ketuk untuk mengubah",a.get("content-desc","")) is not None,"date-context"))
+    find(text_is("Pilih tanggal"),"date-band")
+    snap("00f-weekend-date")
+    tap(find(lambda a:a.get("package")==PKG and text_is("Selesai")(a),"date-done"))
+    tap(find(text_is("Akhir Pekan"),"weekend-off"))
+    assert_alive()
+    print("PASS: actual weekend, shift, machine keyboard and date context")
     tap(find(text_is("Lihat Rincian"),"open-report"))
     find(text_is("Rincian Laporan"),"report")
     snap("00b-report")

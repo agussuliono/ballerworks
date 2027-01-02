@@ -811,6 +811,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  var subTeksTersimpan by rememberSaveable{mutableStateOf("warna")}
  val subTeks=normalisasiSubTeks(subTeksTersimpan)
  val transformTeksLokal=remember{mutableStateOf<PanduanTransformasiTeks?>(null)}
+ var riwayatTeks by remember{mutableStateOf(RiwayatTransformasiTeks())}
  val ketukTeksTerakhir=remember{mutableLongStateOf(-1000L)}
  val posisiKetukTeksTerakhir=remember{mutableStateOf<Offset?>(null)}
  var mintaFokusTeks by remember{mutableIntStateOf(0)}
@@ -863,6 +864,12 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   }
  }
  var galeriTerbuka by remember{mutableStateOf(false)}
+ val progresKembaliEditor=remember{Animatable(1f)}
+ LaunchedEffect(galeriTerbuka,kurangiMotion){
+  if(kurangiMotion)progresKembaliEditor.snapTo(1f)
+  else if(galeriTerbuka)progresKembaliEditor.snapTo(0f)
+  else progresKembaliEditor.animateTo(1f,pegasKritis(MotionBallerWorks.LAYAR_MS))
+ }
  var modeGaleri by remember{mutableStateOf(ModeGaleri.AWAL)}
  // Keadaan tukar foto: sumber/target untuk sorotan, geser dibaca di
  // graphicsLayer supaya gerak seret tidak merekomposisi editor.
@@ -926,11 +933,14 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   mutableStateOf<Pengaturan?>(pengaturan)}
  LaunchedEffect(pengaturan){
   if(pengaturan!=terakhirDikirim){
+   if(pengaturan.gfTeks!=setup.gfTeks||TransformasiTeks.dari(pengaturan)!=TransformasiTeks.dari(setup))
+    riwayatTeks=RiwayatTransformasiTeks()
    setup=pengaturan;terakhirDikirim=pengaturan}}
  // Setup lokal berubah seketika untuk pratinjau papan. Kiriman ke
  // induk didebounce supaya slider tidak merekomposisi layar lain
  // dan simpan berkas di induk berjalan lewat jalur IO.
  fun ubahSetup(baru:Pengaturan){
+  if(baru.gfTeks!=setup.gfTeks)riwayatTeks=RiwayatTransformasiTeks()
   if(setupEksporBerubah(setup,baru))invalidasiEkspor()
   setup=baru}
  val kirimSetupTerkini by rememberUpdatedState(onPengaturanBerubah)
@@ -940,10 +950,20 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  fun flushSetup(){
   if(setup!=terakhirDikirim){
    terakhirDikirim=setup;kirimSetupTerkini(setup)}}
- val simpanTransformTeksTerkini by rememberUpdatedState<(TransformasiTeks)->Unit>({t->
+ fun simpanTransformTeks(t:TransformasiTeks,catat:Boolean=true){
   val karya=buatKaryaTeks(setup,fontTeks,t.ukuran)
-  ubahSetup(batasiTransformasiTeks(t,karya.ukuran).ke(setup))
-  flushSetup()})
+  val akhir=batasiTransformasiTeks(t,karya.ukuran)
+  val awal=TransformasiTeks.dari(setup)
+  if(catat)riwayatTeks=riwayatTeks.catat(awal,akhir)
+  if(awal!=akhir){ubahSetup(akhir.ke(setup));flushSetup()}
+ }
+ fun balikTransformTeks(ulang:Boolean){
+  if(sibuk||setup.gfTeks.isBlank()||transformTeksLokal.value!=null)return
+  val kini=TransformasiTeks.dari(setup)
+  val hasil=if(ulang)riwayatTeks.ulangi(kini) else riwayatTeks.urungkan(kini)
+  hasil?.let{(riwayat,tujuan)->riwayatTeks=riwayat;simpanTransformTeks(tujuan,false)}
+ }
+ val simpanTransformTeksTerkini by rememberUpdatedState<(TransformasiTeks)->Unit>({t->simpanTransformTeks(t)})
  val ketukTeksTerkini by rememberUpdatedState<(Boolean)->Unit>({edit->
   tab="teks"
   if(edit){
@@ -987,6 +1007,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
  // buang=true mengosongkan sesi edit; tanpa buang sesi tetap
  // utuh saat kembali ke Grid Foto.
  fun buangEdit(){
+  riwayatTeks=RiwayatTransformasiTeks()
   val lama=bitmaps;bitmaps=emptyList();urisFoto=emptyList()
   bebaskanBitmaps(lama);terpilih=-1
   repeat(12){sels[it]=Sel()};simpanSels()
@@ -1185,7 +1206,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    terpilih>indeks->terpilih-1
    terpilih==indeks->minOf(indeks,bitmaps.lastIndex)
    else->terpilih}
-  if(bitmaps.isEmpty()){manajerFokus.clearFocus()
+  if(bitmaps.isEmpty()){riwayatTeks=RiwayatTransformasiTeks();manajerFokus.clearFocus()
    editKotor=false}
   else sesuaikanPola(bitmaps.size)}
  fun balikUrutan(){
@@ -1199,6 +1220,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
   simpanSels();invalidasiEkspor()}
  fun hapusSemuaFoto(){
   if(bitmaps.isEmpty()||eksporBerjalan||memuatFoto)return
+  riwayatTeks=RiwayatTransformasiTeks()
   val lama=bitmaps;bitmaps=emptyList();urisFoto=emptyList()
   bebaskanBitmaps(lama);invalidasiEkspor();terpilih=-1
   repeat(12){sels[it]=Sel()};simpanSels()
@@ -1618,7 +1640,8 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
    }
   }
   else->{
-   BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding()){
+   BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding()
+    .graphicsLayer{alpha=if(kurangiMotion)1f else MotionBallerWorks.alphaMasuk(progresKembaliEditor.value)}){
    val mode=if(tab=="teks")"teks-$subTeks" else if(subTata=="pola"&&pola.kunci=="custom")
     "pola-kustom" else subTata
    val sasaran=if(bitmaps.isEmpty())0.dp else lumenConsoleHeight(maxHeight.value,mode,LocalDensity.current.fontScale).dp
@@ -1687,7 +1710,10 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
             event.changes.forEach{it.consume()}
             if(tertekan.isEmpty()){
              if(!sibukTerkini){
-              if(gerak)transformTeksLokal.value?.let{simpanTransformTeksTerkini(it.transform)}
+              if(gerak)transformTeksLokal.value?.let{
+               val akhir=snapTransformasiTeks(mentah,dim.ukuran,
+                5.dp.toPx()/papanPxGestur,snapSudut=banyakJari)
+               simpanTransformTeksTerkini(akhir.transform)}
               else if(!banyakJari&&waktu-turun.uptimeMillis<viewConfiguration.longPressTimeoutMillis){
                val lokasi=turun.position/papanPxGestur
                val sebelum=posisiKetukTeksTerakhir.value
@@ -1746,7 +1772,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
             }
             mentah=batasiTransformasiTeks(mentah,dim.ukuran)
             transformTeksLokal.value=snapTransformasiTeks(mentah,dim.ukuran,
-             5.dp.toPx()/papanPxGestur,snapSudut=banyakJari)
+             5.dp.toPx()/papanPxGestur,snapSudut=banyakJari,sementara=true)
            }
           }finally{
            transformTeksLokal.value=null
@@ -2306,6 +2332,9 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
       koneksiSeret=koneksiFacet,
       onSetup={ubahSetup(it)},onFlush={flushSetup()},
       onResetPosisi={simpanTransformTeksTerkini(TransformasiTeks.Awal)},
+      onUbahUkuran={u->simpanTransformTeksTerkini(TransformasiTeks.dari(setup).copy(ukuran=u))},
+      bisaUrungkan=riwayatTeks.sebelum.isNotEmpty(),bisaUlangi=riwayatTeks.sesudah.isNotEmpty(),
+      onUrungkan={balikTransformTeks(false)},onUlangi={balikTransformTeks(true)},
       fokusIsi=mintaFokusTeks,onFokusDilayani={mintaFokusTeks=0})
     }
    }
@@ -3882,13 +3911,28 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
    aktif=!kontenSibuk){onSetup(setup.copy(gfBg=it))}}}}
  IndikatorScrollSheet(gelap,scrollState)}}}
 
+@Composable private fun AksiRiwayatTeks(label:String,bisa:Boolean,warna:Color,
+ aksi:()->Unit,modifier:Modifier=Modifier){
+ val sumber=remember{MutableInteractionSource()}
+ Box(modifier.heightIn(min=48.dp)
+  .clickable(sumber,indication=null,enabled=bisa,role=Role.Button,onClick=aksi)
+  .tekanSkala(sumber,.97f)
+  .semantics{contentDescription="$label transformasi teks";if(!bisa)disabled()},
+  contentAlignment=Alignment.Center){
+  Text(label,color=warna.copy(alpha=if(bisa)1f else .45f),fontSize=12.sp,
+   fontWeight=FontWeight.SemiBold,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+ }
+}
+
 @Composable private fun ColumnScope.SheetTeks(
  gelap:Boolean,setup:Pengaturan,
  sub:String,ubahSub:(String)->Unit,
  sibuk:Boolean=false,scrollStates:Map<String,ScrollState>,
  koneksiSeret:NestedScrollConnection,
  onSetup:(Pengaturan)->Unit,onFlush:()->Unit={},
- onResetPosisi:()->Unit,fokusIsi:Int=0,onFokusDilayani:()->Unit={}){
+ onResetPosisi:()->Unit,onUbahUkuran:(Float)->Unit,
+ bisaUrungkan:Boolean,bisaUlangi:Boolean,onUrungkan:()->Unit,onUlangi:()->Unit,
+ fokusIsi:Int=0,onFokusDilayani:()->Unit={}){
  val fokusRequester=remember{androidx.compose.ui.focus.FocusRequester()}
  val keyboard=androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
  val scrollState=scrollStates[sub]?:scrollStates.getValue("warna")
@@ -3937,7 +3981,7 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
      (delta>0&&setup.gfTeksUkuran<UKURAN_TEKS_MAX))
     Box(Modifier.size(48.dp).alpha(if(bisa)1f else 0.45f)
      .tekanSkala(sumber,0.95f).clickable(sumber,indication=null,enabled=bisa){
-      onSetup(setup.copy(gfTeksUkuran=kuantisasiUkuranTeks(setup.gfTeksUkuran+delta)));onFlush()}
+      onUbahUkuran(kuantisasiUkuranTeks(setup.gfTeksUkuran+delta))}
      .semantics{contentDescription=label;if(!bisa)disabled()},contentAlignment=Alignment.Center){
      IkonGF(jenis,lumen.aksen,18.dp)}}
    Stepper("Kurangi ukuran teks",JenisIkonGF.KURANG,-1f)
@@ -3964,7 +4008,14 @@ fun namaWarna(hex:String):String=when(hex.lowercase()){
  if(setup.gfTeks.isNotBlank())Row(Modifier.fillMaxWidth(),
   verticalAlignment=Alignment.CenterVertically,
   horizontalArrangement=Arrangement.spacedBy(6.dp)){
-  Text("Seret, cubit atau putar teks",color=lumen.redup,fontSize=12.sp,
+  if(bisaUrungkan||bisaUlangi){
+   // No permanent toolbar: actions appear only when there is a text
+   // transform to undo/redo. Text-only labels avoid confusing rotation icons.
+   Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+    AksiRiwayatTeks("Urungkan",bisaUrungkan&&!sibuk,lumen.aksen,onUrungkan,Modifier.weight(1f))
+    AksiRiwayatTeks("Ulangi",bisaUlangi&&!sibuk,lumen.aksen,onUlangi,Modifier.weight(1f))
+   }
+  }else Text("Seret, cubit atau putar teks",color=lumen.redup,fontSize=12.sp,
    lineHeight=16.sp,modifier=Modifier.weight(1f))
   val sumber=remember{MutableInteractionSource()}
   Row(Modifier.heightIn(min=48.dp)

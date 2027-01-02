@@ -60,4 +60,38 @@ class TransformasiTeksTest {
   assertEquals(lama.gfTeksX,TransformasiTeks.Awal.ke(lama.copy(gfTeksRotasi=45f)).gfTeksX)
   assertEquals(0f,TransformasiTeks.Awal.ke(lama.copy(gfTeksRotasi=45f)).gfTeksRotasi)
  }
+
+ @Test fun magnetLembutKontinuDanSnapFinalTepat(){
+  val target=.5f;val zona=.02f
+  assertEquals(target,tarikMagnetTeks(.505f,target,zona),.0001f)
+  assertEquals(.52f,tarikMagnetTeks(.52f,target,zona),.0001f)
+  assertTrue(kotlin.math.abs(tarikMagnetTeks(.5199f,target,zona)-.52f)<.001f)
+  val dim=UkuranKaryaTeks(.3f,.15f)
+  val t=TransformasiTeks(Offset(.515f,.5f),11f,88f)
+  val frame=snapTransformasiTeks(t,dim,zona,sementara=true)
+  val final=snapTransformasiTeks(t,dim,zona)
+  assertTrue(frame.transform.pusat.x in .5f..t.pusat.x)
+  assertEquals(.5f,final.transform.pusat.x,.0001f)
+  assertEquals(90f,final.transform.rotasi)
+ }
+ @Test fun undoRedoTransformasiBukanIsiAtauFoto(){
+  val a=TransformasiTeks.Awal
+  val b=a.copy(pusat=Offset(.4f,.4f),ukuran=14f)
+  val c=b.copy(rotasi=30f)
+  var h=RiwayatTransformasiTeks().catat(a,b).catat(b,c)
+  assertEquals(h,h.catat(c,c))
+  val (undo,tujuan)=requireNotNull(h.urungkan(c));assertEquals(b,tujuan)
+  val (redo,hasil)=requireNotNull(undo.ulangi(b));assertEquals(c,hasil)
+  assertEquals(h,redo)
+  val cabang=undo.catat(b,a)
+  assertNull(cabang.ulangi(a))
+  assertEquals(b,requireNotNull(cabang.urungkan(a)).second)
+ }
+ @Test fun riwayatTerbatasTanpaDuplikasi(){
+  var h=RiwayatTransformasiTeks()
+  val a=TransformasiTeks.Awal
+  repeat(100){i->h=h.catat(a.copy(rotasi=i.toFloat()),a.copy(rotasi=i+1f))}
+  assertEquals(24,h.sebelum.size)
+  assertEquals(99f,h.sebelum.last().rotasi)
+ }
 }

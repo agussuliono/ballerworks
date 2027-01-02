@@ -59,14 +59,46 @@ internal fun transformasiTeksDariGestur(awal:TransformasiTeks,
 internal data class PanduanTransformasiTeks(val transform:TransformasiTeks,
  val x:Float?,val y:Float?,val sudut:Float?)
 internal fun snapTransformasiTeks(mentah:TransformasiTeks,
- ukuran:UkuranKaryaTeks,ambang:Float,snapSudut:Boolean=true):PanduanTransformasiTeks{
- val rotasi=if(snapSudut)snapRotasi(mentah.rotasi) else mentah.rotasi
+ ukuran:UkuranKaryaTeks,ambang:Float,snapSudut:Boolean=true,
+ sementara:Boolean=false):PanduanTransformasiTeks{
+ val target=if(snapSudut)snapRotasi(mentah.rotasi) else mentah.rotasi
+ val rotasi=if(snapSudut&&sementara)snapRotasiHalus(mentah.rotasi) else target
  val luar=ukuran.putar(rotasi)
  val posisi=snapPosisiTeks(mentah.pusat,
   luar.lebar+2f*MARGIN_AMAN_TEKS,luar.tinggi+2f*MARGIN_AMAN_TEKS,ambang)
- val cardinal=rotasi.takeIf{snapSudut&&it%90f==0f}
- return PanduanTransformasiTeks(mentah.copy(pusat=posisi.posisi,rotasi=rotasi),
+ val asal=jagaPusatTeks(mentah.pusat,luar.lebar+2f*MARGIN_AMAN_TEKS,
+  luar.tinggi+2f*MARGIN_AMAN_TEKS)
+ val pusat=if(sementara)Offset(
+  tarikMagnetTeks(asal.x,posisi.panduanX,ambang),
+  tarikMagnetTeks(asal.y,posisi.panduanY,ambang)) else posisi.posisi
+ val cardinal=target.takeIf{snapSudut&&it%90f==0f}
+ return PanduanTransformasiTeks(mentah.copy(pusat=pusat,rotasi=rotasi),
   posisi.panduanX,posisi.panduanY,cardinal)
+}
+
+/** Tarikan magnet kontinu pada batas zona, keras hanya saat melepas. */
+internal fun tarikMagnetTeks(mentah:Float,target:Float?,ambang:Float):Float{
+ if(target==null||!ambang.isFinite()||ambang<=0f)return mentah
+ val zona=ambang.coerceAtMost(.035f)
+ val d=abs(mentah-target)/zona
+ val f=((d-.45f)/.55f).coerceIn(0f,1f)
+ val easing=f*f*(3f-2f*f)
+ return target+(mentah-target)*easing
+}
+
+/** Riwayat lokal transformasi teks saja; tanpa bitmap, isi teks, atau laporan.
+ * Satu entri per aksi selesai, bukan per frame. Cabang baru menghapus redo. */
+internal data class RiwayatTransformasiTeks(
+ val sebelum:List<TransformasiTeks> = emptyList(),
+ val sesudah:List<TransformasiTeks> = emptyList()){
+ fun catat(awal:TransformasiTeks,akhir:TransformasiTeks)=
+  if(awal==akhir)this else copy(sebelum=(sebelum+awal).takeLast(24),sesudah=emptyList())
+ fun urungkan(kini:TransformasiTeks):Pair<RiwayatTransformasiTeks,TransformasiTeks>?=
+  sebelum.lastOrNull()?.let{copy(sebelum=sebelum.dropLast(1),
+   sesudah=(sesudah+kini).takeLast(24)) to it}
+ fun ulangi(kini:TransformasiTeks):Pair<RiwayatTransformasiTeks,TransformasiTeks>?=
+  sesudah.lastOrNull()?.let{copy(sebelum=(sebelum+kini).takeLast(24),
+   sesudah=sesudah.dropLast(1)) to it}
 }
 
 internal fun batasiTransformasiTeks(t:TransformasiTeks,ukuran:UkuranKaryaTeks):TransformasiTeks{

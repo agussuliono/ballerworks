@@ -52,7 +52,7 @@ def selected_count(n):
 def mem(name):write(name,d.shell("dumpsys","meminfo",d.PKG,check=False))
 def main():
     d.adb("logcat","-c")
-    write("environment.txt",d.shell("getprop","ro.build.version.sdk")+d.shell("cat","/proc/meminfo")+d.shell("getprop","dalvik.vm.heapsize"))
+    write("environment.txt",d.shell("getprop","ro.build.version.sdk")+d.shell("cat","/proc/meminfo")+d.shell("getprop","dalvik.vm.heapsize")+d.shell("getprop","dalvik.vm.heapgrowthlimit"))
     publish()
     d.shell("pm","clear",d.PKG)
     # Actual OS animation setting enabled for scroll and menu motion evidence.
