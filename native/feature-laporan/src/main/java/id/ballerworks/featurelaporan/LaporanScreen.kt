@@ -1609,173 +1609,12 @@ private fun millisDariTanggal(t:LocalDate):Long=
             isiPaksa=beku?.second?:"-",nonaktif=true)}}
         }}}}
      }
-    // Satu kartu Hasil asli, tidak dipasang/dilipat ulang saat
-    // numpad aktif; data, ukuran, status, dan semantik sama.
-    Column(Modifier.fillMaxWidth().testTag("kartu-hasil-produksi")
-     .workspaceGlass(gelap,24.dp,true).padding(horizontal=16.dp,vertical=if(rapatInput)12.dp else 16.dp)){
-     Row(Modifier.fillMaxWidth(),
-      horizontalArrangement=Arrangement.SpaceBetween,
-      verticalAlignment=Alignment.CenterVertically){
-      Text("Hasil Produksi",color=teks,fontSize=(15.5f*skalaBasis/skalaFont).sp,lineHeight=(21.5f*skalaBasis/skalaFont).sp,
-       fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
-       overflow=TextOverflow.Visible,
-       modifier=Modifier.weight(1f).semantics{heading()})
-      if(pesanTampil.status!="valid")
-       Text(if(pesanTampil.status=="belum")"Belum lengkap" else "Tidak valid",
-        fontSize=(11f*skalaBasis/skalaFont).sp,lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.Bold,
-        maxLines=1,softWrap=false,overflow=TextOverflow.Visible,
-        textAlign=TextAlign.End,
-        color=if(pesanTampil.status=="belum")SkyGlass.redup(gelap)
-         else SkyGlass.warn(gelap),
-        modifier=Modifier.permukaanRata(8.dp,
-         if(pesanTampil.status=="belum")
-          SkyGlass.permukaanDalam(gelap)
-          else SkyGlass.warnSoft(gelap),SkyGlass.tepi(gelap))
-         .padding(horizontal=8.dp,vertical=4.dp)
-         .semantics{liveRegion=LiveRegionMode.Polite})
-      else Row(verticalAlignment=Alignment.CenterVertically,
-       horizontalArrangement=Arrangement.spacedBy(5.dp),
-       modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite}){
-       val ok=if(gelap)SkyGlass.OkGelap else SkyGlass.OkTerang
-       Box(Modifier.size(6.dp).clip(RoundedCornerShape(99.dp)).background(ok))
-       Text("Siap dikirim",color=ok,fontSize=(11f*skalaBasis/skalaFont).sp,
-        lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.SemiBold)}}
-     // Pesan Hasil tetap tampil saat numpad terbuka (render
-     // CI 157 pesan hilang terasa putus); teksnya ringkas
-     // satu baris dan celah mt-auto menyusut mengikuti
-     // progres numpad yang sama supaya uraian dan split
-     // utuh di dalam kartu di atas numpad.
-     if(pesanTampil.status=="tidak"){
-      // Keadaan tidak valid jelas premium: teks ringkas satu
-      // baris tanpa chip, disentuh membuka Rincian berisi
-      // pesan lengkap. TalkBack membaca pesan lengkap.
-      val sumberPesanTidak=remember{MutableInteractionSource()}
-      Row(Modifier.padding(top=8.dp).fillMaxWidth()
-       .heightIn(min=48.dp)
-       .clip(RoundedCornerShape(8.dp))
-       .tekanSkala(sumberPesanTidak,0.98f)
-       .clickable(sumberPesanTidak,indication=null){
-        getarHalus(ctx,getar);aktif=null;rincian=true}
-       .padding(vertical=6.dp)
-       .semantics(mergeDescendants=true){contentDescription=
-        "Tidak valid: ${pesanTampil.pesanTidakValid} "+
-        "Ketuk untuk rincian."
-        liveRegion=LiveRegionMode.Polite},
-       verticalAlignment=Alignment.CenterVertically,
-       horizontalArrangement=Arrangement.spacedBy(4.dp)){
-       Text(ringkasPesanTidakValid(pesanTampil.pesanTidakValid),
-        color=SkyGlass.warn(gelap),fontSize=13.sp,
-        lineHeight=18.sp,fontWeight=FontWeight.Bold,
-        maxLines=1,softWrap=false,
-        overflow=TextOverflow.Ellipsis,
-        modifier=Modifier.weight(1f,false))
-       IkonChevron(SkyGlass.warn(gelap),14.dp)}}
-     else if(pesanTampil.status=="belum")
-      Text(when{
-        pesanTampil.aktualKurang->"Isi Bal & Pres Aktual dulu (boleh 0)."
-        !pesanTampil.paletSiap&&pesanTampil.lengkap->
-         "Palet otomatis menunggu Counter Flexlink atau Printing."
-        else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh."},
-       color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
-       // Satu baris pada font normal supaya kartu Hasil muat
-       // di atas numpad; font besar tetap membungkus penuh
-       // dan wadah menggulir, bukan terpotong ellipsis.
-       maxLines=3,
-       softWrap=true,overflow=TextOverflow.Ellipsis,
-       modifier=Modifier.padding(top=6.dp))
-     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
-     val gradasiHasil=remember(gelap){SkyGlass.brushAngkaHasil(gelap)}
-     // Kedua metrik utama satu tingkat visual: ukuran bersama
-     // ditentukan oleh angka terpanjang, warna dan bobot identik.
-     val gradasiUtama=remember(gelap){SkyGlass.brushNetto(gelap)}
-     BoxWithConstraints(Modifier.fillMaxWidth()){
-      val panjang=maxOf(
-       hasilTampil.counterCase.toString().length,
-       HitungProduksi.fmt(hasilTampil.nettoPresTampil).length,1)
-      val lebar=(maxWidth.value-16f)/2f
-      val ukuran=minOf(35f,lebar/(.62f*skalaFont*panjang))
-       .coerceAtLeast(10f).sp
-      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),
-       verticalAlignment=Alignment.Top){
-       listOf(Triple("Counter Case",hasilTampil.counterCase,4),
-        Triple("Netto Pres",hasilTampil.nettoPresTampil,5)).forEach{(label,nilai,indeks)->
-        val format=label=="Netto Pres"
-        Column(Modifier.weight(1f).testTag(if(format)"hero-netto-pres" else "hero-counter-case")
-         .semantics(mergeDescendants=true){
-          contentDescription=if(pesanTampil.status=="tidak")"$label: belum dihitung"
-           else labelAngkaHasil(label,nilai,format)},
-         horizontalAlignment=Alignment.CenterHorizontally){
-         Text(label,color=SkyGlass.redup(gelap),fontSize=(12f*skalaBasis/skalaFont).sp,
-          lineHeight=(18f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.SemiBold,
-          maxLines=1,softWrap=false,overflow=TextOverflow.Visible,textAlign=TextAlign.Center)
-         Spacer(Modifier.height(2.dp))
-         Box(Modifier.fillMaxWidth().heightIn(min=(36f*skalaBasis).dp),
-          contentAlignment=Alignment.BottomCenter){
-          if(pesanTampil.status=="tidak")Text("–",style=TextStyle(
-           brush=gradasiUtama,shadow=SkyGlass.glowAngkaHasil(gelap),
-           fontSize=ukuran,lineHeight=ukuran,fontWeight=FontWeight.ExtraBold,
-           fontFamily=FontPlusJakartaSans))
-          else AngkaHero(nilai,ukuran,gelap,gradasiUtama,format=format,
-           dariNormal=ujungPekan?.angkaNormal?.getOrNull(indeks),
-           kePekan=ujungPekan?.angkaPekan?.getOrNull(indeks),
-           pecahanPekan=pecahanPekanState)
-         }
-        }
-       }
-      }
-     }
-     Spacer(Modifier.height(if(rapatInput)10.dp else 16.dp))
-     HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
-     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
-     if(pesanTampil.status=="tidak")
-      Text("Belum dihitung",color=SkyGlass.redup(gelap),
-       fontSize=15.sp,lineHeight=22.5.sp,
-       fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center,
-       modifier=Modifier.fillMaxWidth().padding(vertical=4.dp))
-     else Row(Modifier.fillMaxWidth(),
-      horizontalArrangement=Arrangement.spacedBy(6.dp)){
-      listOf(hasilTampil.uraian.palet to "Palet",
-       hasilTampil.uraian.case to "Case",hasilTampil.uraian.bal to "Bal",
-       hasilTampil.uraian.pres to "Pres")
-       .forEachIndexed{indeks,(angka,label)->
-       // Angka dan satuan satu node TalkBack terikat, bukan
-       // angka lepas lalu label satuan sebagai node berikutnya.
-       Column(Modifier.weight(1f)
-        .semantics(mergeDescendants=true){
-         contentDescription=labelAngkaHasil(label,angka)},
-        horizontalAlignment=Alignment.CenterHorizontally){
-        AngkaHero(angka,26.sp,gelap,gradasiHasil,
-         dariNormal=ujungPekan?.angkaNormal?.getOrNull(indeks),
-         kePekan=ujungPekan?.angkaPekan?.getOrNull(indeks),
-         pecahanPekan=pecahanPekanState)
-        Spacer(Modifier.height(4.dp))
-        BoxWithConstraints(Modifier.fillMaxWidth()){
-         val ukuranLabel=ukuranLabelPasSp(12f,maxWidth.value,
-          label.length,skalaFont)
-         Text(label,color=SkyGlass.redup(gelap),
-          fontSize=ukuranLabel.sp,
-          lineHeight=(ukuranLabel*1.5f).sp,
-          fontWeight=FontWeight.Medium,maxLines=1,
-          softWrap=false,overflow=TextOverflow.Visible,
-          textAlign=TextAlign.Center,
-          modifier=Modifier.fillMaxWidth())}}}}
-     // Satu baris teks sisa sebagai lipatan faktor teks sisa
-     // dari progres yang sama. Isi snapshot dipertahankan
-     // selama menutup dan lengkap atau sebagian tidak pernah
-     // tampil bersamaan.
-     LipatanGeser(akhirPekan&&adaTeksSisaNilai,
-      faktorTeksSisaState){
-      Text(teksSisaBeku?:"",
-       color=if(aktualLengkapNilai)teks
-        else SkyGlass.redup(gelap),
-       fontSize=13.sp,lineHeight=19.5.sp,
-       fontWeight=if(aktualLengkapNilai)FontWeight.Bold
-        else FontWeight.SemiBold,
-       textAlign=TextAlign.Center,
-       style=TextStyle(fontFeatureSettings="tnum",
-        fontFamily=FontPlusJakartaSans),
-       modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
-    }}
+    KartuHasilProduksi(gelap,teks,rapatInput,skalaBasis,skalaFont,
+     pesanTampil,hasilTampil,ujungPekan,pecahanPekanState,
+     akhirPekan&&adaTeksSisaNilai,faktorTeksSisaState,
+     teksSisaBeku,aktualLengkapNilai,
+     onRincian={getarHalus(ctx,getar);aktif=null;rincian=true})
+    }
    }
    // Dock dan numpad satu progres pegas kritis. Fase berurutan
    // mencegah label dock menembus permukaan numpad transparan.
@@ -2625,6 +2464,182 @@ private fun millisDariTanggal(t:LocalDate):Long=
 }
 
 /** Angka hero hitung naik/turun 300ms easeOutCubic v5.12, tnum. */
+/** Non-inline boundary for the independently rendering results card.
+ * Avoid large DEX register pressure in LaporanScreen's BoxWithConstraints. */
+@Composable private fun KartuHasilProduksi(
+ gelap:Boolean,teks:Color,rapatInput:Boolean,skalaBasis:Float,skalaFont:Float,
+ pesanTampil:KeadaanPesanHasil,hasilTampil:HasilLaporan,
+ ujungPekan:UjungTransisiPekan?,pecahanPekanState:State<Float>,
+ tampilSisa:Boolean,faktorTeksSisaState:State<Float>,
+ teksSisaBeku:String?,aktualLengkapNilai:Boolean,onRincian:()->Unit){
+    // Satu kartu Hasil asli, tidak dipasang/dilipat ulang saat
+    // numpad aktif; data, ukuran, status, dan semantik sama.
+    Column(Modifier.fillMaxWidth().testTag("kartu-hasil-produksi")
+     .workspaceGlass(gelap,24.dp,true).padding(horizontal=16.dp,vertical=if(rapatInput)12.dp else 16.dp)){
+     Row(Modifier.fillMaxWidth(),
+      horizontalArrangement=Arrangement.SpaceBetween,
+      verticalAlignment=Alignment.CenterVertically){
+      Text("Hasil Produksi",color=teks,fontSize=(15.5f*skalaBasis/skalaFont).sp,lineHeight=(21.5f*skalaBasis/skalaFont).sp,
+       fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,
+       overflow=TextOverflow.Visible,
+       modifier=Modifier.weight(1f).semantics{heading()})
+      if(pesanTampil.status!="valid")
+       Text(if(pesanTampil.status=="belum")"Belum lengkap" else "Tidak valid",
+        fontSize=(11f*skalaBasis/skalaFont).sp,lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.Bold,
+        maxLines=1,softWrap=false,overflow=TextOverflow.Visible,
+        textAlign=TextAlign.End,
+        color=if(pesanTampil.status=="belum")SkyGlass.redup(gelap)
+         else SkyGlass.warn(gelap),
+        modifier=Modifier.permukaanRata(8.dp,
+         if(pesanTampil.status=="belum")
+          SkyGlass.permukaanDalam(gelap)
+          else SkyGlass.warnSoft(gelap),SkyGlass.tepi(gelap))
+         .padding(horizontal=8.dp,vertical=4.dp)
+         .semantics{liveRegion=LiveRegionMode.Polite})
+      else Row(verticalAlignment=Alignment.CenterVertically,
+       horizontalArrangement=Arrangement.spacedBy(5.dp),
+       modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite}){
+       val ok=if(gelap)SkyGlass.OkGelap else SkyGlass.OkTerang
+       Box(Modifier.size(6.dp).clip(RoundedCornerShape(99.dp)).background(ok))
+       Text("Siap dikirim",color=ok,fontSize=(11f*skalaBasis/skalaFont).sp,
+        lineHeight=(16.5f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.SemiBold)}}
+     // Pesan Hasil tetap tampil saat numpad terbuka (render
+     // CI 157 pesan hilang terasa putus); teksnya ringkas
+     // satu baris dan celah mt-auto menyusut mengikuti
+     // progres numpad yang sama supaya uraian dan split
+     // utuh di dalam kartu di atas numpad.
+     if(pesanTampil.status=="tidak"){
+      // Keadaan tidak valid jelas premium: teks ringkas satu
+      // baris tanpa chip, disentuh membuka Rincian berisi
+      // pesan lengkap. TalkBack membaca pesan lengkap.
+      val sumberPesanTidak=remember{MutableInteractionSource()}
+      Row(Modifier.padding(top=8.dp).fillMaxWidth()
+       .heightIn(min=48.dp)
+       .clip(RoundedCornerShape(8.dp))
+       .tekanSkala(sumberPesanTidak,0.98f)
+       .clickable(sumberPesanTidak,indication=null,onClick=onRincian)
+       .padding(vertical=6.dp)
+       .semantics(mergeDescendants=true){contentDescription=
+        "Tidak valid: ${pesanTampil.pesanTidakValid} "+
+        "Ketuk untuk rincian."
+        liveRegion=LiveRegionMode.Polite},
+       verticalAlignment=Alignment.CenterVertically,
+       horizontalArrangement=Arrangement.spacedBy(4.dp)){
+       Text(ringkasPesanTidakValid(pesanTampil.pesanTidakValid),
+        color=SkyGlass.warn(gelap),fontSize=13.sp,
+        lineHeight=18.sp,fontWeight=FontWeight.Bold,
+        maxLines=1,softWrap=false,
+        overflow=TextOverflow.Ellipsis,
+        modifier=Modifier.weight(1f,false))
+       IkonChevron(SkyGlass.warn(gelap),14.dp)}}
+     else if(pesanTampil.status=="belum")
+      Text(when{
+        pesanTampil.aktualKurang->"Isi Bal & Pres Aktual dulu (boleh 0)."
+        !pesanTampil.paletSiap&&pesanTampil.lengkap->
+         "Palet otomatis menunggu Counter Flexlink atau Printing."
+        else->"Isi Sisa Awal dan Total Hasil dulu. Angka 0 boleh."},
+       color=SkyGlass.redup(gelap),fontSize=12.sp,lineHeight=18.sp,
+       // Satu baris pada font normal supaya kartu Hasil muat
+       // di atas numpad; font besar tetap membungkus penuh
+       // dan wadah menggulir, bukan terpotong ellipsis.
+       maxLines=3,
+       softWrap=true,overflow=TextOverflow.Ellipsis,
+       modifier=Modifier.padding(top=6.dp))
+     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
+     val gradasiHasil=remember(gelap){SkyGlass.brushAngkaHasil(gelap)}
+     // Kedua metrik utama satu tingkat visual: ukuran bersama
+     // ditentukan oleh angka terpanjang, warna dan bobot identik.
+     val gradasiUtama=remember(gelap){SkyGlass.brushNetto(gelap)}
+     BoxWithConstraints(Modifier.fillMaxWidth()){
+      val panjang=maxOf(
+       hasilTampil.counterCase.toString().length,
+       HitungProduksi.fmt(hasilTampil.nettoPresTampil).length,1)
+      val lebar=(maxWidth.value-16f)/2f
+      val ukuran=minOf(35f,lebar/(.62f*skalaFont*panjang))
+       .coerceAtLeast(10f).sp
+      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),
+       verticalAlignment=Alignment.Top){
+       listOf(Triple("Counter Case",hasilTampil.counterCase,4),
+        Triple("Netto Pres",hasilTampil.nettoPresTampil,5)).forEach{(label,nilai,indeks)->
+        val format=label=="Netto Pres"
+        Column(Modifier.weight(1f).testTag(if(format)"hero-netto-pres" else "hero-counter-case")
+         .semantics(mergeDescendants=true){
+          contentDescription=if(pesanTampil.status=="tidak")"$label: belum dihitung"
+           else labelAngkaHasil(label,nilai,format)},
+         horizontalAlignment=Alignment.CenterHorizontally){
+         Text(label,color=SkyGlass.redup(gelap),fontSize=(12f*skalaBasis/skalaFont).sp,
+          lineHeight=(18f*skalaBasis/skalaFont).sp,fontWeight=FontWeight.SemiBold,
+          maxLines=1,softWrap=false,overflow=TextOverflow.Visible,textAlign=TextAlign.Center)
+         Spacer(Modifier.height(2.dp))
+         Box(Modifier.fillMaxWidth().heightIn(min=(36f*skalaBasis).dp),
+          contentAlignment=Alignment.BottomCenter){
+          if(pesanTampil.status=="tidak")Text("–",style=TextStyle(
+           brush=gradasiUtama,shadow=SkyGlass.glowAngkaHasil(gelap),
+           fontSize=ukuran,lineHeight=ukuran,fontWeight=FontWeight.ExtraBold,
+           fontFamily=FontPlusJakartaSans))
+          else AngkaHero(nilai,ukuran,gelap,gradasiUtama,format=format,
+           dariNormal=ujungPekan?.angkaNormal?.getOrNull(indeks),
+           kePekan=ujungPekan?.angkaPekan?.getOrNull(indeks),
+           pecahanPekan=pecahanPekanState)
+         }
+        }
+       }
+      }
+     }
+     Spacer(Modifier.height(if(rapatInput)10.dp else 16.dp))
+     HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
+     Spacer(Modifier.height(if(rapatInput)8.dp else 14.dp))
+     if(pesanTampil.status=="tidak")
+      Text("Belum dihitung",color=SkyGlass.redup(gelap),
+       fontSize=15.sp,lineHeight=22.5.sp,
+       fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center,
+       modifier=Modifier.fillMaxWidth().padding(vertical=4.dp))
+     else Row(Modifier.fillMaxWidth(),
+      horizontalArrangement=Arrangement.spacedBy(6.dp)){
+      listOf(hasilTampil.uraian.palet to "Palet",
+       hasilTampil.uraian.case to "Case",hasilTampil.uraian.bal to "Bal",
+       hasilTampil.uraian.pres to "Pres")
+       .forEachIndexed{indeks,(angka,label)->
+       // Angka dan satuan satu node TalkBack terikat, bukan
+       // angka lepas lalu label satuan sebagai node berikutnya.
+       Column(Modifier.weight(1f)
+        .semantics(mergeDescendants=true){
+         contentDescription=labelAngkaHasil(label,angka)},
+        horizontalAlignment=Alignment.CenterHorizontally){
+        AngkaHero(angka,26.sp,gelap,gradasiHasil,
+         dariNormal=ujungPekan?.angkaNormal?.getOrNull(indeks),
+         kePekan=ujungPekan?.angkaPekan?.getOrNull(indeks),
+         pecahanPekan=pecahanPekanState)
+        Spacer(Modifier.height(4.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth()){
+         val ukuranLabel=ukuranLabelPasSp(12f,maxWidth.value,
+          label.length,skalaFont)
+         Text(label,color=SkyGlass.redup(gelap),
+          fontSize=ukuranLabel.sp,
+          lineHeight=(ukuranLabel*1.5f).sp,
+          fontWeight=FontWeight.Medium,maxLines=1,
+          softWrap=false,overflow=TextOverflow.Visible,
+          textAlign=TextAlign.Center,
+          modifier=Modifier.fillMaxWidth())}}}}
+     // Satu baris teks sisa sebagai lipatan faktor teks sisa
+     // dari progres yang sama. Isi snapshot dipertahankan
+     // selama menutup dan lengkap atau sebagian tidak pernah
+     // tampil bersamaan.
+     LipatanGeser(tampilSisa,
+      faktorTeksSisaState){
+      Text(teksSisaBeku?:"",
+       color=if(aktualLengkapNilai)teks
+        else SkyGlass.redup(gelap),
+       fontSize=13.sp,lineHeight=19.5.sp,
+       fontWeight=if(aktualLengkapNilai)FontWeight.Bold
+        else FontWeight.SemiBold,
+       textAlign=TextAlign.Center,
+       style=TextStyle(fontFeatureSettings="tnum",
+        fontFamily=FontPlusJakartaSans),
+       modifier=Modifier.fillMaxWidth().padding(top=12.dp))}
+    }
+}
+
 @Composable private fun AngkaHero(nilai:Int,ukuran:TextUnit,gelap:Boolean,
  gradasi:Brush?,warna:Color?=null,format:Boolean=false,
  dariNormal:Int?=null,kePekan:Int?=null,
