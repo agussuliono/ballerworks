@@ -159,7 +159,8 @@ def main():
     find(lambda a:"Selesai memilih 2 foto" in a.get("content-desc",""),"selection-retained")
     snap("06-return-gallery")
     print("PASS: menu, permission denial, full grant, real MediaStore, selection and editor")
-try:main()
-finally:
-    (OUT/"crash.txt").write_bytes(adb("logcat","-d","-b","crash",check=False))
-    (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))
+if __name__=="__main__":
+    try:main()
+    finally:
+        (OUT/"crash.txt").write_bytes(adb("logcat","-d","-b","crash",check=False))
+        (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))

@@ -1,0 +1,54 @@
+name: Premium gallery baseline stress
+on:
+  push:
+    branches: ["qa/premium-stress-20270102"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-preview-53238587044
+          run-id: 53238587044
+          github-token: ${{ github.token }}
+          path: candidate-apk
+      - name: Verify exact accepted baseline and build test-only fixture
+        run: |
+          echo "c97c49120f499192c63c848630bece33179a9b1b2e394ce5d17cabd3667cc6b8  candidate-apk/BallerWorks-1.0.40-QA-Preview.apk" | sha256sum -c -
+          bash native/ci/media-fixture/build.sh "$RUNNER_TEMP/fixture"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Actual runtime with constrained RAM and 360 published images
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 1536M
+          heap-size: 128M
+          disable-animations: false
+          script: |
+            adb install "$RUNNER_TEMP/fixture/media-fixture.apk"
+            adb install candidate-apk/BallerWorks-1.0.40-QA-Preview.apk
+            python3 native/ci/gallery-stress.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: premium-stress-api-${{ matrix.api }}-${{ github.run_id }}
+          path: gallery-stress-out/
