@@ -113,7 +113,7 @@ def evidence(stage):
     cmds=[
       ("package",["dumpsys","package",PKG]),
       ("appops",["cmd","appops","get",PKG]),
-      ("shell-media",["content","query","--uri",MEDIA_URI,"--projection","_id:_display_name:is_pending:owner_package_name:media_type"]),
+      ("shell-media",["content","query","--uri",MEDIA_URI,"--projection","_id:_display_name:is_pending:owner_package_name"]),
       ("shell-media-fallback",["content","query","--uri",MEDIA_URI,"--projection","_id:_display_name:is_pending"]),
       ("app-uid-media-best-effort",["run-as",PKG,"content","query","--uri",MEDIA_URI,"--projection","_id:_display_name:is_pending"]),
       ("app-uid-query-mime-best-effort",["run-as",PKG,"content","query","--uri",MEDIA_URI,"--projection","_id:_display_name"]),
@@ -143,19 +143,19 @@ def allow_pm():
     menu()
 def seed():
     shell("am","force-stop",PKG)
-    shell("mkdir","-p","/sdcard/DCIM/BWQA")
-    for i in range(6):
-        f=ROOT/f"seed-{i}.png";png(f,25*i,110,180)
-        remote=f"/sdcard/DCIM/BWQA/{f.name}"
-        adb("push",str(f),remote)
-        shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote,check=False)
+    # Use a separate test-only MediaStore owner to write and explicitly publish
+    # six real images. adb push + MEDIA_SCANNER_SCAN_FILE left them pending on API30.
+    output=shell("am","instrument","-w","id.ballerworks.qa.mediafixture/.SeedInstrumentation")
+    (ROOT/"seed-instrumentation.txt").write_text(output)
+    assert "Published six synthetic MediaStore images" in output and "INSTRUMENTATION_CODE: -1" in output,output
     end=time.monotonic()+45
     while time.monotonic()<end:
         media=shell("content","query","--uri",MEDIA_URI,"--projection","_id:_display_name:is_pending",check=False)
         (ROOT/"seed-index.txt").write_text(media)
-        if all(f"seed-{i}.png" in media for i in range(6)) and "is_pending=1" not in media:break
+        rows=re.findall(r"_display_name=(seed-[0-5]\.png), is_pending=(\d+)",media)
+        if sorted(rows)==[(f"seed-{i}.png","0") for i in range(6)]:break
         time.sleep(2)
-    else:raise AssertionError("MediaStore did not publish six seeds")
+    else:raise AssertionError("MediaStore did not publish exactly six seeds")
     menu()
 def inspect_loaded():
     # Record zero vs six without masking crash or replacing native gallery.
@@ -223,5 +223,5 @@ def main():
     one("baseline-ui-existing",BASELINE,"ui")
     print(json.dumps(results,indent=2))
     assert len(results)==5
-    assert all("HARNESS_OR_APP_ERROR" not in v for v in results.values()),results
+    assert all(v=="LOADED_EDITOR_PASS" for v in results.values()),results
 main()

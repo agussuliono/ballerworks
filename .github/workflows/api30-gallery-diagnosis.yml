@@ -2,7 +2,7 @@ name: Android 11 Gallery differential diagnostic
 on:
   push:
     branches: ["qa/api30-gallery-20270102"]
-    paths: [".github/workflows/api30-gallery-diagnosis.yml","native/ci/api30-gallery-diagnosis.py"]
+    paths: [".github/workflows/api30-gallery-diagnosis.yml","native/ci/api30-gallery-diagnosis.py","native/ci/media-fixture/**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
         run: |
           echo "8d33d2d9f2b554f7d1b913a54ee3e5e60068c64d6608a181dcfdec8672020be0  candidate-apk/BallerWorks-1.0.40-QA-Preview.apk" | sha256sum -c -
           echo "5cfecd6d343ada86806d0199c312535f82e8db9917c66825e85e3e0cabcdefb6  baseline-apk/BallerWorks-1.0.38-QA-Preview.apk" | sha256sum -c -
+      - name: Build standalone MediaStore fixture
+        run: bash native/ci/media-fixture/build.sh "$RUNNER_TEMP/fixture"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -44,6 +46,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           script: |
+            adb install "$RUNNER_TEMP/fixture/media-fixture.apk"
             adb install baseline-apk/BallerWorks-1.0.38-QA-Preview.apk
             adb install candidate-apk/BallerWorks-1.0.40-QA-Preview.apk
             python3 native/ci/api30-gallery-diagnosis.py

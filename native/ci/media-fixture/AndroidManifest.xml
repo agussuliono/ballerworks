@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.ballerworks.qa.mediafixture">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="30" />
+    <application android:label="BallerWorks QA Media Fixture" android:allowBackup="false" />
+    <instrumentation android:name=".SeedInstrumentation"
+        android:targetPackage="id.ballerworks.qa.mediafixture" />
+</manifest>
