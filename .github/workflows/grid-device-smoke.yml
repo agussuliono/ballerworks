@@ -1,0 +1,49 @@
+name: Grid Foto Android runtime diagnostic
+on:
+  push:
+    branches: ["qa/grid-foto-crash-20270102"]
+    paths: [".github/workflows/grid-device-smoke.yml", "native/ci/device-grid-smoke.py"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-preview-53153430531
+          run-id: 53153430531
+          github-token: ${{ github.token }}
+          path: device-apk
+      - name: Verify original delivered binary
+        run: echo "56b92c3d0649596094ffd42fadfe81bbff510937ccac3802ea80dbcbf94f27ae  device-apk/BallerWorks-1.0.37-QA-Preview.apk" | sha256sum -c -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and test original APK on actual Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: |
+            adb install device-apk/BallerWorks-1.0.37-QA-Preview.apk
+            python3 native/ci/device-grid-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grid-device-api-${{ matrix.api }}-${{ github.run_id }}
+          path: grid-device-out/
