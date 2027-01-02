@@ -1,5 +1,5 @@
 """Smoke exact shipped QA APK using Android's actual permission UI and MediaStore."""
-import pathlib, re, subprocess, time, xml.etree.ElementTree as ET, zlib, struct
+import pathlib, re, subprocess, time, xml.etree.ElementTree as ET
 OUT=pathlib.Path("grid-device-out"); OUT.mkdir(exist_ok=True)
 PKG="id.ballerworks.native.qa.polish.preview"
 def adb(*args, check=True):
@@ -88,10 +88,27 @@ def assert_alive():
     assert shell("pidof",PKG,check=False).strip(),"App not running"
     crash=adb("logcat","-d","-b","crash").decode(errors="replace")
     assert "Process: "+PKG not in crash,crash
-def png(path,r,g,b):
-    def chunk(t,v):return struct.pack(">I",len(v))+t+v+struct.pack(">I",zlib.crc32(t+v)&0xffffffff)
-    data=zlib.compress((b"\0"+bytes([r,g,b])*200)*160)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",200,160,8,2,0,0,0))+chunk(b"IDAT",data)+chunk(b"IEND",b""))
+def publish_media_fixture():
+    # Separate synthetic owner: do not give BallerWorks extra rights or
+    # scan pending files produced by adb push on Android 11.
+    output=shell("am","instrument","-w","-r","id.ballerworks.qa.mediafixture/.SeedInstrumentation")
+    (OUT/"seed-instrumentation.txt").write_text(output)
+    assert "Published six synthetic MediaStore images" in output,output
+    # Raw instrumentation emits the result code; pretty output does not.
+    codes=re.findall(r"INSTRUMENTATION_CODE:\s*(-?\d+)",output)
+    assert not codes or codes==["-1"],output
+    expected=[(f"seed-{i}.png","0","id.ballerworks.qa.mediafixture") for i in range(6)]
+    deadline=time.monotonic()+45
+    while time.monotonic()<deadline:
+        media=shell("content","query","--uri","content://media/external/images/media",
+            "--projection","_id:_display_name:is_pending:owner_package_name",check=False)
+        (OUT/"mediastore.txt").write_text(media)
+        rows=re.findall(r"_display_name=(seed-[0-5]\.png), is_pending=(\d+), owner_package_name=([^\s,]+)",media)
+        if sorted(rows)==expected:
+            print("PASS: six published photos owned by independent fixture")
+            return
+        time.sleep(2)
+    raise AssertionError("Test MediaStore did not publish six exact fixture rows")
 def main():
     adb("logcat","-c")
     shell("pm","clear",PKG)
@@ -103,27 +120,24 @@ def main():
     tap(deny)
     find(text_is("Pilih foto dengan aman"),"denied")
     assert_alive();snap("02-denied")
-    shell("am","force-stop",PKG)
-    sdk=int(shell("getprop","ro.build.version.sdk").strip())
-    shell("pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES" if sdk>=33 else "android.permission.READ_EXTERNAL_STORAGE")
-    menu()
+    # Use the real Android permission dialog for the regrant. Both the
+    # Android 11 and Android 14 permission controllers have full-access choices.
+    tap(find(text_is("Izinkan Galeri"),"allow-gallery"))
+    allow=find(lambda a:a.get("resource-id","").endswith((":id/permission_allow_button",":id/permission_allow_all_button"))
+        or a.get("text") in {"Allow","Allow all"},"permission-allow-full")
+    snap("02b-permission-regrant")
+    tap(allow)
     find(text_is("Pilih Foto"),"gallery-title")
     find(text_is("Belum ada foto"),"empty-gallery")
     assert_alive();snap("03-open-gallery")
-    # Scan actual MediaStore files, not a fake ContentProvider.
+    (OUT/"permissions.txt").write_text(shell("dumpsys","package",PKG)+"\n"+shell("cmd","appops","get",PKG))
+    # Relaunch after publishing, identical to the previously failing path.
     shell("am","force-stop",PKG)
-    shell("mkdir","-p","/sdcard/DCIM/BWQA")
-    for i in range(6):
-        p=OUT/f"seed-{i}.png"
-        png(p,25*i,110,180)
-        remote=f"/sdcard/DCIM/BWQA/{p.name}"
-        adb("push",str(p),remote)
-        shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote,check=False)
-    time.sleep(6)
-    media=shell("content","query","--uri","content://media/external/images/media","--projection","_id:_display_name",check=False)
-    (OUT/"mediastore.txt").write_text(media)
-    assert "seed-" in media,"MediaStore did not index seeded files"
+    publish_media_fixture()
     menu()
+    for i in range(1,7):
+        find(text_is(f"Foto {i}"),f"photo-{i}")
+    snap("04-loaded")
     tap(find(text_is("Pilih folder"),"folder-control"))
     find(text_is("Folder"),"folder-sheet");snap("04a-folder")
     tap(find(text_is("Tutup folder"),"close-folder"))
@@ -132,6 +146,7 @@ def main():
     tap(find(text_is("Tutup urutan"),"close-sort"))
     tap(find(text_is("Foto 1"),"photo-1"))
     tap(find(text_is("Foto 2"),"photo-2"))
+    find(lambda a:"Selesai memilih 2 foto" in a.get("content-desc",""),"two-selected")
     snap("04-selected")
     tap(find(lambda a:"Selesai memilih" in a.get("content-desc","") or a.get("text")=="Selesai","done"))
     first=find(lambda a:a.get("text")=="Mengerti" or "Foto 1 dari 2" in a.get("content-desc",""),"editor-or-tutorial")
@@ -140,7 +155,9 @@ def main():
     assert_alive();snap("05-editor")
     shell("input","keyevent","4")
     find(text_is("Pilih Foto"),"back-to-gallery")
-    assert_alive();snap("06-return-gallery")
+    assert_alive()
+    find(lambda a:"Selesai memilih 2 foto" in a.get("content-desc",""),"selection-retained")
+    snap("06-return-gallery")
     print("PASS: menu, permission denial, full grant, real MediaStore, selection and editor")
 try:main()
 finally:
