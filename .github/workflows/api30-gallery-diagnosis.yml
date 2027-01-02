@@ -1,0 +1,54 @@
+name: Android 11 Gallery differential diagnostic
+on:
+  push:
+    branches: ["qa/api30-gallery-20270102"]
+    paths: [".github/workflows/api30-gallery-diagnosis.yml","native/ci/api30-gallery-diagnosis.py"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-preview-53232396352
+          run-id: 53232396352
+          github-token: ${{ github.token }}
+          path: candidate-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-preview-53224553912
+          run-id: 53224553912
+          github-token: ${{ github.token }}
+          path: baseline-apk
+      - name: Verify exact candidate and baseline APKs
+        run: |
+          echo "8d33d2d9f2b554f7d1b913a54ee3e5e60068c64d6608a181dcfdec8672020be0  candidate-apk/BallerWorks-1.0.40-QA-Preview.apk" | sha256sum -c -
+          echo "5cfecd6d343ada86806d0199c312535f82e8db9917c66825e85e3e0cabcdefb6  baseline-apk/BallerWorks-1.0.38-QA-Preview.apk" | sha256sum -c -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Differential test same Android 11 emulator and MediaStore seeds
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: |
+            adb install baseline-apk/BallerWorks-1.0.38-QA-Preview.apk
+            adb install candidate-apk/BallerWorks-1.0.40-QA-Preview.apk
+            python3 native/ci/api30-gallery-diagnosis.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api30-gallery-diagnosis-${{ github.run_id }}
+          path: api30-diagnosis/
