@@ -1710,4 +1710,31 @@ class RenderV020Test{
  @Test fun glassSettingsDark(){bukaAppPanelPengaturan("glass-dark")}
  @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
  fun glassSettingsLight(){bukaAppPanelPengaturan("glass-light")}
+
+ // A real press frame from the gallery toolbar. The hit area stays at least
+ // 48dp while only local content reacts; no selection is changed by the panel.
+ private fun galleryDetailPress(gelap:Boolean,suffix:String){
+  pasangGaleri(6);bukaGridFoto(gelap=gelap)
+  tungguAda("Foto 1","galeri gagal tampil")
+  nodeTag("g2-gallery-selesai").assertIsNotEnabled()
+  val toolbar=node("Pilih folder")
+  val awal=toolbar.fetchSemanticsNode().boundsInWindow
+  check(awal.height>=96f){"Target folder <48dp: $awal"}
+  simpan("refine-gallery-"+suffix+"-idle")
+  toolbar.performTouchInput{down(center)}
+  maju(140);simpan("refine-gallery-"+suffix+"-pressed")
+  toolbar.performTouchInput{up()}
+  maju(900);tungguAda("Tutup folder","panel folder gagal terbuka")
+  simpan("refine-gallery-"+suffix+"-folder")
+  klik("Tutup folder");maju(900)
+  nodeTag("g2-gallery-selesai").assertIsNotEnabled()
+  klik("Foto 1");maju(300)
+  nodeTag("g2-gallery-selesai").assertIsEnabled()
+  val done=nodeTag("g2-gallery-selesai")
+  check(done.fetchSemanticsNode().boundsInWindow.height>=96f)
+  simpan("refine-gallery-"+suffix+"-selected")
+ }
+ @Test fun refinedGalleryPressDark(){galleryDetailPress(true,"dark")}
+ @Test @Config(qualifiers="w393dp-h873dp-notnight-xhdpi")
+ fun refinedGalleryPressLight(){galleryDetailPress(false,"light")}
 }

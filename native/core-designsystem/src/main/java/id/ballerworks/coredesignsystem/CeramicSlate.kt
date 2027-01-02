@@ -60,8 +60,8 @@ object CeramicSlate {
   Color(0xFFD8E5F8),Color(0xFFD5E3F6),Color(0xFF1756B0),
   Color(0xFF8294A5),Color(0xFF43566A),Color(0xFF547490).copy(alpha=.19f))
  fun palet(gelap:Boolean)=if(gelap)this.gelap else terang
- val ElevasiPanel=8.dp
- val ElevasiTray=6.dp
+ val ElevasiPanel=5.dp
+ val ElevasiTray=4.dp
  val ElevasiKey=2.dp
  val LebarFokus=1.5.dp
 }
@@ -95,13 +95,13 @@ private fun Modifier.permukaanCeramic(
   .clip(bentuk).drawWithCache{
    // One top-directed inset shadow, extending only 6dp into the field.
    // It is a fixed clipped gradient, never a stroke or live blur.
-   val dalam=Brush.verticalGradient(
+   val dalam=if(cekung)Brush.verticalGradient(
     listOf(p.bayanganDalam.copy(alpha=if(gelap).25f else .18f),
      p.bayanganDalam.copy(alpha=if(gelap).08f else .065f),Color.Transparent),
-    startY=0f,endY=6.dp.toPx().coerceAtLeast(1f))
+    startY=0f,endY=6.dp.toPx().coerceAtLeast(1f)) else null
    onDrawBehind{
     drawRect(isi)
-    if(cekung)drawRect(dalam)
+    if(dalam!=null)drawRect(dalam)
    }
   }.then(if(garis!=null&&lebarGaris>0.dp)
     Modifier.border(lebarGaris,garis,bentuk) else Modifier)

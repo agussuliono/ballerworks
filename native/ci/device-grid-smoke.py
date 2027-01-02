@@ -1,7 +1,7 @@
 """Smoke exact shipped QA APK using Android's actual permission UI and MediaStore."""
 import pathlib, re, subprocess, time, xml.etree.ElementTree as ET
 OUT=pathlib.Path("grid-device-out"); OUT.mkdir(exist_ok=True)
-PKG="id.ballerworks.native.qa.polish.preview"
+PKG="id.ballerworks.native.qa.refine.preview"
 def adb(*args, check=True):
     return subprocess.run(["adb",*args],check=check,stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout
 def shell(*args,check=True):
@@ -159,7 +159,8 @@ def main():
     find(lambda a:"Selesai memilih 2 foto" in a.get("content-desc",""),"selection-retained")
     snap("06-return-gallery")
     print("PASS: menu, permission denial, full grant, real MediaStore, selection and editor")
-try:main()
-finally:
-    (OUT/"crash.txt").write_bytes(adb("logcat","-d","-b","crash",check=False))
-    (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))
+if __name__=="__main__":
+    try:main()
+    finally:
+        (OUT/"crash.txt").write_bytes(adb("logcat","-d","-b","crash",check=False))
+        (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))

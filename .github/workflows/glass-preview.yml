@@ -56,19 +56,19 @@ jobs:
           set -euo pipefail
           gradle --project-dir "$NATIVE_DIR" :app:assembleDebug --no-daemon --max-workers=2 -PballerworksPreview=true -PballerworksQa=true
           mkdir -p "$GITHUB_WORKSPACE/preview-apk"
-          cp "$NATIVE_DIR/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/preview-apk/BallerWorks-1.0.40-QA-Preview.apk"
+          cp "$NATIVE_DIR/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/preview-apk/BallerWorks-1.0.41-QA-Preview.apk"
           cd "$GITHUB_WORKSPACE/preview-apk"
-          sha256sum BallerWorks-1.0.40-QA-Preview.apk > BallerWorks-1.0.40-QA-Preview.apk.sha256
+          sha256sum BallerWorks-1.0.41-QA-Preview.apk > BallerWorks-1.0.41-QA-Preview.apk.sha256
           git -C "$GITHUB_WORKSPACE" rev-parse HEAD HEAD^{tree} > source.txt
           sdk_tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          "$sdk_tools/apksigner" verify --verbose --print-certs BallerWorks-1.0.40-QA-Preview.apk > signing.txt
-          "$sdk_tools/aapt" dump badging BallerWorks-1.0.40-QA-Preview.apk > badging.txt
-          grep -F "package: name='id.ballerworks.native.qa.polish.preview' versionCode='310' versionName='1.0.40-preview'" badging.txt
-          grep -F "application-label:'BallerWorks Polish QA'" badging.txt
-          "$sdk_tools/aapt" dump xmltree BallerWorks-1.0.40-QA-Preview.apk AndroidManifest.xml > manifest.txt
-          grep -F 'id.ballerworks.native.qa.polish.preview.fileprovider' manifest.txt
+          "$sdk_tools/apksigner" verify --verbose --print-certs BallerWorks-1.0.41-QA-Preview.apk > signing.txt
+          "$sdk_tools/aapt" dump badging BallerWorks-1.0.41-QA-Preview.apk > badging.txt
+          grep -F "package: name='id.ballerworks.native.qa.refine.preview' versionCode='311' versionName='1.0.41-preview'" badging.txt
+          grep -F "application-label:'BallerWorks Refine QA'" badging.txt
+          "$sdk_tools/aapt" dump xmltree BallerWorks-1.0.41-QA-Preview.apk AndroidManifest.xml > manifest.txt
+          grep -F 'id.ballerworks.native.qa.refine.preview.fileprovider' manifest.txt
           ! grep -F 'id.ballerworks.native.fileprovider' manifest.txt
-          "$sdk_tools/aapt" dump --values resources BallerWorks-1.0.40-QA-Preview.apk > resources-check.txt
+          "$sdk_tools/aapt" dump --values resources BallerWorks-1.0.41-QA-Preview.apk > resources-check.txt
           grep -A10 'string/pintasan_target_package' resources-check.txt > shortcut-resource.txt || true
           rm resources-check.txt
       - name: Render actual Compose screens (full suite)
@@ -116,7 +116,7 @@ jobs:
       - name: Verify candidate binary
         run: |
           cd device-apk
-          sha256sum -c BallerWorks-1.0.40-QA-Preview.apk.sha256
+          sha256sum -c BallerWorks-1.0.41-QA-Preview.apk.sha256
       - name: Build standalone MediaStore fixture
         run: bash native/ci/media-fixture/build.sh "$RUNNER_TEMP/fixture"
       - name: Enable KVM
@@ -133,10 +133,57 @@ jobs:
           profile: pixel_6
           script: |
             adb install "$RUNNER_TEMP/fixture/media-fixture.apk"
-            adb install device-apk/BallerWorks-1.0.40-QA-Preview.apk
+            adb install device-apk/BallerWorks-1.0.41-QA-Preview.apk
             python3 native/ci/device-grid-smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: grid-device-api-${{ matrix.api }}-${{ github.run_id }}
           path: grid-device-out/
+
+  gallery-stress:
+    needs: compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-preview-${{ github.run_id }}
+          path: device-apk
+      - name: Verify exact candidate and build standalone fixture
+        run: |
+          cd device-apk
+          sha256sum -c BallerWorks-1.0.41-QA-Preview.apk.sha256
+          cd ..
+          bash native/ci/media-fixture/build.sh "$RUNNER_TEMP/fixture"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Actual runtime with limited RAM and 360 published images
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 1536M
+          heap-size: 128M
+          disable-animations: false
+          script: |
+            adb install "$RUNNER_TEMP/fixture/media-fixture.apk"
+            adb install device-apk/BallerWorks-1.0.41-QA-Preview.apk
+            python3 native/ci/gallery-stress.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gallery-stress-api-${{ matrix.api }}-${{ github.run_id }}
+          path: gallery-stress-out/

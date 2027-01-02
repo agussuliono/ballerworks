@@ -13,9 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
-import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -360,7 +358,7 @@ private val izinThumb=Semaphore(4)
 
 @Composable private fun ThumbGaleri(foto:FotoGaleri?,gelap:Boolean,
  modifier:Modifier=Modifier,deskripsi:String?=null,
- animasiMasuk:Boolean=true,ukuran:Int=256){
+ ukuran:Int=256){
  val ctx=LocalContext.current
  // Identitas sama seperti cache: perubahan metadata tanggal saja
  // tidak mengosongkan gambar. Decode sementara dicoba ulang secara terbatas;
@@ -378,14 +376,11 @@ private val izinThumb=Semaphore(4)
   .then(if(deskripsi!=null)Modifier.semantics{contentDescription=deskripsi}
    else Modifier),contentAlignment=Alignment.Center){
   val b=bitmap
+  // Keep one image node when scrolling starts/stops: the old conditional
+  // Crossfade rebuilt the subtree and held duplicate bitmap references.
+  // Ready thumbnails remain still; selection provides immediate feedback.
   if(b!=null&&!b.isRecycled){
-   if(animasiMasuk)
-    androidx.compose.animation.Crossfade(b,
-     animationSpec=tween(durasiGerak(240),easing=SkyGlass.Kurva),
-     label="thumb"){bm->
-     Image(bm.asImageBitmap(),deskripsi,Modifier.fillMaxSize(),
-      contentScale=ContentScale.Crop)}
-   else Image(b.asImageBitmap(),deskripsi,Modifier.fillMaxSize(),
+   Image(b.asImageBitmap(),deskripsi,Modifier.fillMaxSize(),
     contentScale=ContentScale.Crop)}
   else IkonGrid(SkyGlass.redup(gelap),22.dp)} // placeholder clean v5.12
 }
@@ -596,7 +591,7 @@ private val izinThumb=Semaphore(4)
   Box(Modifier.weight(1f).fillMaxWidth()){
    Box(Modifier.fillMaxSize().then(latarSemantik)){
    when{
-    !berizin->KeadaanGaleri(gelap,teks,redup,soft,
+    !berizin->KeadaanGaleri(gelap,teks,redup,
      if(izinDitolak)"Pilih foto dengan aman" else "Memuat foto…",
      if(izinDitolak)"Gunakan pemilih sistem tanpa akses ke seluruh galeri, atau beri izin galeri." else null,
      if(izinPermanen)"Buka Pengaturan"
@@ -611,14 +606,14 @@ private val izinThumb=Semaphore(4)
        catch(e:Exception){}}
       else{pernahMinta=true
        mintaIzin.launch(izinGaleriDiminta())}}
-    keadaan=="memuat"->KeadaanGaleri(gelap,teks,redup,soft,
+    keadaan=="memuat"->KeadaanGaleri(gelap,teks,redup,
      "Memuat foto…",null,null,memuat=true){}
-    keadaan=="kosong"->KeadaanGaleri(gelap,teks,redup,soft,
+    keadaan=="kosong"->KeadaanGaleri(gelap,teks,redup,
      "Belum ada foto","Pilih folder lain.",
      if(album.size>1)"Pilih Folder" else null){
       fokusCariOtomatis=false;cariFolder=""
       panelUrutan=false;panelFolder=true}
-    keadaan=="error"->KeadaanGaleri(gelap,teks,redup,soft,
+    keadaan=="error"->KeadaanGaleri(gelap,teks,redup,
      "Galeri tidak bisa dibaca","Coba lagi.",
      "Coba lagi"){scope.launch{
       val a=albumAktif
@@ -761,21 +756,28 @@ private val izinThumb=Semaphore(4)
  izinTerbatas:Boolean,onBatal:()->Unit,onFolder:(Boolean)->Unit,
  onUrutan:()->Unit,onTambahIzin:()->Unit){
  val garis=palet.garis;val teks=palet.teks;val redup=palet.redup;val aksen=palet.aksen
+ val sumberKembali=remember{MutableInteractionSource()}
+ val sumberFolder=remember{MutableInteractionSource()}
+ val sumberCari=remember{MutableInteractionSource()}
+ val sumberUrut=remember{MutableInteractionSource()}
   Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min=56.dp)
    .padding(start=4.dp,end=16.dp).then(latarSemantik),
-   verticalAlignment=Alignment.CenterVertically){
+   verticalAlignment=Alignment.CenterVertically,
+   horizontalArrangement=Arrangement.spacedBy(4.dp)){
    Box(Modifier.size(48.dp)
-    .clickable(enabled=!panelTerbuka){onBatal()}
+    .clickable(sumberKembali,indication=null,enabled=!panelTerbuka){onBatal()}
+    .tekanSkala(sumberKembali,0.98f)
     .semantics{role=Role.Button;contentDescription=labelKembali},
     contentAlignment=Alignment.Center){IkonChevron(teks,24.dp,kiri=true)}
-   Text("Pilih Foto",color=teks,fontSize=23.sp,lineHeight=30.sp,
+   Text("Pilih Foto",color=teks,fontSize=22.sp,lineHeight=28.sp,
     fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f).semantics{heading()})}
   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp)
    .panelCeramic(gelap,13.dp).then(latarSemantik),
    verticalAlignment=Alignment.CenterVertically){
-   Box(Modifier.weight(1f).heightIn(min=49.dp)
-    .clickable(enabled=!panelTerbuka){
+   Box(Modifier.weight(1f).heightIn(min=48.dp)
+    .clickable(sumberFolder,indication=null,enabled=!panelTerbuka){
      onFolder(false)}
+    .tekanSkala(sumberFolder,0.98f)
     .padding(horizontal=14.dp)
     .semantics{role=Role.Button;contentDescription="Pilih folder"
      stateDescription=if(panelFolder)"terbuka" else "tertutup"},
@@ -789,13 +791,15 @@ private val izinThumb=Semaphore(4)
       rotationZ=90f+180f*putaranChevronFolder.value}){
       IkonChevron(redup,18.dp,tebal=1.9f)}}}
    Box(Modifier.width(1.dp).height(30.dp).background(garis))
-   Box(Modifier.size(56.dp,49.dp)
-    .clickable(enabled=!panelTerbuka){
+   Box(Modifier.size(56.dp,48.dp)
+    .clickable(sumberCari,indication=null,enabled=!panelTerbuka){
      onFolder(true)}
+    .tekanSkala(sumberCari,0.98f)
     .semantics{role=Role.Button;contentDescription="Cari folder"},
     contentAlignment=Alignment.Center){IkonGF(JenisIkonGF.CARI,teks,22.dp)}
-   Box(Modifier.size(56.dp,49.dp)
-    .clickable(enabled=!panelTerbuka){onUrutan()}
+   Box(Modifier.size(56.dp,48.dp)
+    .clickable(sumberUrut,indication=null,enabled=!panelTerbuka){onUrutan()}
+    .tekanSkala(sumberUrut,0.98f)
     .semantics{role=Role.Button;contentDescription="Urutkan foto"},
     contentAlignment=Alignment.Center){IkonGF(JenisIkonGF.URUT,teks,22.dp)}}
   if(izinTerbatas){
@@ -850,7 +854,7 @@ private val izinThumb=Semaphore(4)
       ", ketuk untuk lepas pilihan" else ""
      selected=urutanPilih>=0}){
     ThumbGaleri(f,gelap,Modifier.fillMaxSize(),
-     animasiMasuk=!keadaanGrid.isScrollInProgress,ukuran=ukuranGridThumb)
+     ukuran=ukuranGridThumb)
     if(urutanPilih>=0){
      Box(Modifier.fillMaxSize().border(1.5.dp,aksen,bentuk))
      Box(Modifier.align(Alignment.TopEnd).padding(5.dp)
@@ -949,10 +953,12 @@ private val izinThumb=Semaphore(4)
       fontWeight=FontWeight.Bold,modifier=Modifier.padding(bottom=8.dp)
        .semantics{liveRegion=LiveRegionMode.Polite;contentDescription=pesan})}
     val aktif=dipilih.isNotEmpty()
+    val sumberSelesai=remember{MutableInteractionSource()}
     Box(Modifier.fillMaxWidth().heightIn(min=48.dp)
+     .clickable(sumberSelesai,indication=null,enabled=aktif&&!panelTerbuka){onSelesai(dipilih)}
+     .tekanSkala(sumberSelesai,0.98f)
      .then(if(aktif)Modifier.aksiCeramic(gelap,13.dp)
       else Modifier.fieldCeramic(gelap,RoundedCornerShape(13.dp)))
-     .clickable(enabled=aktif&&!panelTerbuka){onSelesai(dipilih)}
      .padding(horizontal=16.dp,vertical=6.dp)
      .testTag("g2-gallery-selesai")
      .semantics(mergeDescendants=true){role=Role.Button
@@ -965,7 +971,7 @@ private val izinThumb=Semaphore(4)
 }
 
 @Composable private fun KeadaanGaleri(gelap:Boolean,teks:Color,redup:Color,
- soft:Color,judul:String,sub:String?,aksi:String?,memuat:Boolean=false,
+ judul:String,sub:String?,aksi:String?,memuat:Boolean=false,
  aksiSekunder:String?=null,onSekunder:()->Unit={},onAksi:()->Unit){
  Column(Modifier.fillMaxSize().padding(24.dp),
   horizontalAlignment=Alignment.CenterHorizontally,
@@ -978,16 +984,29 @@ private val izinThumb=Semaphore(4)
    Text(sub,color=redup,fontSize=13.sp,lineHeight=19.5.sp,
     textAlign=TextAlign.Center)}
   if(aksi!=null){Spacer(Modifier.height(16.dp))
-   Box(Modifier.heightIn(min=48.dp).clip(BentukRadius4)
-    .background(soft).clickable{onAksi()}
-    .padding(horizontal=22.dp,vertical=11.dp)
-    .semantics{contentDescription=aksi},contentAlignment=Alignment.Center){
-    Text(aksi,color=teks,fontSize=14.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold)}}
+   TombolKeadaanGaleri(gelap,aksi,utama=aksiSekunder==null,onKlik=onAksi)}
   if(aksiSekunder!=null){Spacer(Modifier.height(8.dp))
-   Button(onClick=onSekunder,modifier=Modifier.heightIn(min=48.dp),
-    colors=ButtonDefaults.buttonColors(containerColor=SkyGlass.aksen(gelap),
-     contentColor=SkyGlass.diAksen(gelap))){Text(aksiSekunder,fontWeight=FontWeight.Bold)}}}
+   TombolKeadaanGaleri(gelap,aksiSekunder,utama=true,onKlik=onSekunder)}
+ }
 }
+
+@Composable private fun TombolKeadaanGaleri(gelap:Boolean,label:String,
+ utama:Boolean,onKlik:()->Unit){
+ val sumber=remember{MutableInteractionSource()}
+ val bentuk=RoundedCornerShape(12.dp)
+ Box(Modifier.widthIn(max=240.dp).fillMaxWidth().heightIn(min=48.dp)
+  .clickable(sumber,indication=null,role=Role.Button,onClick=onKlik)
+  .tekanSkala(sumber,0.98f)
+  .then(if(utama)Modifier.aksiCeramic(gelap,12.dp)
+   else Modifier.pilihanCeramic(gelap,bentuk))
+  .padding(horizontal=16.dp,vertical=10.dp)
+  .semantics{contentDescription=label},
+  contentAlignment=Alignment.Center){
+  Text(label,color=if(utama)SkyGlass.diAksen(gelap) else SkyGlass.teks(gelap),
+   fontSize=14.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+ }
+}
+
 
 
 // Panel bawah galeri: pegas teredam kritis sasaran 360ms naik

@@ -1358,7 +1358,7 @@ fun kenaikanSheetImePx(imePx:Float,dockPx:Float,
     Column(Modifier.weight(1f)){
      Text(if(langkah=="pratinjau")"Hasil Akhir" else "Grid Foto",
       color=lumen.teks,
-      fontSize=21.sp,lineHeight=27.sp,
+      fontSize=22.sp,lineHeight=28.sp,
       fontWeight=FontWeight.Bold,maxLines=if(langkah=="pratinjau")2 else 1,
       overflow=TextOverflow.Ellipsis,
       modifier=Modifier.semantics{heading()})

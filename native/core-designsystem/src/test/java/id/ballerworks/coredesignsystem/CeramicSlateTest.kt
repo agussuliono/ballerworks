@@ -68,4 +68,9 @@ class CeramicSlateTest {
    }
   }
  }
+ @Test fun satinDepthUsesOneSubtleElevationHierarchy(){
+  assertEquals(5f,CeramicSlate.ElevasiPanel.value)
+  assertEquals(4f,CeramicSlate.ElevasiTray.value)
+  assertEquals(2f,CeramicSlate.ElevasiKey.value)
+ }
 }

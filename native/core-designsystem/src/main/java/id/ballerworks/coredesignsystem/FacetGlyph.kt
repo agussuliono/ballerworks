@@ -157,6 +157,13 @@ internal val facetGlyphs:Map<String,List<FacetPart>> = mapOf(
   FacetPart("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18ZM12 6.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 1 0 0-2.6ZM10.8 10.6h2.4v6.6h-2.4Z",rotation=0f,mirror=false,evenOdd=true,strokeWidth=0f)),
 )
 val FACET_GLYPH_IDS:Set<String> get()=facetGlyphs.keys
+// Optical weight, not a new glyph family. Compact strokes and signs
+// occupy slightly more of the same 24-unit frame; mirror pairs stay exact.
+internal fun facetOpticalScale(id:String):Float=when(id){
+ "text","plus","minus","check"->1.08f
+ "close"->1.12f
+ else->1f
+}
 @Composable fun IkonFacet(id:String,warna:Color,ukuran:Dp=24.dp){
  val bagian=facetGlyphs.getValue(id)
  val paths=remember(id){bagian.map{p->
@@ -168,6 +175,8 @@ val FACET_GLYPH_IDS:Set<String> get()=facetGlyphs.keys
   val s=minOf(size.width,size.height)/24f
   val cv=drawContext.canvas
   cv.save();cv.translate((size.width-24f*s)/2f,(size.height-24f*s)/2f);cv.scale(s,s)
+  val optical=facetOpticalScale(id)
+  if(optical!=1f){cv.translate(12f,12f);cv.scale(optical,optical);cv.translate(-12f,-12f)}
   bagian.forEachIndexed{i,p->
    cv.save()
    if(p.mirror){cv.translate(24f,0f);cv.scale(-1f,1f)}

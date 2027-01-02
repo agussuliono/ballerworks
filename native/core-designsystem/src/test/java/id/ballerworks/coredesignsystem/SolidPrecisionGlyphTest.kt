@@ -44,4 +44,13 @@ class SolidPrecisionGlyphTest {
   assertEquals(1,facetGlyphs.getValue("plus").size)
   assertEquals(1,facetGlyphs.getValue("text").size)
  }
+ @Test fun opticalWeightIsBoundedAndPreservesPairedGlyphs(){
+  assertEquals(1.08f,facetOpticalScale("text"))
+  assertEquals(1.08f,facetOpticalScale("plus"))
+  assertEquals(1.12f,facetOpticalScale("close"))
+  assertEquals(1f,facetOpticalScale("photo"))
+  for((l,r) in listOf("left" to "right","back" to "next","flipH" to "flipV","down" to "up"))
+   assertEquals(facetOpticalScale(l),facetOpticalScale(r))
+  assertTrue(FACET_GLYPH_IDS.all{facetOpticalScale(it) in 1f..1.12f})
+ }
 }

@@ -413,31 +413,31 @@ class MainActivity:ComponentActivity(){
       // panel 204.
       Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
        .padding(horizontal=12.dp)){
-       Spacer(Modifier.height(16.dp))
-       Text("BallerWorks",color=SkyGlass.redup(gelap),fontSize=11.sp,
+       Spacer(Modifier.height(12.dp))
+       Text("BallerWorks",color=SkyGlass.redup(gelap),fontSize=12.sp,
         fontWeight=FontWeight.SemiBold,letterSpacing=.25.sp,
         modifier=Modifier.padding(horizontal=8.dp))
-       Text("Menu",color=teksPanel,fontSize=21.sp,
+       Text("Menu",color=teksPanel,fontSize=22.sp,lineHeight=28.sp,
         fontWeight=FontWeight.ExtraBold,
-        modifier=Modifier.padding(horizontal=8.dp,vertical=5.dp).semantics{heading()})
-       Spacer(Modifier.height(16.dp))
+        modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp).semantics{heading()})
+       Spacer(Modifier.height(12.dp))
        BarisPanel(gelap,teksPanel,"Laporan",pengaturan.getar,
         {layar=0;panel=false},aktif=layar==0,subjudul="Produksi harian"){
         IkonFacet("laporan",if(gelap)SkyGlass.PanelIkonGelap else SkyGlass.PanelIkonTerang,20.dp)}
-       Spacer(Modifier.height(6.dp))
+       Spacer(Modifier.height(8.dp))
        BarisPanel(gelap,teksPanel,"Grid Foto",pengaturan.getar,
         {layar=1;panel=false},aktif=layar==1,subjudul="Editor kolase HD"){
         IkonGrid(if(gelap)SkyGlass.PanelIkonGelap
          else SkyGlass.PanelIkonTerang,21.dp)}
-       Spacer(Modifier.height(22.dp))
+       Spacer(Modifier.height(16.dp))
        HorizontalDivider(color=SkyGlass.workspaceDivider(gelap),thickness=1.dp,
         modifier=Modifier.padding(horizontal=4.dp))
-       Spacer(Modifier.height(10.dp))
+       Spacer(Modifier.height(8.dp))
        BarisPanel(gelap,teksPanel,"Pengaturan",pengaturan.getar,
         {pengaturanPernahDibuka=true;layar=2;panel=false},aktif=layar==2,subjudul="Tema dan preferensi"){
         IkonGir(if(gelap)SkyGlass.PanelIkonGelap
          else SkyGlass.PanelIkonTerang,22.dp)}
-       Spacer(Modifier.height(10.dp))}}}
+       Spacer(Modifier.height(12.dp))}}}
    // Splash tunggal di atas semua dan melepas diri sesudah
    // animasi masuk singkat selesai.
    if(splash)SplashBallerWorks(gelap,gelapSistem,kurangi){splash=false}
@@ -815,16 +815,16 @@ private class PemilikSiklusLayar:LifecycleOwner{
       fontSize=(12f*skalaKartu).sp,lineHeight=(17f*skalaKartu).sp)
     }}
    @Composable fun Kelompok(label:String){
-    Spacer(Modifier.height(15.dp))
+    Spacer(Modifier.height(16.dp))
     Text(label,color=SkyGlass.redup(gelap),fontSize=(13f*skalaKartu).sp,
      lineHeight=(18f*skalaKartu).sp,fontWeight=FontWeight.SemiBold,
      modifier=Modifier.padding(start=2.dp).semantics{heading()})
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
    }
    @Composable fun Pisah(){
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     HorizontalDivider(color=SkyGlass.workspaceDivider(gelap))
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
    }
    @Composable fun Keterangan(label:String){
     Text(label,color=SkyGlass.redup(gelap),fontSize=(12f*skalaKartu).sp,
