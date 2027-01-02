@@ -1254,6 +1254,25 @@ class RenderV020Test{
   pilihDanSelesai(6)
   simpan("172-gridfoto-320-terang") }
 
+ @Test @Config(qualifiers="w320dp-h550dp-night-xhdpi")
+ fun polishCompactTextDark(){polishCompactText(true,"dark")}
+ @Test @Config(qualifiers="w320dp-h550dp-notnight-xhdpi")
+ fun polishCompactTextLight(){polishCompactText(false,"light")}
+ private fun polishCompactText(gelap:Boolean,suffix:String){
+  pasangGaleri(4);bukaGridFoto(gelap=gelap);pilihDanSelesai(4)
+  bukaFacet("teks");maju(900)
+  val board=batasStabil{nodeTag("studio-canvas").fetchSemanticsNode().boundsInWindow}
+  val deck=batasStabil{nodeTag("studio-panel").fetchSemanticsNode().boundsInWindow}
+  // 2x density: at least 100dp of real square editing surface even
+  // with the largest preferred text deck on this short viewport.
+  check(board.width>=200f&&board.height>=200f){"Canvas too small: $board"}
+  check(board.bottom<=deck.top+1f){"Canvas overlapped by controls: $board $deck"}
+  node("Isi teks").assertIsDisplayed()
+  simpan("polish-compact-text-"+suffix)
+  nodeTag("facet-controls").performTouchInput{swipeUp()};maju(750)
+  check(nodeTag("studio-canvas").fetchSemanticsNode().boundsInWindow==board)
+  simpan("polish-compact-text-scroll-"+suffix)
+ }
  @Test fun laporanNumpadTerbuka(){
   laporan(true)
   klik("Case Sisa Awal"); maju(700)

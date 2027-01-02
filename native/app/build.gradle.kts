@@ -22,10 +22,10 @@ android{namespace="id.ballerworks.app";compileSdk=34
   if(preview||qaPreview){
    // Preview untuk QA cepat. Release tetap dioptimasi R8.
    isMinifyEnabled=false;isShrinkResources=false
-   applicationIdSuffix=if(qaPreview)".qa.ceramic.preview" else ".preview";versionNameSuffix="-preview"
-   manifestPlaceholders["appLabel"]=if(qaPreview)"BallerWorks Ceramic QA" else "BallerWorks Sky Glass Preview"
+   applicationIdSuffix=if(qaPreview)".qa.polish.preview" else ".preview";versionNameSuffix="-preview"
+   manifestPlaceholders["appLabel"]=if(qaPreview)"BallerWorks Polish QA" else "BallerWorks Sky Glass Preview"
    resValue("string","pintasan_target_package",
-    if(qaPreview)"id.ballerworks.native.qa.ceramic.preview" else "id.ballerworks.native.preview")
+    if(qaPreview)"id.ballerworks.native.qa.polish.preview" else "id.ballerworks.native.preview")
   }
   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),
    "proguard-rules.pro")}}
@@ -36,8 +36,8 @@ android{namespace="id.ballerworks.app";compileSdk=34
 androidComponents{
  onVariants(selector().withBuildType("debug")){variant->
   if(qaPreview)variant.outputs.forEach{output->
-   output.versionCode.set(309)
-   output.versionName.set("1.0.39-preview")
+   output.versionCode.set(310)
+   output.versionName.set("1.0.40-preview")
   }
  }
 }

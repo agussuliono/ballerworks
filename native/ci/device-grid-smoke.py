@@ -1,7 +1,7 @@
 """Smoke exact shipped QA APK using Android's actual permission UI and MediaStore."""
 import pathlib, re, subprocess, time, xml.etree.ElementTree as ET, zlib, struct
 OUT=pathlib.Path("grid-device-out"); OUT.mkdir(exist_ok=True)
-PKG="id.ballerworks.native.qa.ceramic.preview"
+PKG="id.ballerworks.native.qa.polish.preview"
 def adb(*args, check=True):
     return subprocess.run(["adb",*args],check=check,stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout
 def shell(*args,check=True):
@@ -43,6 +43,26 @@ def open_menu(label):
 def menu():
     start_home()
     open_menu("Grid Foto")
+def checked_theme(root,theme):
+    # Compose exports the radio state on the parent and the human-readable
+    # label on a descendant. Assert one and only one checked theme radio.
+    if root is None:return False
+    names={"Tema Gelap","Tema Terang","Tema Sesuai Sistem"}
+    states={}
+    for node in root.iter("node"):
+        if node.get("checkable")!="true":continue
+        labels={child.get("content-desc") for child in node.iter("node")}&names
+        if len(labels)==1:
+            states[labels.pop()]=node.get("checked")=="true" or node.get("selected")=="true"
+    return set(states)==names and [k for k,v in states.items() if v]==["Tema "+theme]
+def wait_checked_theme(theme):
+    end=time.monotonic()+35
+    while time.monotonic()<end:
+        assert_alive()
+        if checked_theme(tree(),theme):return
+        time.sleep(1)
+    snap("missing-theme-selected")
+    raise AssertionError("Expected exactly one checked theme: "+theme)
 def workspace_smoke():
     start_home()
     tap(find(lambda a:"Case Sisa Awal:" in a.get("content-desc",""),"sisa-case"))
@@ -58,7 +78,8 @@ def workspace_smoke():
     find(text_is("Pengaturan"),"settings")
     theme="Gelap" if int(shell("getprop","ro.build.version.sdk").strip())<34 else "Terang"
     tap(find(text_is("Tema "+theme),"theme-"+theme))
-    find(lambda a:(a.get("selected")=="true" or a.get("checked")=="true") and (a.get("content-desc")=="Tema "+theme or a.get("text")==theme),"theme-selected")
+    wait_checked_theme(theme)
+    (OUT/("00c-settings-"+theme.lower()+".xml")).write_bytes((OUT/"latest-window.xml").read_bytes())
     snap("00c-settings-"+theme.lower())
     tap(find(text_is("Kembali dari Pengaturan"),"settings-back"))
     assert_alive()
